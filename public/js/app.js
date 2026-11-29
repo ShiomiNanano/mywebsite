@@ -3856,16 +3856,29 @@ const card = (x) => {
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-label', '柒乃的八音盒');
     el.innerHTML = `
-      <div class="mb-head"><b>柒乃的八音盒</b><span class="mb-count" id="mbCount"></span></div>
-      <div class="mb-now"><i class="mb-disc" aria-hidden="true"></i><div><b id="mbTitle">还没有曲子</b><span id="mbArtist"></span></div></div>
+      <div class="mb-head">
+        <span class="mb-mark" aria-hidden="true">♪</span>
+        <b>柒乃的八音盒</b>
+        <span class="mb-count" id="mbCount"></span>
+        <button type="button" class="mb-x" data-mb="close" aria-label="收起八音盒"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></button>
+      </div>
+      <div class="mb-now">
+        <i class="mb-disc" aria-hidden="true"><span class="mb-hole"></span></i>
+        <div class="mb-meta">
+          <b id="mbTitle">还没有曲子</b>
+          <span id="mbArtist"></span>
+          <span class="mb-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        </div>
+      </div>
       <div class="mb-progress" id="mbProgress" role="slider" tabindex="0" aria-label="播放进度"><i id="mbBar"></i></div>
       <div class="mb-times"><span id="mbNow">0:00</span><span id="mbDur">0:00</span></div>
       <div class="mb-ctl">
-        <button type="button" class="mb-btn" data-mb="prev" aria-label="上一首"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 6h2v12H8zm3.2 6 8-6v12z" fill="currentColor"/></svg></button>
+        <button type="button" class="mb-btn" data-mb="prev" aria-label="上一首"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M8 6h2v12H8zm3.2 6 8-6v12z" fill="currentColor"/></svg></button>
         <button type="button" class="mb-btn mb-play" data-mb="toggle" aria-label="播放或暂停"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path class="mb-i-play" d="M8 5.5 19 12 8 18.5z" fill="currentColor"/><g class="mb-i-pause"><rect x="7.5" y="6" width="3.2" height="12" rx="1" fill="currentColor"/><rect x="13.3" y="6" width="3.2" height="12" rx="1" fill="currentColor"/></g></svg></button>
-        <button type="button" class="mb-btn" data-mb="next" aria-label="下一首"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M14 6h2v12h-2zM4.8 6 12.8 12l-8 6z" fill="currentColor"/></svg></button>
-        <label class="mb-vol"><span aria-hidden="true">音量</span><input type="range" min="0" max="100" step="1" id="mbVol"></label>
+        <button type="button" class="mb-btn" data-mb="next" aria-label="下一首"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M14 6h2v12h-2zM4.8 6 12.8 12l-8 6z" fill="currentColor"/></svg></button>
+        <label class="mb-vol"><span aria-hidden="true">♪</span><input type="range" min="0" max="100" step="1" id="mbVol" aria-label="音量"></label>
       </div>
+      <div class="mb-sep" aria-hidden="true"></div>
       <ol class="mb-list" id="mbList"></ol>
     `;
     document.body.appendChild(el);
@@ -3873,7 +3886,8 @@ const card = (x) => {
       const btn = e.target.closest('[data-mb]');
       if (btn) {
         const act = btn.getAttribute('data-mb');
-        if (act === 'toggle') this.mbToggle();
+        if (act === 'close') this.mbClosePanel();
+        else if (act === 'toggle') this.mbToggle();
         else if (act === 'prev') this.mbStep(-1);
         else if (act === 'next') this.mbStep(1);
         return;
@@ -3893,6 +3907,8 @@ const card = (x) => {
   async mbOpenPanel() {
     await this.mbLoad();
     const el = this.mbPanel();
+    this._mbListSig = null;   // 每次打开都重画一遍，并滚到当前曲
+    this._mbShown = null;
     el.classList.add('on');
     const btn = document.getElementById('musicBtn');
     if (btn) btn.setAttribute('aria-expanded', 'true');
@@ -3938,11 +3954,19 @@ const card = (x) => {
     if (vol && a) vol.value = String(Math.round(a.volume * 100));
     const listEl = el.querySelector('#mbList');
     if (listEl) {
-      listEl.innerHTML = list.length
-        ? list.map((x, i) => `<li data-mbi="${i}" class="${i === this._mbIndex ? 'on' : ''}"><b>${esc(x.title)}</b><span>${esc(x.artist || '柒乃')}</span></li>`).join('')
-        : '<li class="mb-empty">播放列表还是空的</li>';
-      const on = listEl.querySelector('li.on');
-      if (on && el.classList.contains('on')) on.scrollIntoView({ block: 'nearest' });
+      const sig = list.map((x) => x.id).join(',') + '|' + this._mbIndex;
+      if (this._mbListSig !== sig) {
+        this._mbListSig = sig;
+        listEl.innerHTML = list.length
+          ? list.map((x, i) => `<li data-mbi="${i}" class="${i === this._mbIndex ? 'on' : ''}"><i class="mb-idx">${String(i + 1).padStart(2, '0')}</i><b>${esc(x.title)}</b><span>${esc(x.artist || '柒乃')}</span></li>`).join('')
+          : '<li class="mb-empty">播放列表还是空的</li>';
+        // 只在「换歌」时把当前曲滚进视野；平时读者自己滚到哪儿就停在哪儿
+        if (this._mbShown !== this._mbIndex) {
+          this._mbShown = this._mbIndex;
+          const on = listEl.querySelector('li.on');
+          if (on && el.classList.contains('on')) on.scrollIntoView({ block: 'nearest' });
+        }
+      }
     }
   },
 
@@ -3975,7 +3999,9 @@ const card = (x) => {
     document.body.appendChild(a);
     const start = () => {
       btn.classList.add('is-on');
-      btn.textContent = '■ 停止';
+      btn.textContent = '■';
+      const row = btn.closest('.mba-row');
+      if (row) row.classList.add('is-playing');
     };
     a.play().then(start).catch((err) => {
       // 区分「自动播放被拦」和「这个地址本来就放不出来」
@@ -3990,10 +4016,11 @@ const card = (x) => {
   stopMusicTest() {
     const a = document.getElementById('mbTestAudio');
     if (a) { try { a.pause(); } catch (e) {} a.remove(); }
-    document.querySelectorAll('.music-test.is-on').forEach((b) => {
+    document.querySelectorAll('[data-mbact="test"].is-on').forEach((b) => {
       b.classList.remove('is-on');
-      b.textContent = '▶ 试听';
+      b.textContent = '▶';
     });
+    document.querySelectorAll('.mba-row.is-playing').forEach((r) => r.classList.remove('is-playing'));
   },
 
   /* ---------- 后台：友情链接 ---------- */
@@ -4116,16 +4143,21 @@ const card = (x) => {
 
   musicRowsHtml() {
     const rows = this._musicRows || [];
-    if (!rows.length) return '<li class="music-empty">列表还是空的，上面加一首吧。</li>';
+    if (!rows.length) {
+      return '<li class="mba-empty"><span>♪</span>列表还是空的，拖一首进来吧。</li>';
+    }
     return rows.map((m, i) => `
-      <li class="music-row" data-id="${m.id}">
-        <span class="mr-i">${String(i + 1).padStart(2, '0')}</span>
-        <div class="mr-main"><b>${esc(m.title)}</b><span>${esc(m.artist || '柒乃')} · ${esc(m.src)}<em class="mr-dur" data-dur=""></em></span></div>
-        <div class="mr-act">
-          <button type="button" class="btn btn-small music-test" data-mbact="test" title="试听这一首">▶ 试听</button>
-          <button type="button" class="btn btn-small" data-mbact="up" ${i === 0 ? 'disabled' : ''} title="上移">↑</button>
-          <button type="button" class="btn btn-small" data-mbact="down" ${i === rows.length - 1 ? 'disabled' : ''} title="下移">↓</button>
-          <button type="button" class="btn btn-small btn-danger" data-mbact="del">删除</button>
+      <li class="mba-row" data-id="${m.id}">
+        <span class="mba-idx">${String(i + 1).padStart(2, '0')}</span>
+        <div class="mba-meta">
+          <b>${esc(m.title)}<em class="mr-dur" data-dur=""></em></b>
+          <span>${esc(m.artist || '柒乃')} · ${esc(m.src)}</span>
+        </div>
+        <div class="mba-act">
+          <button type="button" class="mba-btn mba-play" data-mbact="test" title="试听这一首" aria-label="试听">▶</button>
+          <button type="button" class="mba-btn" data-mbact="up" ${i === 0 ? 'disabled' : ''} title="上移" aria-label="上移">↑</button>
+          <button type="button" class="mba-btn" data-mbact="down" ${i === rows.length - 1 ? 'disabled' : ''} title="下移" aria-label="下移">↓</button>
+          <button type="button" class="mba-btn mba-del" data-mbact="del" title="删除" aria-label="删除">✕</button>
         </div>
       </li>`).join('');
   },
@@ -4145,22 +4177,37 @@ const card = (x) => {
         <div class="admin-title">
           <div class="admin-editor-head-main">
             <h1>柒乃的八音盒</h1>
-            <p class="admin-sub">共 ${this._musicRows.length} 首 · 读者点顶栏那个音符按钮，就按这里的顺序播放</p>
+            <p class="admin-sub">共 <b id="mbCountNum">${this._musicRows.length}</b> 首 · 读者点顶栏那个音符按钮，就按这里的顺序播放</p>
           </div>
         </div>
-        <form class="music-form" id="musicForm">
-          <div class="mf-row">
-            <label>曲名<input name="title" maxlength="120" required placeholder="例：海边的咖啡馆"></label>
-            <label>歌手<input name="artist" maxlength="80" placeholder="例：柒乃"></label>
-          </div>
-          <label class="mf-file">音频文件<input type="file" name="file" accept="audio/*,.mp3,.m4a,.ogg,.wav"></label>
-          <div class="mf-actions">
-            <button class="btn btn-primary btn-small" type="submit">上传并添加</button>
-            <span class="mf-hint">选 mp3 / m4a / ogg / wav，单个 ≤ 20MB，直接传到站内存储；传完自动进下面的列表。要换歌就删掉这条再加。</span>
-          </div>
-        </form>
-        <ul class="music-list" id="musicList">${this.musicRowsHtml()}</ul>
-        <p class="music-note">顺序就是读者那边的播放顺序。想换顺序就用 ↑ ↓ 挪。</p>
+
+        <div class="mba-grid">
+          <form class="mba-upload" id="musicForm">
+            <div class="mba-drop" id="mbDrop" tabindex="0" role="button" aria-label="选择或拖入音频文件">
+              <span class="mba-drop-ico" aria-hidden="true">♪</span>
+              <b>把音频拖进来</b>
+              <span class="mba-drop-sub">或点这里选文件 · mp3 / m4a / ogg / wav · 单个 ≤ 20MB</span>
+              <em class="mba-file" id="mbFileName">还没有选文件</em>
+              <input type="file" name="file" id="mbFile" accept="audio/*,.mp3,.m4a,.ogg,.wav">
+            </div>
+            <div class="mba-fields">
+              <label>曲名<input name="title" maxlength="120" required placeholder="例：海边的咖啡馆"></label>
+              <label>歌手<input name="artist" maxlength="80" placeholder="例：柒乃"></label>
+            </div>
+            <div class="mba-submit">
+              <button class="btn btn-primary btn-small" type="submit">上传并添加</button>
+              <span>传完自动进播放列表；要换歌就删掉那条再加。</span>
+            </div>
+          </form>
+
+          <section class="mba-card">
+            <header class="mba-card-head">
+              <b>播放列表</b>
+              <span>顺序就是读者那边的播放顺序，用 ↑ ↓ 挪</span>
+            </header>
+            <ul class="mba-list" id="musicList">${this.musicRowsHtml()}</ul>
+          </section>
+        </div>
       </div>
     </div>`;
   },
@@ -4172,8 +4219,8 @@ const card = (x) => {
     } catch (e) {}
     const box = document.getElementById('musicList');
     if (box) box.innerHTML = this.musicRowsHtml();
-    const sub = document.querySelector('.admin-sub');
-    if (sub) sub.textContent = '共 ' + (this._musicRows || []).length + ' 首 · 读者点顶栏那个音符按钮，就按这里的顺序播放';
+    const num = document.getElementById('mbCountNum');
+    if (num) num.textContent = (this._musicRows || []).length;
     this.mbLoad(true).then(() => this.mbPaint());
   },
 
@@ -4211,6 +4258,39 @@ const card = (x) => {
           if (doneUp) doneUp();
         }
       });
+    }
+    const drop = document.getElementById('mbDrop');
+    const input = document.getElementById('mbFile');
+    const nameTag = document.getElementById('mbFileName');
+    if (drop && input && !drop.dataset.bound) {
+      drop.dataset.bound = '1';
+      const showName = () => {
+        const f = input.files && input.files[0];
+        if (!nameTag) return;
+        nameTag.textContent = f ? f.name + ' · ' + (f.size / 1048576).toFixed(1) + 'MB' : '还没有选文件';
+        nameTag.classList.toggle('is-set', !!f);
+      };
+      drop.addEventListener('click', (e) => { if (e.target !== input) input.click(); });
+      drop.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); }
+      });
+      input.addEventListener('change', showName);
+      ['dragenter', 'dragover'].forEach((t) => drop.addEventListener(t, (e) => {
+        e.preventDefault(); drop.classList.add('is-over');
+      }));
+      ['dragleave', 'drop'].forEach((t) => drop.addEventListener(t, (e) => {
+        e.preventDefault(); drop.classList.remove('is-over');
+      }));
+      drop.addEventListener('drop', (e) => {
+        const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (!f) return;
+        const dt = new DataTransfer();
+        dt.items.add(f);
+        input.files = dt.files;
+        showName();
+      });
+      const form = document.getElementById('musicForm');
+      if (form) form.addEventListener('reset', () => setTimeout(showName, 0));
     }
     const list = document.getElementById('musicList');
     if (list && !list.dataset.bound) {
