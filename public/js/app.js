@@ -4079,9 +4079,9 @@ const card = (x) => {
       ${this.topbar()}
       <div class="page-head">
         <h1>友情链接</h1>
-        <p>一群朋友的小岛，点一下就去他们家坐坐。</p>
+        <p>去其它的世界看看吧。</p>
       </div>
-      <div class="friends-meta"><span>共 ${rows.length} 位朋友</span>${isAdmin ? '<a href="#/admin/links">去管理</a>' : ''}</div>
+      ${isAdmin ? '<div class="friends-meta"><a href="#/admin/links">去管理</a></div>' : ''}
       ${rows.length
         ? `<div class="friends-list">${cards}</div>`
         : `<div class="friends-empty"><span>还没有友链</span><em>${isAdmin ? '去「管理 · 友链」加第一位朋友' : '店长还没认识新朋友，过阵子再来看看'}</em></div>`}
