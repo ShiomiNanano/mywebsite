@@ -3094,7 +3094,7 @@ html[data-wallpaper="on"] .menu-cards > .menu-card:nth-child(3) {
   display: grid; gap: 10px;
 }
 .friend-card {
-  display: grid; grid-template-columns: 46px minmax(0, 1fr) 18px; align-items: center; gap: 14px;
+  display: grid; grid-template-columns: 50px minmax(0, 1fr) 18px; align-items: center; gap: 14px;
   padding: 13px 16px; border-radius: var(--r-md); text-decoration: none;
   background: var(--surface-2); border: 1px solid var(--line);
   transition: var(--t);
@@ -3105,7 +3105,7 @@ html[data-wallpaper="on"] .menu-cards > .menu-card:nth-child(3) {
   box-shadow: 0 16px 30px -24px rgba(0, 0, 0, .9), 0 0 0 1px rgba(214, 182, 120, .06);
 }
 .fc-mark {
-  position: relative; width: 46px; height: 46px; border-radius: 13px;
+  position: relative; width: 50px; height: 50px; border-radius: 14px;
   display: grid; place-items: center; overflow: hidden;
   font-family: var(--font-kai, var(--font-serif)); font-size: 22px; line-height: 1;
   color: var(--fc-tint, var(--gold));
@@ -3115,7 +3115,7 @@ html[data-wallpaper="on"] .menu-cards > .menu-card:nth-child(3) {
 .fc-initial { display: grid; place-items: center; }
 .fc-logo {
   position: absolute; inset: 0; width: 100%; height: 100%;
-  object-fit: contain; padding: 8px; background: rgba(10, 16, 22, .35);
+  object-fit: cover; padding: 0; background: transparent;
   opacity: 0; transition: opacity .18s var(--ease);
 }
 .fc-logo.is-ok { opacity: 1; }
@@ -3143,8 +3143,8 @@ html[data-wallpaper="on"] .menu-cards > .menu-card:nth-child(3) {
 .friends-empty em { font-style: normal; font-size: var(--fs-xs); letter-spacing: .1em; }
 @media (max-width: 560px) {
   .friends-meta { font-size: 11px; letter-spacing: .1em; }
-  .friend-card { grid-template-columns: 38px minmax(0, 1fr); gap: 11px; padding: 12px 13px; }
-  .fc-mark { width: 38px; height: 38px; border-radius: 11px; font-size: 18px; }
+  .friend-card { grid-template-columns: 42px minmax(0, 1fr); gap: 11px; padding: 12px 13px; }
+  .fc-mark { width: 42px; height: 42px; border-radius: 12px; font-size: 19px; }
   .fc-go { display: none; }
   .fc-name { font-size: var(--fs-base); }
 }
@@ -5551,7 +5551,7 @@ html[data-readtheme="green"] .readset { background-color: rgba(238, 243, 230, .9
   border: 1px solid var(--line); background: var(--surface-3);
   font-family: var(--font-kai, var(--font-serif)); font-size: 17px; color: var(--gold-2);
 }
-.mba-icon-prev img { width: 100%; height: 100%; object-fit: contain; padding: 5px; }
+.mba-icon-prev img { width: 100%; height: 100%; object-fit: cover; padding: 0; }
 .mba-icon-prev.has-img { border-color: var(--frame-line); background: var(--surface-2); }
 .mba-icon-prev i { font-style: normal; }
 .mba-submit .btn[hidden] { display: none; }
