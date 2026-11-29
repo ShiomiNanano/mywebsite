@@ -1603,12 +1603,17 @@ export async function onRequest(context) {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
       url TEXT NOT NULL,
+      desc TEXT,
+      icon TEXT,
       sort INTEGER DEFAULT 0,
       locked INTEGER NOT NULL DEFAULT 0,
       created_at TEXT
     )`).run();
+    // 老库补列：友链现在有「描述」了
+    try { await env.DB.prepare('ALTER TABLE links ADD COLUMN desc TEXT').run(); } catch (e) {}
+    try { await env.DB.prepare('ALTER TABLE links ADD COLUMN icon TEXT').run(); } catch (e) {}
     if (method === 'GET' && path === '/links') {
-      const rows = await env.DB.prepare('SELECT id, name, url, sort, created_at FROM links ORDER BY sort, id').all();
+      const rows = await env.DB.prepare('SELECT id, name, url, desc, icon, sort, created_at FROM links ORDER BY sort, id').all();
       // 友链很少变；给 30 秒公共缓存，省掉每次进留言板都要现拉一次（线上实测 500ms）
       return jsonPublic(rows.results || [], 30);
     }
@@ -1617,12 +1622,14 @@ export async function onRequest(context) {
       const body = await readBody(request);
       const name = String(body.name || '').trim().slice(0, 40);
       const url2 = String(body.url || '').trim().slice(0, 300);
+      const desc = String(body.desc || '').trim().slice(0, 300);
+      const icon = String(body.icon || '').trim().slice(0, 300000);
       if (!name) return json({ error: '请填写名字' }, 400);
       if (!/^https?:\/\//i.test(url2)) return json({ error: '网址要 http:// 或 https:// 开头' }, 400);
       const top = await env.DB.prepare('SELECT COALESCE(MAX(sort), 0) AS s FROM links').first();
       const sort = (Number(top && top.s) || 0) + 10;
-      const r = await env.DB.prepare('INSERT INTO links (name, url, sort, created_at) VALUES (?,?,?,?)')
-        .bind(name, url2, sort, nowStr()).run();
+      const r = await env.DB.prepare('INSERT INTO links (name, url, desc, icon, sort, created_at) VALUES (?,?,?,?,?,?)')
+        .bind(name, url2, desc, icon, sort, nowStr()).run();
       return json({ id: r.meta.last_row_id }, 201);
     }
     let lm = path.match(/^\/links\/(\d+)$/);
@@ -1639,10 +1646,12 @@ export async function onRequest(context) {
       const body = await readBody(request);
       const name = body.name != null ? String(body.name).trim().slice(0, 40) : row.name;
       const url2 = body.url != null ? String(body.url).trim().slice(0, 300) : row.url;
+      const desc = body.desc != null ? String(body.desc).trim().slice(0, 300) : (row.desc || '');
+      const icon = body.icon != null ? String(body.icon).trim().slice(0, 300000) : (row.icon || '');
       const sort = body.sort != null ? (parseInt(body.sort, 10) || 0) : row.sort;
       if (!name) return json({ error: '请填写名字' }, 400);
       if (!/^https?:\/\//i.test(url2)) return json({ error: '网址要 http:// 或 https:// 开头' }, 400);
-      await env.DB.prepare('UPDATE links SET name=?, url=?, sort=? WHERE id=?').bind(name, url2, sort, id).run();
+      await env.DB.prepare('UPDATE links SET name=?, url=?, desc=?, icon=?, sort=? WHERE id=?').bind(name, url2, desc, icon, sort, id).run();
       return json({ ok: true });
     }
 

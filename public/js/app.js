@@ -717,6 +717,7 @@ const App = {
         ? await this.renderChapter(parts[1]) : await this.renderMainList();
       else if (parts[0] === 'personal') view = await this.renderPersonal(parts[1] || '');
     else if (parts[0] === 'board') view = await this.renderBoard();
+    else if (parts[0] === 'links') view = await this.renderLinks();
     else if (parts[0] === 'wiki') view = await this.renderWiki(decodeURIComponent(parts[1] || ''));
     else if (parts[0] === 'games') view = parts[1] === 'memory' ? await this.renderMemory() : (parts[1] === 'number' ? await this.renderNumber() : await this.renderGames());
       else if (parts[0] === 'settings') view = await this.renderSettings();
@@ -804,6 +805,7 @@ const App = {
       profile: '<path d="M12 4.6a3.7 3.7 0 1 1 0 7.4 3.7 3.7 0 0 1 0-7.4z"/><path d="M4.9 20.4c0-3.7 3.2-5.8 7.1-5.8s7.1 2.1 7.1 5.8"/>',
       board: '<path d="M4.3 5.6h15.4v10.7h-9.6L5 19.5v-3.2H4.3z"/><path d="M8.2 9.5h7.6M8.2 12.4h4.6"/>',
       games: '<path d="M7.4 4.2h9.2a3.2 3.2 0 0 1 3.2 3.2v9.2a3.2 3.2 0 0 1-3.2 3.2H7.4a3.2 3.2 0 0 1-3.2-3.2V7.4a3.2 3.2 0 0 1 3.2-3.2z"/><path d="M9.2 8.4a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5z"/><path d="M14.8 8.4a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5z"/><path d="M9.2 13.1a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5z"/><path d="M14.8 13.1a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5z"/>',
+      links: '<path d="M10.2 13.8a3.4 3.4 0 0 1 0-4.8l2-2a3.4 3.4 0 0 1 4.8 4.8l-1 1"/><path d="M13.8 10.2a3.4 3.4 0 0 1 0 4.8l-2 2a3.4 3.4 0 0 1-4.8-4.8l1-1"/>',
     };
     const item = (key, txt) => `
       <a class="bn-item ${active === key ? 'active' : ''}" href="#/${key}"${active === key ? ' aria-current="page"' : ''}>
@@ -816,6 +818,7 @@ const App = {
       ${item('board', '留言')}
       ${item('games', '游戏')}
       ${item('profile', '我的')}
+      ${item('links', '友链')}
     </nav>`;
   },
 
@@ -1025,7 +1028,7 @@ const App = {
   // 后台换到新数据后：只在还停在这个页面、没往下滚、没遮罩时静默重画一次
   afterApiRefresh(url) {
     const map = {
-      '/api/board': '#/board', '/api/links': '#/board',
+      '/api/board': '#/board', '/api/links': '#/links',
       '/api/games/scores?game=memory': '#/games', '/api/games/scores?game=number': '#/games',
     };
     const want = map[url];
@@ -1882,14 +1885,9 @@ const App = {
     const u = this.state.user;
     const isAdmin = !!(u && u.role === 'admin');
     const rawNote = String(data.note || '');
-    const friends = this.boardFriends(rawNote);
-    let siteLinks = [];
-    // 走 getCached：闲置时已经预热过（prefetchTabs），直接命中就不必再等 500ms
-    try { siteLinks = await this.getCached('/api/links'); } catch (e) { siteLinks = []; }
-    const links = (Array.isArray(siteLinks) ? siteLinks : []).map((l) => ({ name: l.name, url: l.url }));
-    friends.links.forEach((l) => { if (!links.some((x) => x.url === l.url)) links.push(l); });
-    if (!links.length) { /* 没有友链就什么都不显示 */ }
-    const note = friends.text;
+    // 友链已经独立成一页（#/links），留言板不再显示、也不再从正文里认；
+    // 正文里历史遗留的「友链」段落仍然会被截掉，免得露出一段旧数据。
+    const note = this.boardFriends(rawNote).text;
     return `
     <div class="page board-page">
       ${this.topbar()}
@@ -1898,7 +1896,7 @@ const App = {
         <p>随便聊聊，或者给店长留句话。</p>
       </div>
 
-      <section class="board-board${isAdmin ? ' is-editable' : ''}${links.length ? ' has-links' : ''}" id="boardBoard">
+      <section class="board-board${isAdmin ? ' is-editable' : ''}" id="boardBoard">
         <div class="bb-head">
           <span class="bb-label">今日推荐</span>
           ${isAdmin ? `<button type="button" class="bb-edit" id="bbEdit">编辑</button>` : ''}
@@ -1915,17 +1913,6 @@ const App = {
         </div>` : ''}
       </section>
 
-      ${links.length ? `
-      <section class="board-links" aria-label="友情链接">
-        <span class="bl-label">友情链接</span>
-        <div class="bl-row">
-          ${links.map((l, i) => `<a class="bl-btn" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">
-            <span class="bl-no" aria-hidden="true">${['①', '②', '③', '④'][i] || '·'}</span>
-            <span class="bl-name">${esc(l.name)}</span>
-            <span class="bl-go" aria-hidden="true">↗</span>
-          </a>`).join('')}
-        </div>
-      </section>` : ''}
       <section class="board-notes">
         ${data.can_post && u ? `
         <div class="note-card note-compose">
@@ -2925,7 +2912,10 @@ const card = (x) => {
     return v;
   },
 
-  apiForget(url) { if (this._apiCache) this._apiCache.delete(url); },
+  apiForget(url) {
+    if (this._apiCache) this._apiCache.delete(url);
+    if (this._pre) delete this._pre[url];   // 预取/页面缓存也要失效，否则改完立刻回看还是旧内容
+  },
 
   /* 骨架行：接口还没回来时先把版式占住，页面不会是一片空白 */
   adminSkelRows(n = 6) {
@@ -4023,18 +4013,97 @@ const card = (x) => {
     document.querySelectorAll('.mba-row.is-playing').forEach((r) => r.classList.remove('is-playing'));
   },
 
+  /* ---------- 友链（独立页面） ---------- */
+  friendTint(idx) {
+    const tints = ['#d6b678', '#7fb8c5', '#c98f93', '#a58fc9', '#8fae8b', '#c9a06a'];
+    return tints[idx % tints.length];
+  },
+
+  friendIcon(l) {
+    const raw = String(l && l.icon || '').trim();
+    if (raw && /^(data:image\/|https?:\/\/|\/)/i.test(raw)) return raw;
+    // 没自定义：只试对方站点自己的 favicon；失败就退回首字印章（不请求第三方服务）
+    return 'https://' + this.friendHost(l.url) + '/favicon.ico';
+  },
+
+  attrUrl(u) {
+    // 只转义会破坏属性的字符，别动单引号：data:image/svg+xml 里的单引号是有效字符
+    return String(u == null ? '' : u).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  },
+
+  bindFriendIcons() {
+    if (this._fcIconBound) return;
+    this._fcIconBound = 1;
+    document.addEventListener('error', (e) => {
+      const img = e.target;
+      if (!img || !img.classList || !img.classList.contains('fc-logo')) return;
+      // 只试对方站点自己的 favicon；拿不到就交给首字印章，不再请求第三方
+      img.classList.add('is-bad');
+    }, true);
+    document.addEventListener('load', (e) => {
+      const img = e.target;
+      if (img && img.classList && img.classList.contains('fc-logo')) img.classList.add('is-ok');
+    }, true);
+  },
+
+  friendHost(u) {
+    try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return String(u || ''); }
+  },
+
+  async renderLinks() {
+    this.pageTitle = '友情链接 · 白日梦咖啡馆';
+    this.bindFriendIcons();
+    let rows = [];
+    try { rows = await this.getCached('/api/links'); } catch (e) { rows = []; }
+    rows = Array.isArray(rows) ? rows : [];
+    const isAdmin = !!(this.state.user && this.state.user.role === 'admin');
+    const cards = rows.map((l, i) => `
+      <a class="friend-card" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" style="--fc-tint:${this.friendTint(i)}">
+        <span class="fc-mark">
+          <span class="fc-initial" aria-hidden="true">${esc(String(l.name || '友').trim().charAt(0))}</span>
+          <img class="fc-logo" alt="" loading="lazy" referrerpolicy="no-referrer"
+               src="${this.attrUrl(this.friendIcon(l))}">
+        </span>
+        <span class="fc-main">
+          <span class="fc-top">
+            <b class="fc-name">${esc(l.name)}</b>
+            <em class="fc-host">${esc(this.friendHost(l.url))}</em>
+          </span>
+          ${l.desc ? `<span class="fc-desc">${esc(l.desc)}</span>` : ''}
+        </span>
+        <span class="fc-go" aria-hidden="true">↗</span>
+      </a>`).join('');
+
+    return `
+    <div class="page friends-page">
+      ${this.topbar()}
+      <div class="page-head">
+        <h1>友情链接</h1>
+        <p>一群朋友的小岛，点一下就去他们家坐坐。</p>
+      </div>
+      <div class="friends-meta"><span>共 ${rows.length} 位朋友</span>${isAdmin ? '<a href="#/admin/links">去管理</a>' : ''}</div>
+      ${rows.length
+        ? `<div class="friends-list">${cards}</div>`
+        : `<div class="friends-empty"><span>还没有友链</span><em>${isAdmin ? '去「管理 · 友链」加第一位朋友' : '店长还没认识新朋友，过阵子再来看看'}</em></div>`}
+    </div>`;
+  },
+
   /* ---------- 后台：友情链接 ---------- */
   linkRowsHtml() {
     const rows = this._linkRows || [];
-    if (!rows.length) return '<li class="music-empty">还没有友链，上面加一条吧。</li>';
+    if (!rows.length) return '<li class="mba-empty"><span>✦</span>还没有友链，上面加一位吧。</li>';
     return rows.map((l, i) => `
-      <li class="music-row" data-id="${l.id}">
-        <span class="mr-i">${String(i + 1).padStart(2, '0')}</span>
-        <div class="mr-main"><b>${esc(l.name)}</b><span>${esc(l.url)}</span></div>
-        <div class="mr-act">
-          <button type="button" class="btn btn-small" data-lact="up" ${i === 0 ? 'disabled' : ''} title="上移">↑</button>
-          <button type="button" class="btn btn-small" data-lact="down" ${i === rows.length - 1 ? 'disabled' : ''} title="下移">↓</button>
-          <button type="button" class="btn btn-small btn-danger" data-lact="del">删除</button>
+      <li class="mba-row${this._linkEdit === l.id ? ' is-playing' : ''}" data-id="${l.id}">
+        <span class="mba-idx">${String(i + 1).padStart(2, '0')}</span>
+        <div class="mba-meta">
+          <b>${esc(l.name)}</b>
+          <span>${esc(l.url)}${l.desc ? ' · ' + esc(l.desc) : ''}</span>
+        </div>
+        <div class="mba-act">
+          <button type="button" class="mba-btn" data-lact="edit" title="编辑这一条" aria-label="编辑">✎</button>
+          <button type="button" class="mba-btn" data-lact="up" ${i === 0 ? 'disabled' : ''} title="上移" aria-label="上移">↑</button>
+          <button type="button" class="mba-btn" data-lact="down" ${i === rows.length - 1 ? 'disabled' : ''} title="下移" aria-label="下移">↓</button>
+          <button type="button" class="mba-btn mba-del" data-lact="del" title="删除" aria-label="删除">✕</button>
         </div>
       </li>`).join('');
   },
@@ -4046,6 +4115,7 @@ const card = (x) => {
     let rows = [];
     try { rows = await API.get('/api/links'); } catch (e) { rows = []; }
     this._linkRows = Array.isArray(rows) ? rows : [];
+    this._linkEdit = null;
     return `
     <div class="page admin-page">
       ${this.topbar()}
@@ -4054,21 +4124,45 @@ const card = (x) => {
         <div class="admin-title">
           <div class="admin-editor-head-main">
             <h1>友情链接</h1>
-            <p class="admin-sub">共 ${this._linkRows.length} 条 · 显示在留言板「友情链接」那一排，顺序就是这里的顺序</p>
+            <p class="admin-sub" id="linkSub">共 <b id="linkCount">${this._linkRows.length}</b> 条 · 显示在「友链」页，一行一张卡，顺序就是这里的顺序</p>
           </div>
         </div>
-        <form class="music-form" id="linkForm">
-          <div class="mf-row">
-            <label>名字<input name="name" maxlength="40" required placeholder="例：糖渍旧蜜"></label>
-            <label>网址<input name="url" maxlength="300" required placeholder="https://example.pages.dev/"></label>
-          </div>
-          <div class="mf-actions">
-            <button class="btn btn-primary btn-small" type="submit">添加友链</button>
-            <span class="mf-hint">网址要 http:// 或 https:// 开头；列表从上往下，就是留言板上的顺序。</span>
-          </div>
-        </form>
-        <ul class="music-list" id="linkList">${this.linkRowsHtml()}</ul>
-        <p class="music-note">想换顺序就用 ↑ ↓ 挪。</p>
+
+        <div class="mba-grid">
+          <form class="mba-upload" id="linkForm">
+            <div class="mba-fields">
+              <label>名称<input name="name" id="linkName" maxlength="40" required placeholder="例：糖渍旧蜜"></label>
+              <label>网址<input name="url" id="linkUrl" maxlength="300" required placeholder="https://example.pages.dev/"></label>
+            </div>
+            <div class="mba-fields">
+              <label style="grid-column: 1 / -1;">描述<textarea name="desc" id="linkDesc" maxlength="300" rows="3" placeholder="几句话介绍这位朋友，可以换行（可留空）"></textarea></label>
+            </div>
+            <div class="mba-fields mba-icon-row">
+              <label style="grid-column: 1 / -1;">图标
+                <span class="mba-icon-edit">
+                  <span class="mba-icon-prev" id="linkIconPrev"><i>字</i></span>
+                  <input name="icon" id="linkIcon" maxlength="300000" placeholder="留空会自动抓取对方网站的图标；也可以填图片地址">
+                  <button type="button" class="btn btn-small btn-ghost" id="linkIconPick">选图片</button>
+                  <button type="button" class="btn btn-small btn-ghost" id="linkIconClear">清除</button>
+                </span>
+              </label>
+            </div>
+            <input type="file" id="linkIconFile" accept="image/*" hidden>
+            <div class="mba-submit">
+              <button class="btn btn-primary btn-small" type="submit" id="linkSubmit">添加友链</button>
+              <button class="btn btn-small btn-ghost" type="button" id="linkCancel" hidden>取消编辑</button>
+              <span>网址要 http:// 或 https:// 开头</span>
+            </div>
+          </form>
+
+          <section class="mba-card">
+            <header class="mba-card-head">
+              <b>友链列表</b>
+              <span>点 ✎ 直接改名称、网址、描述</span>
+            </header>
+            <ul class="mba-list" id="linkList">${this.linkRowsHtml()}</ul>
+          </section>
+        </div>
       </div>
     </div>`;
   },
@@ -4080,8 +4174,30 @@ const card = (x) => {
     } catch (e) {}
     const box = document.getElementById('linkList');
     if (box) box.innerHTML = this.linkRowsHtml();
-    const sub = document.querySelector('.admin-sub');
-    if (sub) sub.textContent = '共 ' + (this._linkRows || []).length + ' 条 · 显示在留言板「友情链接」那一排，顺序就是这里的顺序';
+    const n = document.getElementById('linkCount');
+    if (n) n.textContent = (this._linkRows || []).length;
+  },
+
+  updateLinkIconPreview(src) {
+    const box = document.getElementById('linkIconPrev');
+    if (!box) return;
+    const bad = !src || !/^(data:image\/|https?:\/\/|\/)/i.test(String(src).trim());
+    box.classList.toggle('has-img', !bad);
+    box.innerHTML = bad
+      ? '<i>字</i>'
+      : '<img alt="" src="' + esc(src) + '" onerror="this.style.display=\'none\'">';
+  },
+
+  linkFormReset() {
+    const form = document.getElementById('linkForm');
+    if (!form) return;
+    this._linkEdit = null;
+    form.reset();
+    this.updateLinkIconPreview('');
+    const b = document.getElementById('linkSubmit');
+    if (b) b.textContent = '添加友链';
+    const c = document.getElementById('linkCancel');
+    if (c) c.hidden = true;
   },
 
   bindLinkAdmin() {
@@ -4090,23 +4206,76 @@ const card = (x) => {
       form.dataset.bound = '1';
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const fd = new FormData(form);
-        const name = String(fd.get('name') || '').trim();
-        const url = String(fd.get('url') || '').trim();
+        const name = String(form.name.value || '').trim();
+        const url = String(form.url.value || '').trim();
+        const desc = String(form.desc.value || '').trim();
+        const icon = String(form.icon && form.icon.value || '').trim();
         if (!name) return toast('先给它起个名字');
         if (!/^https?:\/\//i.test(url)) return toast('网址要 http:// 或 https:// 开头');
-        const done = this.busyOn(form.querySelector('button[type="submit"]'), '添加中…');
+        const editing = this._linkEdit;
+        const done = this.busyOn(document.getElementById('linkSubmit'), editing ? '保存中…' : '添加中…');
+        let ok = false;
         try {
-          await API.post('/api/links', { name: name, url: url });
-          form.reset();
-          toast('已添加');
-          await this.refreshLinkList();
+          if (editing) {
+            await API.put('/api/links/' + editing, { name: name, url: url, desc: desc, icon: icon });
+            toast('已保存');
+          } else {
+            await API.post('/api/links', { name: name, url: url, desc: desc, icon: icon });
+            toast('已添加');
+          }
+          ok = true;
         } catch (err) {
-          toast(err.message || '添加失败');
+          toast(err.message || '保存失败');
         } finally {
-          if (done) done();
+          if (done) done();          // 先还原按钮，再重置表单（顺序反了会被还原函数盖回「保存修改」）
         }
+        if (!ok) return;
+        this.apiForget('/api/links');
+        if (editing) this.linkFormReset();
+        else form.reset();
+        await this.refreshLinkList();
       });
+      const cancel = document.getElementById('linkCancel');
+      if (cancel) cancel.addEventListener('click', () => this.linkFormReset());
+      const iconInput = document.getElementById('linkIcon');
+      if (iconInput && !iconInput.dataset.bound) {
+        iconInput.dataset.bound = '1';
+        iconInput.addEventListener('input', () => this.updateLinkIconPreview(iconInput.value));
+      }
+      const iconFile = document.getElementById('linkIconFile');
+      const iconPick = document.getElementById('linkIconPick');
+      if (iconPick && !iconPick.dataset.bound) {
+        iconPick.dataset.bound = '1';
+        iconPick.addEventListener('click', () => {
+          if (!iconFile) return;
+          iconFile.value = '';
+          iconFile.click();
+        });
+      }
+      if (iconFile && !iconFile.dataset.bound) {
+        iconFile.dataset.bound = '1';
+        iconFile.addEventListener('change', async () => {
+          const f = iconFile.files && iconFile.files[0];
+          if (!f) return;
+          const done = this.busyOn(iconPick, '处理中…');
+          try {
+            const dataUrl = await shrinkImage(f, 96);
+            if (iconInput) iconInput.value = dataUrl;
+            this.updateLinkIconPreview(dataUrl);
+            toast('图标已经带上，保存后生效');
+          } catch (e) {
+            toast('这张图读不了，换一张试试');
+          } finally { if (done) done(); }
+        });
+      }
+      const iconClear = document.getElementById('linkIconClear');
+      if (iconClear && !iconClear.dataset.bound) {
+        iconClear.dataset.bound = '1';
+        iconClear.addEventListener('click', () => {
+          if (iconInput) iconInput.value = '';
+          this.updateLinkIconPreview('');
+        });
+      }
     }
     const list = document.getElementById('linkList');
     if (list && !list.dataset.bound) {
@@ -4120,19 +4289,42 @@ const card = (x) => {
         const rows = this._linkRows || [];
         const i = rows.findIndex((r) => r.id === id);
         const act = btn.getAttribute('data-lact');
+        if (i < 0) return;
+        if (act === 'edit') {
+          const l = rows[i];
+          this._linkEdit = l.id;
+          const f = document.getElementById('linkForm');
+          if (!f) return;
+          f.name.value = l.name || '';
+          f.url.value = l.url || '';
+          f.desc.value = l.desc || '';
+          if (f.icon) f.icon.value = l.icon || '';
+          this.updateLinkIconPreview(l.icon || '');
+          const b = document.getElementById('linkSubmit');
+          if (b) b.textContent = '保存修改';
+          const c = document.getElementById('linkCancel');
+          if (c) c.hidden = false;
+          list.innerHTML = this.linkRowsHtml();
+          f.name.focus();
+          f.scrollIntoView({ block: 'center' });
+          return;
+        }
         try {
           if (act === 'del') {
             if (!confirm('删掉「' + (rows[i] ? rows[i].name : '') + '」这条友链？')) return;
             await API.del('/api/links/' + id);
+            this.apiForget('/api/links');
+            if (this._linkEdit === id) this.linkFormReset();
             toast('已删除');
             await this.refreshLinkList();
             return;
           }
-          const j = act === 'up' ? i - 1 : i + 1;
-          if (i < 0 || j < 0 || j >= rows.length) return;
-          const x = rows[i], y = rows[j];
+          const j2 = act === 'up' ? i - 1 : i + 1;
+          if (j2 < 0 || j2 >= rows.length) return;
+          const x = rows[i], y = rows[j2];
           await API.put('/api/links/' + x.id, { sort: y.sort });
           await API.put('/api/links/' + y.id, { sort: x.sort });
+          this.apiForget('/api/links');
           await this.refreshLinkList();
         } catch (err) {
           toast(err.message || '操作失败');
@@ -4473,7 +4665,7 @@ const card = (x) => {
   wallpaperOnRoute(route) {
     const h = String(route == null ? location.hash : route).replace(/^#/, '').replace(/^\//, '');
     const first = h.split('/').filter(Boolean)[0] || '';
-    return ['login', 'menu', 'main', 'personal', 'settings', 'profile', 'admin'].indexOf(first) >= 0;
+    return ['login', 'menu', 'main', 'personal', 'settings', 'profile', 'admin', 'links'].indexOf(first) >= 0;
   },
 
   /* 「金色桌布」主题：留言板 / 游戏页。只切一个 html[data-cloth]，
