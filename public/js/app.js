@@ -2162,7 +2162,7 @@ const App = {
     };
     const paint = (cur, n) => {
       if (!pager) return;
-      if (dots) dots.innerHTML = Array.from({ length: n }, (_, i) => `<i class="char-dot${i === cur ? ' is-on' : ''}"></i>`).join('');
+      if (dots) dots.innerHTML = Array.from({ length: n }, (_, i) => `<button type="button" class="char-dot${i === cur ? ' is-on' : ''}" data-page="${i}" aria-label="第 ${i + 1} 页"><span></span></button>`).join('');
       pager.querySelectorAll('[data-dir]').forEach((b) => {
         const off = Number(b.dataset.dir) < 0 ? cur <= 0 : cur >= n - 1;
         b.disabled = off;
@@ -2176,6 +2176,14 @@ const App = {
     };
     if (pager) {
       pager.addEventListener('click', (e) => {
+        const dot = e.target.closest('[data-page]');
+        if (dot) {
+          const list0 = targets();
+          const to = Math.max(0, Math.min(list0.length - 1, Number(dot.dataset.page)));
+          track.scrollTo({ left: list0[to], behavior: 'smooth' });
+          paint(to, list0.length);
+          return;
+        }
         const b = e.target.closest('[data-dir]');
         if (!b || b.disabled) return;
         const list = targets();
@@ -5005,6 +5013,22 @@ const card = (x) => {
      （频率比 1 : 2.756 : 5.404 : 8.933），高次分音衰减更快。照这个叠加，再加
      6ms 的击打噪声和几拍衰减延迟当混响 —— 和 tools/make-chime.py 是同一套算法。
      想换风格只改下面的 CHIME_VOICING（单声 / 三声 / 摇曳）。 */
+  /* 翻开封面时的一层光：一张透明的动态 WebP，铺满视口、不挡点击，
+     0.7 秒后自己淡出并移除。 */
+  coverBurst() {
+    if (document.getElementById('coverBurst')) return;
+    const el = document.createElement('div');
+    el.id = 'coverBurst';
+    el.setAttribute('aria-hidden', 'true');
+    const img = document.createElement('img');
+    img.src = '/img/cover-burst.webp';
+    img.alt = '';
+    el.append(img);
+    document.body.append(el);
+    setTimeout(() => el.classList.add('is-out'), 620);
+    setTimeout(() => el.remove(), 980);
+  },
+
   chime(voicing) {
     // 默认音型：一声清响（参数可覆盖，便于预览里 A/B 对比）
     const V = voicing || [[1046.5, 0, 1]];
@@ -5792,6 +5816,7 @@ const card = (x) => {
         book.classList.add('turning');
         if (stack) stack.classList.add('turning');
         if (scene) scene.classList.add('opening');             // 书口透出的那道光
+        this.coverBurst();                                      // 一层暖光 + 纸屑，翻页时扫过整屏
         // 书架从后面浮上来（手机解锁那一下）：加个类跑一次入场动画，跑完就摘掉
         const appEl = document.getElementById('app');
         if (appEl) {
