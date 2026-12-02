@@ -663,6 +663,7 @@ html[data-wallpaper="on"] .resume-bar {
   backdrop-filter: blur(var(--glass-blur)) saturate(1.2);
 }
 .menu-card {
+  opacity: var(--card-op, .955);
   position: relative; display: flex; align-items: center; gap: var(--sp-4);
   width: 100%; padding: var(--sp-5);
   background: linear-gradient(180deg, var(--surface) 0%, var(--surface-2) 100%);
@@ -1116,6 +1117,33 @@ html[data-font="4"] .reading-content p { font-size: clamp(21.5px, 6.2vw, 23.5px)
 }
 .bn-item:hover { color: var(--ink-2); }
 .bn-item.active { color: var(--accent); font-weight: 600; }
+/* 切页时底栏给一点即时回声：小金线从中间展开 */
+.bn-item.active::after {
+  content: ""; position: absolute; left: 50%; bottom: 5px; width: 14px; height: 2px;
+  margin-left: -7px; border-radius: 2px; background: var(--gold);
+  animation: bnRule .32s var(--ease-out) both;
+}
+@keyframes bnRule { from { transform: scaleX(.2); opacity: 0; } to { transform: scaleX(1); opacity: .9; } }
+
+/* 路由切换：整页淡入（只动 opacity，避免制造新的包含块） */
+.page.page-in { animation: pageFade .3s var(--ease-out) both; }
+@keyframes pageFade { from { opacity: 0; } to { opacity: 1; } }
+
+/* 书架三张卡依次浮上来（只在切页时触发，重渲染不会重播） */
+.page-in .menu-cards > * { animation: cardRise .62s var(--ease-out) both; }
+.page-in .menu-cards > *:nth-child(1) { animation-delay: .03s; }
+.page-in .menu-cards > *:nth-child(2) { animation-delay: .1s; }
+.page-in .menu-cards > *:nth-child(3) { animation-delay: .17s; }
+@keyframes cardRise {
+  0%   { opacity: 0;              translate: 0 12px; }
+  62%  { opacity: .948;           translate: 0 1.4px; }
+  100% { opacity: var(--card-op, .955); translate: 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page.page-in, .page-in .menu-cards > *, .bn-item.active::after { animation: none; }
+  .page-in .menu-cards > * { translate: none; }
+}
 .bn-item.active .bn-ico { color: var(--gold); }
 .bn-item.active svg { stroke-width: 1.9; }
 .bn-item.active::before {
@@ -2312,7 +2340,7 @@ html[data-wallpaper="on"] .menu-cards > .menu-card {
 html[data-wallpaper="on"] .menu-cards > .menu-card:nth-child(1) {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, 0) 42%),
-    linear-gradient(158deg, rgba(64, 49, 36, .56) 0%, rgba(44, 34, 25, .62) 58%, rgba(26, 20, 15, .68) 100%);
+    linear-gradient(158deg, rgba(64, 49, 36, .46) 0%, rgba(44, 34, 25, .52) 58%, rgba(26, 20, 15, .58) 100%);
   border-color: rgba(211, 179, 126, .18);
 }
 /* ② 便签：米白毛玻璃（不透明度高一些，保证深色字读得清） */

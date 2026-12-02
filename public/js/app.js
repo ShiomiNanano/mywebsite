@@ -751,6 +751,15 @@ const App = {
     // settings 已经没有对应的格子了（设定页仍可从书架进入），所以从列表里去掉。
     const active = !showNav ? '' : (['menu', 'board', 'games', 'profile'].includes(parts[0]) ? parts[0] : '');
     document.getElementById('app').innerHTML = view;
+    this._navs = (this._navs || 0) + 1;
+    if (this._navs > 1) {
+      const pe = appEl && appEl.firstElementChild;
+      if (pe && pe.classList.contains('page')) {
+        pe.classList.add('page-in');
+        clearTimeout(this._pageInT);
+        this._pageInT = setTimeout(() => pe.classList.remove('page-in'), 760);
+      }
+    }
     this.syncBottomNav(active, showNav);
     this.markWiki();   // 正文渲染完，把没收录的名词标成红链
     this.prefetchTabs();   // 顺手把几个页签要用的数据预热好
