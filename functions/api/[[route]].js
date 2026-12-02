@@ -525,11 +525,21 @@ async function ensureSchema(env) {
       artist TEXT NOT NULL DEFAULT '',
       src TEXT NOT NULL,
       sort INTEGER NOT NULL DEFAULT 0,
+      album_id INTEGER,
+      created_at TEXT NOT NULL DEFAULT ''
+    )`),
+    /* 八音盒专辑：歌可以分到不同专辑里 */
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS albums (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      sort INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL DEFAULT ''
     )`),
     env.DB.prepare(`CREATE INDEX IF NOT EXISTS idx_pvp_host ON pvp_rooms (host_id)`),
     env.DB.prepare(`CREATE INDEX IF NOT EXISTS idx_pvp_guest ON pvp_rooms (guest_id)`),
   ]);
+  // 老库的 music 表没有 album_id：建表语句跑完之后再补
+  try { await env.DB.prepare('ALTER TABLE music ADD COLUMN album_id INTEGER').run(); } catch (e) {}
   schemaReady = true;
 }
 
@@ -1783,9 +1793,54 @@ export async function onRequest(context) {
       });
     }
 
+    /* ===== 八音盒专辑 =====
+       GET    /api/albums        公开：[{id,name,sort,n}]
+       POST   /api/albums        管理员：{ name }
+       PUT    /api/albums/<id>   管理员：{ name?, sort? }
+       DELETE /api/albums/<id>   管理员：专辑删掉，里面的歌回到「未分辑」 */
+    if (method === 'GET' && path === '/albums') {
+      const rows = await env.DB.prepare(
+        `SELECT a.id, a.name, a.sort,
+                (SELECT COUNT(*) FROM music m WHERE m.album_id = a.id) AS n
+           FROM albums a ORDER BY a.sort, a.id`
+      ).all();
+      return json(rows.results || []);
+    }
+    if (method === 'POST' && path === '/albums') {
+      const e = needAdmin(); if (e) return e;
+      const body = await readBody(request);
+      const name = String(body.name || '').trim().slice(0, 40);
+      if (!name) return json({ error: '给专辑起个名字' }, 400);
+      const top = await env.DB.prepare('SELECT COALESCE(MAX(sort), 0) AS s FROM albums').first();
+      const sort = (Number(top && top.s) || 0) + 10;
+      const r = await env.DB.prepare('INSERT INTO albums (name, sort, created_at) VALUES (?,?,?)')
+        .bind(name, sort, nowStr()).run();
+      return json({ id: r.meta.last_row_id, name: name, sort: sort, n: 0 }, 201);
+    }
+    m = path.match(/^\/albums\/(\d+)$/);
+    if (m && method === 'PUT') {
+      const e = needAdmin(); if (e) return e;
+      const id = Number(m[1]);
+      const row = await env.DB.prepare('SELECT * FROM albums WHERE id=?').bind(id).first();
+      if (!row) return json({ error: '没有这张专辑' }, 404);
+      const body = await readBody(request);
+      const name = body.name != null ? String(body.name).trim().slice(0, 40) : row.name;
+      const sort = body.sort != null ? (parseInt(body.sort, 10) || 0) : row.sort;
+      if (!name) return json({ error: '名字不能空着' }, 400);
+      await env.DB.prepare('UPDATE albums SET name=?, sort=? WHERE id=?').bind(name, sort, id).run();
+      return json({ ok: true });
+    }
+    if (m && method === 'DELETE') {
+      const e = needAdmin(); if (e) return e;
+      const id = Number(m[1]);
+      await env.DB.prepare('UPDATE music SET album_id=NULL WHERE album_id=?').bind(id).run();
+      await env.DB.prepare('DELETE FROM albums WHERE id=?').bind(id).run();
+      return json({ ok: true });
+    }
+
     if (method === 'GET' && path === '/music') {
       const rows = await env.DB.prepare(
-        'SELECT id, title, artist, src, sort, created_at FROM music ORDER BY sort, id'
+        'SELECT id, title, artist, src, sort, album_id, created_at FROM music ORDER BY sort, id'
       ).all();
       return json(rows.results || []);
     }
@@ -1799,9 +1854,10 @@ export async function onRequest(context) {
       if (!musicSrcOk(src)) return json({ error: '音频地址要站内 /api/music/file/… 或 https:// 直链' }, 400);
       const top = await env.DB.prepare('SELECT COALESCE(MAX(sort), 0) AS s FROM music').first();
       const sort = (Number(top && top.s) || 0) + 10;
+      const albumId = body.album_id != null && body.album_id !== '' ? (parseInt(body.album_id, 10) || null) : null;
       const r = await env.DB.prepare(
-        'INSERT INTO music (title, artist, src, sort, created_at) VALUES (?,?,?,?,?)'
-      ).bind(title, artist, src, sort, nowStr()).run();
+        'INSERT INTO music (title, artist, src, sort, album_id, created_at) VALUES (?,?,?,?,?,?)'
+      ).bind(title, artist, src, sort, albumId, nowStr()).run();
       return json({ id: r.meta.last_row_id }, 201);
     }
     m = path.match(/^\/music\/(\d+)$/);
@@ -1820,10 +1876,13 @@ export async function onRequest(context) {
       const artist = body.artist != null ? String(body.artist).trim().slice(0, 80) : row.artist;
       const src = body.src != null ? String(body.src).trim().slice(0, 500) : row.src;
       const sort = body.sort != null ? (parseInt(body.sort, 10) || 0) : row.sort;
+      const albumId = body.album_id !== undefined
+        ? (body.album_id == null || body.album_id === '' ? null : (parseInt(body.album_id, 10) || null))
+        : row.album_id;
       if (!title) return json({ error: '请填写曲名' }, 400);
       if (!musicSrcOk(src)) return json({ error: '音频地址要站内 /api/music/file/… 或 https:// 直链' }, 400);
-      await env.DB.prepare('UPDATE music SET title=?, artist=?, src=?, sort=? WHERE id=?')
-        .bind(title, artist || '', src, sort, id).run();
+      await env.DB.prepare('UPDATE music SET title=?, artist=?, src=?, sort=?, album_id=? WHERE id=?')
+        .bind(title, artist || '', src, sort, albumId, id).run();
       return json({ ok: true });
     }
 

@@ -3764,21 +3764,89 @@ const card = (x) => {
     return a;
   },
 
-  async mbLoad(force) {
-    if (this._mbList && !force) return this._mbList;
-    try {
-      const list = await API.get('/api/music');
-      this._mbList = Array.isArray(list) ? list : [];
-    } catch (e) {
-      this._mbList = this._mbList || [];
+  /* 播放模式：loop = 列表循环，shuffle = 全八音盒随机，single = 单曲循环 */
+  mbModeGet() {
+    if (!this._mbMode) {
+      let v = 'loop';
+      try { v = localStorage.getItem('daydream-mb-mode') || 'loop'; } catch (e) {}
+      this._mbMode = (v === 'shuffle' || v === 'single') ? v : 'loop';
     }
-    if (this._mbIndex == null || this._mbIndex >= this._mbList.length) this._mbIndex = 0;
-    return this._mbList;
+    return this._mbMode;
+  },
+
+  mbModeNext() {
+    const order = ['loop', 'shuffle', 'single'];
+    const i = order.indexOf(this.mbModeGet());
+    this._mbMode = order[(i + 1) % order.length];
+    try { localStorage.setItem('daydream-mb-mode', this._mbMode); } catch (e) {}
+    this.mbPaint();
+  },
+
+  /* 某个专辑里的歌（'all' 全部 / null 未分辑 / 数字 id） */
+  mbQueueOf(key, all) {
+    const songs = all || this._mbAll || [];
+    if (key === 'all') return songs.slice();
+    if (key == null) return songs.filter((x) => !x.album_id);
+    return songs.filter((x) => Number(x.album_id) === Number(key));
+  },
+
+  async mbLoad(force) {
+    if (this._mbAll && !force) return this._mbAll;
+    try {
+      const res = await Promise.all([
+        API.get('/api/music'),
+        API.get('/api/albums').catch(() => []),
+      ]);
+      this._mbAll = Array.isArray(res[0]) ? res[0] : [];
+      this._mbAlbums = Array.isArray(res[1]) ? res[1] : [];
+    } catch (e) {
+      this._mbAll = this._mbAll || [];
+      this._mbAlbums = this._mbAlbums || [];
+    }
+    const prev = this.mbCurrent();
+    if (!this._mbQueue) this._mbQueue = this._mbAll.slice();
+    this._mbList = this._mbQueue;
+    const at = prev ? this._mbQueue.findIndex((x) => x.id === prev.id) : -1;
+    if (at >= 0) this._mbIndex = at;
+    else this._mbIndex = Math.min(this._mbIndex || 0, Math.max(0, this._mbQueue.length - 1));
+    return this._mbAll;
   },
 
   mbCurrent() {
     const list = this._mbList || [];
     return list[this._mbIndex] || null;
+  },
+
+  /* 真正在放（或上一次点过）的那首：浏览别的专辑时，头部不该跟着变 */
+  mbNow() {
+    const id = this._mbCurId;
+    if (id != null) {
+      const hit = (this._mbAll || []).find((x) => String(x.id) === String(id));
+      if (hit) return hit;
+    }
+    return this.mbCurrent();
+  },
+
+  /* 进入某个专辑；不自动播放，等读者点歌 */
+  mbOpenAlbum(key, name) {
+    this._mbAlbumId = key;
+    this._mbAlbumName = name || '';
+    this._mbQueue = this.mbQueueOf(key, this._mbAll);
+    this._mbList = this._mbQueue;
+    const cur = this.mbCurrent();
+    const at = cur ? this._mbQueue.findIndex((x) => x.id === cur.id) : -1;
+    this._mbIndex = at >= 0 ? at : 0;
+    this._mbListSig = null;
+    this._mbShown = null;
+    this.mbPaint();
+  },
+
+  mbBackAlbums() {
+    this._mbAlbumId = undefined;
+    this._mbAlbumName = '';
+    this._mbListSig = null;
+    this._mbAlbSig = null;
+    this.mbPaint();
   },
 
   async mbPlay(i) {
@@ -3787,12 +3855,10 @@ const card = (x) => {
     if (typeof i === 'number') this._mbIndex = (i + list.length) % list.length;
     const m = this.mbCurrent();
     if (!m) return;
-    const url = m.src;
+    this._mbCurId = m.id;
     const a = this.mbEl();
-    if (a.getAttribute('src') !== url) {
-      a.setAttribute('src', url);
-      a.load();
-    }
+    if (a.getAttribute('src') !== m.src) a.setAttribute('src', m.src);
+    try { a.currentTime = 0; } catch (e) {}
     const pr = a.play();
     if (pr && pr.catch) pr.catch(() => { this._mbPlaying = false; this.mbPaint(); });
     this._mbPlaying = true;
@@ -3811,15 +3877,37 @@ const card = (x) => {
     else this.mbPlay();
   },
 
-  mbStep(dir) {
+  /* dir = 1 下一首 / -1 上一首；auto = 播完自动切（单曲循环只对 auto 生效） */
+  mbStep(dir, auto) {
     const list = this._mbList || [];
+    const all = this._mbAll || [];
+    const mode = this.mbModeGet();
+    if (!list.length) return;
+    if (auto && mode === 'single') { this.mbPlay(this._mbIndex || 0); return; }
+    if (mode === 'shuffle' && all.length > 1) {
+      const cur = this.mbNow();
+      const pool = cur ? all.filter((x) => x.id !== cur.id) : all;
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      const at = list.findIndex((x) => x.id === pick.id);
+      if (at >= 0) { this.mbPlay(at); return; }
+      /* 随机到了别的专辑：切到「全部歌曲」视图，列表和面包屑才对得上 */
+      this._mbAlbumId = 'all';
+      this._mbAlbumName = '全部歌曲';
+      this._mbQueue = all.slice();
+      this._mbList = this._mbQueue;
+      this._mbIndex = all.findIndex((x) => x.id === pick.id);
+      this._mbListSig = null;
+      this._mbAlbSig = null;
+      this.mbPlay(this._mbIndex);
+      return;
+    }
     if (list.length < 2) { this.mbPlay(this._mbIndex || 0); return; }
     this.mbPlay((this._mbIndex || 0) + dir);
   },
 
   mbSeek(ratio) {
     const a = this.mbEl();
-    if (!a.duration || !isFinite(a.duration)) return;
+    if (!a || !isFinite(a.duration) || !a.duration) return;
     a.currentTime = Math.max(0, Math.min(1, ratio)) * a.duration;
     this.mbPaint();
   },
@@ -3833,8 +3921,9 @@ const card = (x) => {
 
   mbFmt(sec) {
     if (!sec || !isFinite(sec)) return '0:00';
-    const s = Math.max(0, Math.round(sec));
-    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return m + ':' + String(s).padStart(2, '0');
   },
 
   mbPanel() {
@@ -3866,10 +3955,17 @@ const card = (x) => {
         <button type="button" class="mb-btn" data-mb="prev" aria-label="上一首"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M8 6h2v12H8zm3.2 6 8-6v12z" fill="currentColor"/></svg></button>
         <button type="button" class="mb-btn mb-play" data-mb="toggle" aria-label="播放或暂停"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path class="mb-i-play" d="M8 5.5 19 12 8 18.5z" fill="currentColor"/><g class="mb-i-pause"><rect x="7.5" y="6" width="3.2" height="12" rx="1" fill="currentColor"/><rect x="13.3" y="6" width="3.2" height="12" rx="1" fill="currentColor"/></g></svg></button>
         <button type="button" class="mb-btn" data-mb="next" aria-label="下一首"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M14 6h2v12h-2zM4.8 6 12.8 12l-8 6z" fill="currentColor"/></svg></button>
+        <button type="button" class="mb-mode" data-mb="mode" id="mbMode" aria-label="切换播放模式"><i class="mb-mode-i" aria-hidden="true"></i><span id="mbModeText">列表循环</span></button>
         <label class="mb-vol"><span aria-hidden="true">♪</span><input type="range" min="0" max="100" step="1" id="mbVol" aria-label="音量"></label>
       </div>
       <div class="mb-sep" aria-hidden="true"></div>
-      <ol class="mb-list" id="mbList"></ol>
+      <div class="mb-crumb" id="mbCrumb" hidden>
+        <button type="button" class="mb-back" data-mb="back" aria-label="回到专辑列表">‹</button>
+        <b id="mbCrumbName"></b>
+        <span id="mbCrumbN"></span>
+      </div>
+      <ul class="mb-albums" id="mbAlbums"></ul>
+      <ol class="mb-list" id="mbList" hidden></ol>
     `;
     document.body.appendChild(el);
     el.addEventListener('click', (e) => {
@@ -3880,6 +3976,15 @@ const card = (x) => {
         else if (act === 'toggle') this.mbToggle();
         else if (act === 'prev') this.mbStep(-1);
         else if (act === 'next') this.mbStep(1);
+        else if (act === 'mode') this.mbModeNext();
+        else if (act === 'back') this.mbBackAlbums();
+        return;
+      }
+      const alb = e.target.closest('[data-album]');
+      if (alb) {
+        const k = alb.getAttribute('data-album');
+        const key = k === 'all' ? 'all' : (k === 'none' ? null : Number(k));
+        this.mbOpenAlbum(key, alb.getAttribute('data-album-name') || '');
         return;
       }
       const row = e.target.closest('[data-mbi]');
@@ -3897,7 +4002,8 @@ const card = (x) => {
   async mbOpenPanel() {
     await this.mbLoad();
     const el = this.mbPanel();
-    this._mbListSig = null;   // 每次打开都重画一遍，并滚到当前曲
+    this._mbListSig = null;   // 每次打开都重画一遍
+    this._mbAlbSig = null;
     this._mbShown = null;
     el.classList.add('on');
     const btn = document.getElementById('musicBtn');
@@ -3920,9 +4026,11 @@ const card = (x) => {
 
   mbPaint() {
     const list = this._mbList || [];
-    const m = this.mbCurrent();
+    const m = this.mbNow();
+    const at = list.findIndex((x) => String(x.id) === String(this._mbCurId));
     const a = this._mbAudio;
     const btn = document.getElementById('musicBtn');
+    const inAlbum = this._mbAlbumId !== undefined;
     if (btn) {
       btn.classList.toggle('is-playing', !!this._mbPlaying);
       if (!list.length) btn.classList.add('is-empty'); else btn.classList.remove('is-empty');
@@ -3930,7 +4038,9 @@ const card = (x) => {
     const el = document.getElementById('mbPanel');
     if (!el) return;
     const set = (id, txt) => { const n = el.querySelector('#' + id); if (n) n.textContent = txt; };
-    set('mbCount', list.length ? (this._mbIndex + 1) + ' / ' + list.length : '空列表');
+    set('mbCount', inAlbum
+      ? (list.length ? (at >= 0 ? (at + 1) + ' / ' + list.length : list.length + ' 首') : '空专辑')
+      : ((this._mbAll || []).length + ' 首'));
     set('mbTitle', m ? m.title : '还没有曲子');
     set('mbArtist', m ? (m.artist || '柒乃') : (this.state.user && this.state.user.role === 'admin' ? '在「管理 · 八音盒」里添加' : ''));
     const cur = a ? a.currentTime : 0;
@@ -3942,20 +4052,60 @@ const card = (x) => {
     el.classList.toggle('is-playing', !!this._mbPlaying);
     const vol = el.querySelector('#mbVol');
     if (vol && a) vol.value = String(Math.round(a.volume * 100));
+
+    /* 播放模式 */
+    const mode = this.mbModeGet();
+    el.setAttribute('data-mode', mode);
+    set('mbModeText', mode === 'shuffle' ? '全随机' : (mode === 'single' ? '单曲循环' : '列表循环'));
+
+    /* 底部：专辑列表 / 专辑内曲目 二选一 */
+    const crumb = el.querySelector('#mbCrumb');
+    const albumsEl = el.querySelector('#mbAlbums');
     const listEl = el.querySelector('#mbList');
-    if (listEl) {
-      const sig = list.map((x) => x.id).join(',') + '|' + this._mbIndex;
-      if (this._mbListSig !== sig) {
+    if (crumb) crumb.hidden = !inAlbum;
+    if (albumsEl) albumsEl.hidden = inAlbum;
+    if (listEl) listEl.hidden = !inAlbum;
+
+    if (inAlbum) {
+      set('mbCrumbName', this._mbAlbumName || '专辑');
+      set('mbCrumbN', list.length + ' 首');
+      const sig = list.map((x) => x.id).join(',') + '|' + this._mbCurId + '|' + at;
+      if (listEl && this._mbListSig !== sig) {
         this._mbListSig = sig;
         listEl.innerHTML = list.length
-          ? list.map((x, i) => `<li data-mbi="${i}" class="${i === this._mbIndex ? 'on' : ''}"><i class="mb-idx">${String(i + 1).padStart(2, '0')}</i><b>${esc(x.title)}</b><span>${esc(x.artist || '柒乃')}</span></li>`).join('')
-          : '<li class="mb-empty">播放列表还是空的</li>';
-        // 只在「换歌」时把当前曲滚进视野；平时读者自己滚到哪儿就停在哪儿
-        if (this._mbShown !== this._mbIndex) {
-          this._mbShown = this._mbIndex;
+          ? list.map((x, i) => `<li data-mbi="${i}" class="${String(x.id) === String(this._mbCurId) ? 'on' : ''}"><i class="mb-idx">${String(i + 1).padStart(2, '0')}</i><b>${esc(x.title)}</b><span>${esc(x.artist || '柒乃')}</span></li>`).join('')
+          : '<li class="mb-empty">这张专辑还是空的</li>';
+        if (this._mbShown !== at) {
+          this._mbShown = at;
           const on = listEl.querySelector('li.on');
           if (on && el.classList.contains('on')) on.scrollIntoView({ block: 'nearest' });
         }
+      }
+    } else if (albumsEl) {
+      const albums = this._mbAlbums || [];
+      const stray = (this._mbAll || []).filter((x) => !x.album_id).length;
+      const asig = albums.map((x) => x.id + ':' + x.name + ':' + x.n).join(',') + '|' + stray + '|' + (this._mbAll || []).length;
+      if (this._mbAlbSig !== asig) {
+        this._mbAlbSig = asig;
+        const rows = [];
+        rows.push(`<li class="mb-album" data-album="all" data-album-name="全部歌曲">
+          <i class="mb-alb-cup" aria-hidden="true"></i>
+          <b>全部歌曲</b><span>${(this._mbAll || []).length} 首</span><i class="mb-alb-go" aria-hidden="true">›</i>
+        </li>`);
+        albums.forEach((al) => {
+          rows.push(`<li class="mb-album" data-album="${al.id}" data-album-name="${esc(al.name)}">
+            <i class="mb-alb-cup" aria-hidden="true"></i>
+            <b>${esc(al.name)}</b><span>${al.n || 0} 首</span><i class="mb-alb-go" aria-hidden="true">›</i>
+          </li>`);
+        });
+        if (stray) {
+          rows.push(`<li class="mb-album" data-album="none" data-album-name="未分辑">
+            <i class="mb-alb-cup" aria-hidden="true"></i>
+            <b>未分辑</b><span>${stray} 首</span><i class="mb-alb-go" aria-hidden="true">›</i>
+          </li>`);
+        }
+        if (!albums.length && !stray) rows.push('<li class="mb-empty">还没有歌，去「管理 · 八音盒」加一首</li>');
+        albumsEl.innerHTML = rows.join('');
       }
     }
   },
@@ -4345,6 +4495,12 @@ const card = (x) => {
           <b>${esc(m.title)}<em class="mr-dur" data-dur=""></em></b>
           <span>${esc(m.artist || '柒乃')} · ${esc(m.src)}</span>
         </div>
+        <label class="mba-album-pick">
+          <select data-mbset="album" aria-label="把这首放进哪个专辑">
+            <option value=""${m.album_id ? '' : ' selected'}>未分辑</option>
+            ${(this._mbAlbums || []).map((al) => `<option value="${al.id}"${Number(m.album_id) === Number(al.id) ? ' selected' : ''}>${esc(al.name)}</option>`).join('')}
+          </select>
+        </label>
         <div class="mba-act">
           <button type="button" class="mba-btn mba-play" data-mbact="test" title="试听这一首" aria-label="试听">▶</button>
           <button type="button" class="mba-btn" data-mbact="up" ${i === 0 ? 'disabled' : ''} title="上移" aria-label="上移">↑</button>
@@ -4361,6 +4517,8 @@ const card = (x) => {
     let rows = [];
     try { rows = await API.get('/api/music'); } catch (e) { rows = []; }
     this._musicRows = Array.isArray(rows) ? rows : [];
+    try { this._mbAlbums = await API.get('/api/albums'); } catch (e) { this._mbAlbums = []; }
+    if (!Array.isArray(this._mbAlbums)) this._mbAlbums = [];
     return `
     <div class="page admin-page">
       ${this.topbar()}
@@ -4369,8 +4527,20 @@ const card = (x) => {
         <div class="admin-title">
           <div class="admin-editor-head-main">
             <h1>柒乃的八音盒</h1>
-            <p class="admin-sub">共 <b id="mbCountNum">${this._musicRows.length}</b> 首 · 读者点顶栏那个音符按钮，就按这里的顺序播放</p>
+            <p class="admin-sub">共 <b id="mbCountNum">${this._musicRows.length}</b> 首 · 读者点顶栏那个音符按钮打开；先选专辑，再点歌</p>
           </div>
+        </div>
+
+        <div class="mba-albums-card">
+          <header class="mba-card-head">
+            <b>专辑</b>
+            <span>读者点开八音盒时先看到这些；名字随手改，改完自动保存</span>
+          </header>
+          <form class="mba-album-add" id="albumForm">
+            <input name="name" maxlength="40" placeholder="新专辑名，例如：汐凪岛的日常" aria-label="新专辑名">
+            <button class="btn btn-small btn-primary" type="submit">添加专辑</button>
+          </form>
+          <ul class="mba-album-list" id="albumList">${this.albumRowsHtml()}</ul>
         </div>
 
         <div class="mba-grid">
@@ -4395,13 +4565,38 @@ const card = (x) => {
           <section class="mba-card">
             <header class="mba-card-head">
               <b>播放列表</b>
-              <span>顺序就是读者那边的播放顺序，用 ↑ ↓ 挪</span>
+              <span>右边的下拉改专辑；顺序就是读者那边的播放顺序，用 ↑ ↓ 挪</span>
             </header>
             <ul class="mba-list" id="musicList">${this.musicRowsHtml()}</ul>
           </section>
         </div>
       </div>
     </div>`;
+  },
+
+  albumRowsHtml() {
+    const list = this._mbAlbums || [];
+    const all = this._musicRows || [];
+    if (!list.length) return '<li class="mba-empty"><span>♪</span>还没有专辑，先建一张。</li>';
+    return list.map((al, i) => {
+      const n = all.filter((x) => Number(x.album_id) === Number(al.id)).length;
+      return `<li class="mba-album-item" data-alid="${al.id}">
+        <input class="mba-album-name" value="${esc(al.name)}" maxlength="40" aria-label="专辑名">
+        <span class="mba-album-n">${n} 首</span>
+        <button type="button" class="mba-btn" data-albact="up" ${i === 0 ? 'disabled' : ''} aria-label="上移">↑</button>
+        <button type="button" class="mba-btn" data-albact="down" ${i === list.length - 1 ? 'disabled' : ''} aria-label="下移">↓</button>
+        <button type="button" class="mba-btn mba-del" data-albact="del" aria-label="删除专辑">✕</button>
+      </li>`;
+    }).join('');
+  },
+
+  async refreshAlbumList() {
+    try { this._mbAlbums = await API.get('/api/albums'); } catch (e) {}
+    if (!Array.isArray(this._mbAlbums)) this._mbAlbums = [];
+    const box = document.getElementById('albumList');
+    if (box) box.innerHTML = this.albumRowsHtml();
+    const list = document.getElementById('musicList');
+    if (list) list.innerHTML = this.musicRowsHtml();
   },
 
   async refreshMusicList() {
@@ -4411,6 +4606,9 @@ const card = (x) => {
     } catch (e) {}
     const box = document.getElementById('musicList');
     if (box) box.innerHTML = this.musicRowsHtml();
+    try { this._mbAlbums = await API.get('/api/albums'); } catch (e) {}
+    const alBox = document.getElementById('albumList');
+    if (alBox) alBox.innerHTML = this.albumRowsHtml();
     const num = document.getElementById('mbCountNum');
     if (num) num.textContent = (this._musicRows || []).length;
     this.mbLoad(true).then(() => this.mbPaint());
@@ -4484,6 +4682,104 @@ const card = (x) => {
       const form = document.getElementById('musicForm');
       if (form) form.addEventListener('reset', () => setTimeout(showName, 0));
     }
+    /* 每首歌的「专辑」下拉：改完立刻存 */
+    const listEl = document.getElementById('musicList');
+    if (listEl && !listEl.dataset.albBound) {
+      listEl.dataset.albBound = '1';
+      listEl.addEventListener('change', async (e) => {
+        const sel = e.target.closest('[data-mbset="album"]');
+        if (!sel) return;
+        const row = sel.closest('[data-id]');
+        if (!row) return;
+        const id = Number(row.getAttribute('data-id'));
+        const prev = sel.getAttribute('data-prev') || '';
+        const val = sel.value;
+        sel.disabled = true;
+        try {
+          await API.put('/api/music/' + id, { album_id: val === '' ? null : Number(val) });
+          const it = (this._musicRows || []).find((x) => x.id === id);
+          if (it) it.album_id = val === '' ? null : Number(val);
+          sel.setAttribute('data-prev', val);
+          toast('已挪到「' + (val === '' ? '未分辑' : (sel.options[sel.selectedIndex] || {}).text) + '」');
+          await this.refreshAlbumList();
+          this.mbLoad(true).then(() => this.mbPaint());
+        } catch (err) {
+          sel.value = prev;
+          toast(err.message || '改专辑失败');
+        } finally {
+          sel.disabled = false;
+        }
+      });
+    }
+
+    /* 新建专辑 */
+    const aForm = document.getElementById('albumForm');
+    if (aForm && !aForm.dataset.bound) {
+      aForm.dataset.bound = '1';
+      aForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = String(new FormData(aForm).get('name') || '').trim();
+        if (!name) return toast('先给专辑起个名字');
+        const btn = aForm.querySelector('button[type="submit"]');
+        const done = this.busyOn(btn, '添加中…');
+        try {
+          await API.post('/api/albums', { name: name });
+          aForm.reset();
+          toast('专辑建好了');
+          await this.refreshAlbumList();
+        } catch (err) {
+          toast(err.message || '建专辑失败');
+        } finally {
+          if (done) done();
+        }
+      });
+    }
+
+    /* 改名 / 排序 / 删除 */
+    const aList = document.getElementById('albumList');
+    if (aList && !aList.dataset.bound) {
+      aList.dataset.bound = '1';
+      aList.addEventListener('change', async (e) => {
+        const inp = e.target.closest('.mba-album-name');
+        if (!inp) return;
+        const li = inp.closest('[data-alid]');
+        const id = Number(li.getAttribute('data-alid'));
+        const val = String(inp.value || '').trim();
+        if (!val) { inp.value = (this._mbAlbums || []).find((x) => x.id === id).name; return; }
+        try {
+          await API.put('/api/albums/' + id, { name: val });
+          const it = (this._mbAlbums || []).find((x) => x.id === id);
+          if (it) it.name = val;
+          toast('专辑名改好了');
+          await this.refreshAlbumList();
+        } catch (err) { toast(err.message || '改名失败'); }
+      });
+      aList.addEventListener('click', async (e) => {
+        const btn = e.target.closest('[data-albact]');
+        if (!btn) return;
+        const li = btn.closest('[data-alid]');
+        const id = Number(li.getAttribute('data-alid'));
+        const act = btn.getAttribute('data-albact');
+        const list = this._mbAlbums || [];
+        const i = list.findIndex((x) => x.id === id);
+        if (i < 0) return;
+        if (act === 'del') {
+          if (!confirm('删掉专辑「' + list[i].name + '」？里面的歌会回到「未分辑」。')) return;
+          try { await API.del('/api/albums/' + id); toast('专辑已删'); await this.refreshAlbumList(); }
+          catch (err) { toast(err.message || '删除失败'); }
+          return;
+        }
+        const j = act === 'up' ? i - 1 : i + 1;
+        if (j < 0 || j >= list.length) return;
+        const a = list[i], b = list[j];
+        try {
+          await API.put('/api/albums/' + a.id, { sort: b.sort });
+          await API.put('/api/albums/' + b.id, { sort: a.sort });
+          await this.refreshAlbumList();
+        } catch (err) { toast(err.message || '调整顺序失败'); }
+      });
+    }
+
     const list = document.getElementById('musicList');
     if (list && !list.dataset.bound) {
       list.dataset.bound = '1';
