@@ -517,10 +517,6 @@
               绘空事
               <span class="ruby-sub">白日梦咖啡馆 · 汐凪岛物语</span>
             </h1>
-            <p class="landing-lead">
-              靠海的木窗边，玻璃风铃正随着午后潮风轻响。<br>
-              点一杯冰美式，翻开这本夹着书签的文库本——这里记录着潮見柒乃、神代桐悠与每一位旅人的梦境与日常。
-            </p>
             <div class="landing-cta-row">
               <button class="btn-bunko-primary" id="openBookBtn" type="button">
                 <span>推门入座 · 翻开书架</span>
