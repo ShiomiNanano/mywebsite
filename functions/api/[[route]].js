@@ -86,8 +86,26 @@ function jsonPublic(data, maxAge = 30) {
   return json(data, 200, { 'Cache-Control': `public, max-age=${maxAge}, stale-while-revalidate=300` });
 }
 function nowStr() { return new Date().toISOString().slice(0, 19).replace('T', ' '); }
+function todayDateStr() { return new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10); }
+function yesterdayDateStr() { return new Date(Date.now() + 8 * 3600 * 1000 - 86400000).toISOString().slice(0, 10); }
+function shownName(u) {
+  if (!u) return '';
+  return (u.display_name && String(u.display_name).trim()) || u.username || '';
+}
 function publicUser(u) {
-  return { id: u.id, username: u.username, avatar: u.avatar || '', role: u.role, created_at: u.created_at };
+  return {
+    id: u.id,
+    username: u.username,
+    display_name: u.display_name || '',
+    bio: u.bio || '',
+    avatar: u.avatar || '',
+    role: u.role,
+    created_at: u.created_at,
+    last_login: u.last_login || '',
+    login_days: Number(u.login_days) || 1,
+    streak_days: Number(u.streak_days) || 1,
+    last_login_date: u.last_login_date || '',
+  };
 }
 function parseCookies(req) {
   const h = req.headers.get('cookie') || '';
@@ -482,8 +500,13 @@ async function ensureSchema(env) {
   try { await env.DB.prepare('ALTER TABLE articles ADD COLUMN tags TEXT').run(); } catch (e) {}
   /* 设定的公开性：0 = 公开，1 = 锁定。锁定的设定在列表里只露名字，读不到正文。 */
   try { await env.DB.prepare('ALTER TABLE articles ADD COLUMN locked INTEGER').run(); } catch (e) {}
-  /* 最后登录时间：管理员在「用户管理」里能看出谁最近没来 */
+  /* 最后登录时间、外显 ID（昵称）、个性签名与按自然日累计的登录天数 */
   try { await env.DB.prepare('ALTER TABLE users ADD COLUMN last_login TEXT').run(); } catch (e) {}
+  try { await env.DB.prepare('ALTER TABLE users ADD COLUMN display_name TEXT').run(); } catch (e) {}
+  try { await env.DB.prepare('ALTER TABLE users ADD COLUMN bio TEXT').run(); } catch (e) {}
+  try { await env.DB.prepare('ALTER TABLE users ADD COLUMN login_days INTEGER NOT NULL DEFAULT 1').run(); } catch (e) {}
+  try { await env.DB.prepare('ALTER TABLE users ADD COLUMN streak_days INTEGER NOT NULL DEFAULT 1').run(); } catch (e) {}
+  try { await env.DB.prepare('ALTER TABLE users ADD COLUMN last_login_date TEXT').run(); } catch (e) {}
 
   /* 小游戏的分数表：一款游戏一个榜，取每个用户的最高分排前五 */
   try {
@@ -535,11 +558,43 @@ async function ensureSchema(env) {
       sort INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL DEFAULT ''
     )`),
+    /* 友链与角色卡建表提前到 ensureSchema，避免每次请求重复跑 DDL */
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS links (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      url TEXT NOT NULL,
+      desc TEXT,
+      icon TEXT,
+      sort INTEGER DEFAULT 0,
+      locked INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT
+    )`),
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS characters (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      slug TEXT NOT NULL,
+      name TEXT NOT NULL,
+      intro TEXT,
+      initial TEXT,
+      accent TEXT,
+      edge TEXT,
+      cover TEXT,
+      texture TEXT,
+      font TEXT,
+      mark TEXT,
+      sort INTEGER DEFAULT 0,
+      locked INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT
+    )`),
     env.DB.prepare(`CREATE INDEX IF NOT EXISTS idx_pvp_host ON pvp_rooms (host_id)`),
     env.DB.prepare(`CREATE INDEX IF NOT EXISTS idx_pvp_guest ON pvp_rooms (guest_id)`),
   ]);
-  // 老库的 music 表没有 album_id：建表语句跑完之后再补
+  // 老库补列
   try { await env.DB.prepare('ALTER TABLE music ADD COLUMN album_id INTEGER').run(); } catch (e) {}
+  try { await env.DB.prepare('ALTER TABLE links ADD COLUMN desc TEXT').run(); } catch (e) {}
+  try { await env.DB.prepare('ALTER TABLE links ADD COLUMN icon TEXT').run(); } catch (e) {}
+  for (const col of ['locked INTEGER NOT NULL DEFAULT 0', 'edge TEXT', 'cover TEXT', 'texture TEXT']) {
+    try { await env.DB.prepare('ALTER TABLE characters ADD COLUMN ' + col).run(); } catch (e) {}
+  }
   schemaReady = true;
 }
 
@@ -653,6 +708,33 @@ async function callDeepSeek(env, messages) {
   }
 }
 
+async function touchUserVisit(env, u, force) {
+  if (!u) return;
+  try {
+    const today = todayDateStr();
+    const now = nowStr();
+    if (u.last_login_date !== today) {
+      const prevDays = Number(u.login_days) || 0;
+      const nextDays = u.last_login_date ? prevDays + 1 : Math.max(1, prevDays);
+      const nextStreak = u.last_login_date === yesterdayDateStr()
+        ? (Number(u.streak_days) || 0) + 1
+        : 1;
+      await env.DB.prepare('UPDATE users SET last_login=?, login_days=?, streak_days=?, last_login_date=? WHERE id=?')
+        .bind(now, nextDays, nextStreak, today, u.id).run();
+      u.last_login = now;
+      u.login_days = nextDays;
+      u.streak_days = nextStreak;
+      u.last_login_date = today;
+      return;
+    }
+    const t = u.last_login ? Date.parse(String(u.last_login).replace(' ', 'T') + 'Z') : 0;
+    if (force || !t || Date.now() - t > 3600 * 1000) {
+      await env.DB.prepare('UPDATE users SET last_login=? WHERE id=?').bind(now, u.id).run();
+      u.last_login = now;
+    }
+  } catch (e) { /* 写失败不影响请求 */ }
+}
+
 async function currentUser(env, request) {
   // 没配置 AUTH_SECRET 时：不认任何会话（也不回退到默认密钥），公开阅读仍可用
   let secret;
@@ -660,20 +742,11 @@ async function currentUser(env, request) {
   const cookies = parseCookies(request);
   const payload = await verifyToken(cookies[COOKIE], secret);
   if (!payload) return null;
-  const u = await env.DB.prepare('SELECT id, username, avatar, role, created_at, last_login FROM users WHERE id=?').bind(payload.uid).first();
-  /* 「最后登录」用「最近一次带着有效会话访问」来更新 —— 否则七天免登录的人永远不会再刷新，
-     这一列就一直停在很久以前。一小时最多写一次，别每个请求都打一次库。 */
+  const u = await env.DB.prepare('SELECT id, username, display_name, bio, avatar, role, created_at, last_login, login_days, streak_days, last_login_date FROM users WHERE id=?').bind(payload.uid).first();
   if (u) {
-    try {
-      const t = u.last_login ? Date.parse(String(u.last_login).replace(' ', 'T') + 'Z') : 0;
-      if (!t || Date.now() - t > 3600 * 1000) {
-        const now = nowStr();
-        await env.DB.prepare('UPDATE users SET last_login=? WHERE id=?').bind(now, u.id).run();
-        u.last_login = now;
-      }
-    } catch (e) { /* 写失败就当没这回事，不影响这次请求 */ }
+    await touchUserVisit(env, u, false);
   }
-  return u;
+  return u ? publicUser(u) : null;
 }
 
 async function readBody(request) { try { return await request.json(); } catch (e) { return {}; } }
@@ -898,8 +971,7 @@ export async function onRequest(context) {
         return json({ error: '用户名或密码错误' }, 401);
       }
       await loginClear(env, name);
-      // 记最后登录时间；写失败不影响这次登录
-      try { await env.DB.prepare('UPDATE users SET last_login=? WHERE id=?').bind(nowStr(), u.id).run(); } catch (e) {}
+      await touchUserVisit(env, u, true);
       const token = await sign(encB64({ uid: u.id, exp: Math.floor(Date.now() / 1000) + ONE_DAY * 7 }), authSecret(env));
       return json({ ok: true, user: publicUser(u) }, 200, { 'Set-Cookie': setCookie(token) });
     }
@@ -915,16 +987,16 @@ export async function onRequest(context) {
       if (await env.DB.prepare('SELECT id FROM users WHERE username=?').bind(name).first()) return json({ error: '用户名已存在' }, 400);
       let r;
       try {
-        r = await env.DB.prepare('INSERT INTO users (username, password_hash, role, created_at, last_login) VALUES (?,?,?,?,?)')
-          .bind(name, await makePasswordHash(pw), 'user', nowStr(), nowStr()).run();
+        r = await env.DB.prepare('INSERT INTO users (username, password_hash, role, created_at, last_login, display_name, login_days, streak_days, last_login_date) VALUES (?,?,?,?,?,?,?,?,?)')
+          .bind(name, await makePasswordHash(pw), 'user', nowStr(), nowStr(), name, 1, 1, todayDateStr()).run();
       } catch (e) {
         // 并发注册同名会被唯一索引拦下
         if (/UNIQUE|constraint/i.test(String(e && e.message))) return json({ error: '用户名已存在' }, 400);
         throw e;
       }
-      const u = await env.DB.prepare('SELECT id, username, avatar, role, created_at FROM users WHERE id=?').bind(r.meta.last_row_id).first();
+      const u = await env.DB.prepare('SELECT id, username, display_name, bio, avatar, role, created_at, last_login, login_days, streak_days, last_login_date FROM users WHERE id=?').bind(r.meta.last_row_id).first();
       const token = await sign(encB64({ uid: u.id, exp: Math.floor(Date.now() / 1000) + ONE_DAY * 7 }), authSecret(env));
-      return json({ ok: true, user: u }, 201, { 'Set-Cookie': setCookie(token) });
+      return json({ ok: true, user: publicUser(u) }, 201, { 'Set-Cookie': setCookie(token) });
     }
     if (method === 'POST' && path === '/logout') return json({ ok: true }, 200, { 'Set-Cookie': clearCookie() });
     if (method === 'GET' && path === '/me') return json({ user });
@@ -937,12 +1009,38 @@ export async function onRequest(context) {
       if (/^data:image\/gif/i.test(avatar)) {
         return json({ error: '头像请用静态图片（PNG / JPG / WebP），动图太占地方' }, 415);
       }
-      if (avatar && !(avatar.startsWith('data:image/') || avatar.startsWith('https://'))) {
-        return json({ error: '头像格式无效（只支持 https 图片或本地上传）' }, 400);
+      if (avatar && !(/^data:image\/(png|jpeg|jpg|webp|avif);base64,/i.test(avatar) || avatar.startsWith('https://'))) {
+        return json({ error: '头像格式无效（仅支持 PNG / JPG / WebP / AVIF 或 https 图片链接）' }, 400);
       }
       await env.DB.prepare('UPDATE users SET avatar=? WHERE id=?').bind(avatar, user.id).run();
-      const u = await env.DB.prepare('SELECT id, username, avatar, role, created_at FROM users WHERE id=?').bind(user.id).first();
-      return json({ ok: true, user: u });
+      const u = await env.DB.prepare('SELECT id, username, display_name, bio, avatar, role, created_at, last_login, login_days, streak_days, last_login_date FROM users WHERE id=?').bind(user.id).first();
+      return json({ ok: true, user: publicUser(u) });
+    }
+
+    if (method === 'PUT' && path === '/me/profile') {
+      if (!user) return json({ error: '请先登录' }, 401);
+      const body = await readBody(request);
+      const updates = [];
+      const params = [];
+      if (body.display_name !== undefined) {
+        const dn = String(body.display_name || '').trim();
+        if (dn && (dn.length < 2 || dn.length > 20)) {
+          return json({ error: '外显 ID 需为 2~20 个字符' }, 400);
+        }
+        updates.push('display_name=?');
+        params.push(dn);
+      }
+      if (body.bio !== undefined) {
+        const bio = String(body.bio || '').trim().slice(0, 60);
+        updates.push('bio=?');
+        params.push(bio);
+      }
+      if (updates.length) {
+        params.push(user.id);
+        await env.DB.prepare('UPDATE users SET ' + updates.join(', ') + ' WHERE id=?').bind(...params).run();
+      }
+      const u = await env.DB.prepare('SELECT id, username, display_name, bio, avatar, role, created_at, last_login, login_days, streak_days, last_login_date FROM users WHERE id=?').bind(user.id).first();
+      return json({ ok: true, user: publicUser(u) });
     }
 
     /* ===== 阅读（公开，游客可读） ===== */
@@ -1025,7 +1123,7 @@ export async function onRequest(context) {
       const av = String((row && row.avatar) || '');
       if (!av) return new Response(BLANK_PNG, { headers: BLANK_PNG_HEADERS });
       if (av.startsWith('https://')) return Response.redirect(av, 302);
-      const hit = av.match(/^data:(image\/[a-z0-9.+-]+);base64,([\s\S]+)$/i);
+      const hit = av.match(/^data:(image\/(?:png|jpeg|jpg|webp|avif));base64,([\s\S]+)$/i);
       if (!hit) return new Response(BLANK_PNG, { headers: BLANK_PNG_HEADERS });
       let bin;
       try {
@@ -1040,6 +1138,7 @@ export async function onRequest(context) {
           'Cache-Control': 'public, max-age=604800, immutable',
           'ETag': '"av-' + m[1] + '-' + bin.length + '"',
           'X-Content-Type-Options': 'nosniff',
+          'Content-Security-Policy': 'sandbox',
         },
       });
     }
@@ -1071,7 +1170,7 @@ export async function onRequest(context) {
       if (!content) return json({ error: '留言不能为空' }, 400);
       if (content.length > 2000) return json({ error: '留言过长' }, 400);
       const r = await env.DB.prepare('INSERT INTO comments (article_id, user_id, username, avatar, content, created_at) VALUES (?,?,?,?,?,?)')
-        .bind(Number(m[1]), user.id, user.username, '', content, nowStr()).run();
+        .bind(Number(m[1]), user.id, shownName(user), '', content, nowStr()).run();
       const c = await env.DB.prepare('SELECT * FROM comments WHERE id=?').bind(r.meta.last_row_id).first();
       return json(Object.assign({}, c, { avatar: avatarURL(user.id) }), 201);
     }
@@ -1125,7 +1224,7 @@ export async function onRequest(context) {
     if (method === 'GET' && path === '/games/scores') {
       const game = String(url.searchParams.get('game') || '').slice(0, 32) || 'memory';
       const rows = await env.DB.prepare(
-        'SELECT username, MAX(score) AS score FROM scores WHERE game=? GROUP BY user_id, username ORDER BY score DESC LIMIT 5'
+        'SELECT user_id, username, MAX(score) AS score FROM scores WHERE game=? GROUP BY user_id, username ORDER BY score DESC LIMIT 5'
       ).bind(game).all();
       return jsonPublic({ game, tops: (rows && rows.results) || [] }, 10);
     }
@@ -1152,7 +1251,7 @@ export async function onRequest(context) {
         return json({ error: '这个分数不可能（按用时上限 ' + ceiling + ' 分），已拒收' }, 400);
       }
       await env.DB.prepare('INSERT INTO scores (game, user_id, username, score, created_at) VALUES (?,?,?,?,?)')
-        .bind(game, user.id, user.username, score, nowStr()).run();
+        .bind(game, user.id, shownName(user), score, nowStr()).run();
       const mine = await env.DB.prepare(
         'SELECT MAX(score) AS best FROM scores WHERE game=? AND user_id=?'
       ).bind(game, user.id).first();
@@ -1229,7 +1328,7 @@ export async function onRequest(context) {
       await env.DB.prepare(
         'INSERT INTO game_rank (game, user_id, username, rating, wins, losses, streak, updated_at) VALUES (?,?,?,?,?,?,?,?) ' +
         'ON CONFLICT(game, user_id) DO UPDATE SET username=excluded.username, rating=excluded.rating, wins=excluded.wins, losses=excluded.losses, streak=excluded.streak, updated_at=excluded.updated_at'
-      ).bind(RANK_GAME, user.id, user.username, rating, wins, losses, streak, nowStr()).run();
+      ).bind(RANK_GAME, user.id, shownName(user), rating, wins, losses, streak, nowStr()).run();
       return json({ ok: true, delta, rating, tier: rankTier(rating), wins, losses, streak, bonus: { omen: omenX2 ? 1 : 0, streak: streakBonus, composite: hasScore ? composite : null } });
     }
     if (method === 'GET' && path === '/games/rank/tops') {
@@ -1519,7 +1618,7 @@ export async function onRequest(context) {
         if (Number.isFinite(t) && Date.now() - t < 10000) return json({ error: '发得太快了，稍等一下再发' }, 429);
       }
       const r = await env.DB.prepare('INSERT INTO comments (article_id, user_id, username, avatar, content, created_at) VALUES (?,?,?,?,?,?)')
-        .bind(0, user.id, user.username, '', content, nowStr()).run();
+        .bind(0, user.id, shownName(user), '', content, nowStr()).run();
       const c = await env.DB.prepare('SELECT id, user_id, username, avatar, content, created_at FROM comments WHERE id=?').bind(r.meta.last_row_id).first();
       return json(Object.assign({}, c, { avatar: avatarURL(user.id) }), 201);
     }
@@ -1607,21 +1706,8 @@ export async function onRequest(context) {
       return json({ id: id, url: '/api/media/' + id, bytes: bin.length }, 201);
     }
 
-    /* ===== 友情链接（留言板那一排） =====
+    /* ===== 友情链接（建表与补列已在 ensureSchema 中完成） =====
        GET 公开；POST / PUT / DELETE 管理员 */
-    await env.DB.prepare(`CREATE TABLE IF NOT EXISTS links (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      name TEXT NOT NULL,
-      url TEXT NOT NULL,
-      desc TEXT,
-      icon TEXT,
-      sort INTEGER DEFAULT 0,
-      locked INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT
-    )`).run();
-    // 老库补列：友链现在有「描述」了
-    try { await env.DB.prepare('ALTER TABLE links ADD COLUMN desc TEXT').run(); } catch (e) {}
-    try { await env.DB.prepare('ALTER TABLE links ADD COLUMN icon TEXT').run(); } catch (e) {}
     if (method === 'GET' && path === '/links') {
       const rows = await env.DB.prepare('SELECT id, name, url, desc, icon, sort, created_at FROM links ORDER BY sort, id').all();
       // 友链很少变；给 30 秒公共缓存，省掉每次进留言板都要现拉一次（线上实测 500ms）
@@ -1665,30 +1751,8 @@ export async function onRequest(context) {
       return json({ ok: true });
     }
 
-    /* ===== 角色卡（个人章的角色） =====
-       GET 公开；POST / PUT / DELETE 管理员。
-       slug 是文章 tags 里存的那个标识，用来把个人章挂到角色上。
-       编辑时不让改 slug —— 改了已挂的文章就全断了，要换就删了重建。 */
-    await env.DB.prepare(`CREATE TABLE IF NOT EXISTS characters (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      slug TEXT NOT NULL,
-      name TEXT NOT NULL,
-      intro TEXT,
-      initial TEXT,
-      accent TEXT,
-      edge TEXT,
-      cover TEXT,
-      texture TEXT,
-      font TEXT,
-      mark TEXT,
-      sort INTEGER DEFAULT 0,
-      locked INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT
-    )`).run();
-    /* 老表补列：D1 没有 IF NOT EXISTS 的 ALTER，重复执行会报错，吞掉就行。 */
-    for (const col of ['locked INTEGER NOT NULL DEFAULT 0', 'edge TEXT', 'cover TEXT', 'texture TEXT']) {
-      try { await env.DB.prepare('ALTER TABLE characters ADD COLUMN ' + col).run(); } catch (e) { /* 已经有了 */ }
-    }
+    /* ===== 角色卡（建表与补列已在 ensureSchema 中完成） =====
+       GET 公开；POST / PUT / DELETE 管理员 */
     if (method === 'GET' && path === '/characters') {
       const rows = await env.DB.prepare(
         'SELECT id, slug, name, intro, initial, accent, edge, cover, texture, font, mark, sort, locked, created_at FROM characters ORDER BY sort, id'
@@ -1863,7 +1927,13 @@ export async function onRequest(context) {
     m = path.match(/^\/music\/(\d+)$/);
     if (m && method === 'DELETE') {
       const e = needAdmin(); if (e) return e;
-      await env.DB.prepare('DELETE FROM music WHERE id=?').bind(Number(m[1])).run();
+      const mid = Number(m[1]);
+      const existing = await env.DB.prepare('SELECT src FROM music WHERE id=?').bind(mid).first();
+      await env.DB.prepare('DELETE FROM music WHERE id=?').bind(mid).run();
+      if (existing && env.MUSIC && typeof existing.src === 'string' && existing.src.startsWith('/api/music/file/')) {
+        const key = existing.src.slice('/api/music/file/'.length);
+        if (key) { try { await env.MUSIC.delete(key); } catch (err) {} }
+      }
       return json({ ok: true });
     }
     if (m && method === 'PUT') {
@@ -2174,7 +2244,7 @@ export async function onRequest(context) {
 
     if (method === 'GET' && path === '/admin/users') {
       const e = needAdmin(); if (e) return e;
-      const rows = await env.DB.prepare('SELECT id, username, role, created_at, last_login FROM users ORDER BY id').all();
+      const rows = await env.DB.prepare('SELECT id, username, role, created_at, last_login, display_name, login_days FROM users ORDER BY id').all();
       return json(rows.results);
     }
     m = path.match(/^\/admin\/users\/(\d+)$/);

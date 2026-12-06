@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <!-- 手机地址栏颜色：由 js/theme-boot.js 按当前主题设定，切换主题时同步更新 -->
+  <meta name="theme-color" content="#e8f0f6">
+  <meta name="format-detection" content="telephone=no">
+
+  <title>白日梦咖啡馆 · 绘空事</title>
+  <meta name="description" content="汐凪岛上的白日梦咖啡馆，潮見柒乃与来客们的故事。一部正在连载的中文长篇小说：主线故事、个人章与世界设定。">
+  <meta name="author" content="ShiomiNanano">
+  <link rel="canonical" href="https://daydream7.pages.dev/">
+
+  <!-- 图标：内联 SVG，省一个请求 -->
+  <link rel="icon" href="media/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="media/favicon.png" sizes="180x180" type="image/png">
+  <link rel="apple-touch-icon" href="media/favicon.png">
+
+  <!-- 分享卡片（微信 / QQ / Twitter 等）。有配图后把 og:image 指向一张 1200×630 的 PNG 效果最好 -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="白日梦咖啡馆 · 绘空事">
+  <meta property="og:title" content="白日梦咖啡馆 · 绘空事">
+  <meta property="og:description" content="汐凪岛上的白日梦咖啡馆，潮見柒乃与来客们的故事。">
+  <meta property="og:url" content="https://daydream7.pages.dev/">
+  <meta name="twitter:card" content="summary">
+
+  <!-- 主题引导：要在 CSS 之前执行，否则深色主题会闪一下白屏 -->
+  <script src="js/theme-boot.js?v=20261028"></script>
+
+  <!-- 字体由 js/app.js 延后注入：正文用系统字体，装饰字体不阻塞首屏 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- 壁纸先解码好：不然封面/书架会先露一帧底色，再"亮"成照片（那一下就是闪） -->
+  <link rel="preload" as="image" href="media/wallpaper-poster.webp" fetchpriority="high">
+  <link rel="preload" as="image" href="media/wallpaper-lqip.webp">
+  <!-- 壁纸配色（由 tools/make-wallpaper.py 依据壁纸生成，换壁纸后重跑脚本即可） -->
+  <link rel="stylesheet" href="media/wallpaper-palette.css">
+  <link rel="stylesheet" href="css/style.css?v=20261210">
+</head>
+<body>
+  <div id="app"></div>
+  <nav id="bottomNav" class="bottom-nav" aria-label="主导航" hidden></nav>
+  <!-- 加载遮罩：慢的时候给个交代。首屏就在，app.js 画完第一屏再收 -->
+  <div id="pageVeil" class="page-veil on" aria-hidden="true">
+    <span class="veil-mark"></span>
+    <span class="veil-ring"></span>
+  </div>
+  <noscript>
+    <p style="padding:24px;font-family:sans-serif">本站需要开启 JavaScript 才能阅读。</p>
+  </noscript>
+  <script src="js/api.js?v=20261028"></script>
+  <script src="js/docx.js?v=20261028"></script>
+  <script src="js/rich.js?v=20261115"></script>
+  <script src="js/app.js?v=20261206"></script>
+  <script src="js/classic-back.js?v=20261207"></script>
+</body>
+</html>

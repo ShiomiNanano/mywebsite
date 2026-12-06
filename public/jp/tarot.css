@@ -1,0 +1,569 @@
+/* ============================================================================
+   个人章 · 全幅星轨塔罗仪（Celestial Astrolabe & Illustrated Tarot Cards）
+   - 全页宽、近全屏高星盘舞台（无常驻侧边栏）
+   - 7 张精致新艺术运动风格手绘 SVG 塔罗牌（彻底告别单字头像）
+   - 中央高精度多环秘境星球「？ ？ ？ ？」
+   - 点击任意卡牌或星球弹出浮层占卜详情卡
+   ============================================================================ */
+
+.jp-page.personal-full-page {
+  max-width: min(1440px, 96vw);
+  padding: 14px 20px 28px;
+}
+
+.orrery-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.ot-left {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.ot-left h1 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(22px, 2.6vw, 28px);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.ot-jp {
+  font-family: var(--font-serif);
+  font-size: 11px;
+  letter-spacing: 0.24em;
+  color: var(--accent);
+}
+.ot-hint {
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+/* 充满页面的巨幅深空宇宙星轨舞台 */
+.orrery-stage {
+  position: relative;
+  width: 100%;
+  height: clamp(560px, calc(100vh - 156px), 780px);
+  border-radius: 28px;
+  overflow: hidden;
+  border: 1px solid rgba(196, 212, 245, 0.24);
+  box-shadow:
+    0 28px 64px -22px rgba(4, 8, 22, 0.65),
+    inset 0 0 80px rgba(0, 0, 0, 0.55);
+  background:
+    radial-gradient(46% 44% at 50% 47%, rgba(114, 134, 214, 0.20) 0%, rgba(36, 58, 114, 0.18) 48%, transparent 78%),
+    radial-gradient(75% 58% at 16% 14%, rgba(118, 92, 186, 0.16), transparent 60%),
+    radial-gradient(80% 62% at 86% 88%, rgba(62, 128, 172, 0.16), transparent 62%),
+    linear-gradient(162deg, #060a16 0%, #0d162c 48%, #050812 100%);
+  user-select: none;
+  touch-action: pan-y;
+  cursor: grab;
+}
+.orrery-stage:active { cursor: grabbing; }
+html[data-mood="dusk"] .orrery-stage {
+  background:
+    radial-gradient(48% 46% at 50% 47%, rgba(162, 108, 146, 0.20) 0%, rgba(68, 48, 102, 0.20) 50%, transparent 80%),
+    radial-gradient(75% 60% at 18% 15%, rgba(198, 126, 86, 0.13), transparent 60%),
+    radial-gradient(82% 64% at 85% 90%, rgba(102, 82, 162, 0.16), transparent 64%),
+    linear-gradient(162deg, #0a0814 0%, #151026 50%, #07050e 100%);
+}
+html[data-mood="night"] .orrery-stage {
+  background:
+    radial-gradient(46% 44% at 50% 47%, rgba(124, 142, 224, 0.19) 0%, rgba(36, 62, 118, 0.18) 52%, transparent 80%),
+    radial-gradient(80% 62% at 15% 12%, rgba(224, 180, 114, 0.09), transparent 58%),
+    radial-gradient(88% 68% at 88% 92%, rgba(92, 154, 206, 0.13), transparent 62%),
+    linear-gradient(162deg, #040710 0%, #0a1224 50%, #03050c 100%);
+}
+
+/* 星盘底纹 SVG（刻度环、星图经纬、闪烁星点） */
+.astrolabe-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+.astrolabe-rot {
+  transform-origin: 600px 320px;
+  animation: astroSlowSpin 140s linear infinite;
+}
+.astrolabe-rot-rev {
+  transform-origin: 600px 320px;
+  animation: astroSlowSpin 95s linear infinite reverse;
+}
+@keyframes astroSlowSpin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+.star-twinkle {
+  animation: starTwinkle 4.2s ease-in-out infinite;
+}
+.star-twinkle.d1 { animation-delay: 0.6s; }
+.star-twinkle.d2 { animation-delay: 1.7s; }
+.star-twinkle.d3 { animation-delay: 2.9s; }
+@keyframes starTwinkle {
+  0%, 100% { opacity: 0.25; }
+  50%      { opacity: 0.95; }
+}
+
+/* ============================================================================
+   中央高精度秘境星球（？ ？ ？ ？ · NanaNo）
+   ============================================================================ */
+.mystery-planet {
+  position: absolute;
+  left: 50%;
+  top: 47%;
+  transform: translate(-50%, -50%);
+  z-index: 20;
+  width: 240px;
+  height: 240px;
+  border: none;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: transform 420ms var(--ease-spring), filter 320ms ease;
+}
+.mystery-planet:hover {
+  transform: translate(-50%, -50%) scale(1.07);
+  filter: drop-shadow(0 0 32px rgba(186, 208, 250, 0.56));
+}
+.planet-svg-art {
+  width: 240px;
+  height: 240px;
+  overflow: visible;
+  pointer-events: none;
+  animation: planetFloat 5.4s ease-in-out infinite;
+  will-change: transform;
+  filter: drop-shadow(0 18px 28px rgba(4, 10, 28, 0.65));
+}
+@keyframes planetFloat {
+  0%, 100% { transform: translateY(0px) rotate(-1.4deg); }
+  50%      { transform: translateY(-12px) rotate(1.4deg); }
+}
+.planet-cloud-band {
+  animation: planetCloudDrift 26s linear infinite;
+}
+.planet-moonlet {
+  transform-origin: 120px 120px;
+  animation: moonletOrbit 12s linear infinite;
+}
+@keyframes planetCloudDrift {
+  0%   { transform: translateX(-28px); }
+  50%  { transform: translateX(22px); }
+  100% { transform: translateX(-28px); }
+}
+@keyframes moonletOrbit {
+  from { transform: rotate(-16deg) translate(98px, 0px); }
+  to   { transform: rotate(344deg) translate(98px, 0px); }
+}
+
+/* ============================================================================
+   环绕星球的 7 张精装手绘塔罗牌（Art Nouveau 拱门雕花 + 定制 SVG 插画）
+   ============================================================================ */
+.orbit-tarot {
+  position: absolute;
+  left: 50%;
+  top: 47%;
+  width: 136px;
+  height: 222px;
+  margin-left: -68px;
+  margin-top: -111px;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  will-change: transform, opacity;
+  outline: none;
+}
+
+.tarot-card-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 13px;
+  padding: 6px;
+  background: linear-gradient(160deg, #fffdf8 0%, color-mix(in srgb, var(--tc, #9380cd) 14%, #f7f2e7) 100%);
+  border: 1.5px solid color-mix(in srgb, var(--tc, #9380cd) 68%, #c9a86a);
+  box-shadow:
+    0 20px 38px -12px rgba(15, 24, 38, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 0 0 1px rgba(201, 168, 106, 0.22);
+  overflow: hidden;
+  transition: transform 320ms var(--ease-spring), box-shadow 280ms ease, filter 260ms ease;
+}
+html[data-mood="night"] .tarot-card-shell {
+  background: linear-gradient(160deg, #1a2236 0%, color-mix(in srgb, var(--tc, #9380cd) 22%, #101726) 100%);
+  border-color: color-mix(in srgb, var(--tc, #9380cd) 72%, #e0c285);
+  box-shadow:
+    0 22px 44px -10px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+/* 悬停光泽扫过 */
+.tarot-card-shell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(125deg, transparent 20%, rgba(255, 255, 255, 0.34) 48%, transparent 72%);
+  transform: translateX(-115%);
+  transition: transform 620ms var(--ease-silk);
+  pointer-events: none;
+  z-index: 4;
+}
+.orbit-tarot:hover .tarot-card-shell {
+  transform: translateY(-10px) scale(1.06);
+  box-shadow:
+    0 28px 50px -10px color-mix(in srgb, var(--tc, #9380cd) 54%, rgba(0, 0, 0, 0.5)),
+    0 0 0 2px color-mix(in srgb, var(--tc, #9380cd) 45%, transparent);
+}
+.orbit-tarot:hover .tarot-card-shell::before { transform: translateX(115%); }
+
+/* 已启封的塔罗牌（月宫琉玥）：自带温柔星辉呼吸光晕 */
+.orbit-tarot.is-unlocked .tarot-card-shell {
+  border-color: var(--tc, #9380cd);
+  box-shadow:
+    0 0 24px -4px color-mix(in srgb, var(--tc, #9380cd) 58%, transparent),
+    0 22px 42px -12px rgba(15, 24, 38, 0.48);
+}
+/* 未解锁的塔罗牌：细腻秘银微雾封印质感，保留完整精美插画 */
+.orbit-tarot.is-locked .tarot-art-svg {
+  filter: saturate(0.76) contrast(0.96);
+  opacity: 0.9;
+}
+.orbit-tarot.is-locked:hover .tarot-art-svg {
+  filter: saturate(1) contrast(1);
+  opacity: 1;
+}
+
+/* 塔罗内框（上方罗马数字 + 中间定制手绘拱门 SVG + 底部角色名卡托） */
+.tarot-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--tc, #9380cd) 45%, #c9a86a);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 5px 7px;
+  overflow: hidden;
+  background: radial-gradient(85% 65% at 50% 42%, color-mix(in srgb, var(--tc, #9380cd) 14%, transparent), transparent 75%);
+}
+.tarot-top-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 3px;
+  font-family: var(--font-serif);
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  color: var(--tc, #9380cd);
+  font-weight: 700;
+}
+.tarot-lock-dot {
+  font-size: 9.5px;
+  opacity: 0.85;
+}
+.tarot-art-wrap {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 2px 2px;
+}
+.tarot-art-svg {
+  width: 100%;
+  height: 100%;
+  max-height: 146px;
+  display: block;
+  transition: filter 260ms ease, opacity 260ms ease;
+}
+.tarot-cartouche {
+  width: 100%;
+  padding: 4px 4px 2px;
+  border-top: 1px solid color-mix(in srgb, var(--tc, #9380cd) 34%, transparent);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.tarot-en-arcana {
+  font-family: var(--font-serif);
+  font-size: 8px;
+  letter-spacing: 0.16em;
+  color: var(--ink-3);
+  text-transform: uppercase;
+}
+.tarot-zh-name {
+  font-family: var(--font-serif);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+}
+
+/* 星盘底部悬浮控制条（深空玻璃质感，适配所有时段主题） */
+.orrery-dock {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px;
+  border-radius: var(--r-pill);
+  background: rgba(10, 15, 30, 0.74);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(214, 226, 250, 0.22);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  max-width: calc(100% - 24px);
+}
+.od-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.od-pills::-webkit-scrollbar { display: none; }
+.od-btn {
+  flex: none;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--r-pill);
+  border: 1px solid color-mix(in srgb, var(--tc, #9cb4e8) 46%, rgba(255, 255, 255, 0.16));
+  background: rgba(255, 255, 255, 0.07);
+  color: #eef3ff;
+  font-family: var(--font-serif);
+  font-size: 11.5px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  transition: transform 220ms var(--ease-spring), background 200ms ease, color 200ms ease, border-color 200ms ease;
+}
+.od-btn:hover {
+  transform: translateY(-2px);
+  background: color-mix(in srgb, var(--tc, #9cb4e8) 24%, rgba(255, 255, 255, 0.1));
+  border-color: var(--tc, #e3c891);
+  color: #ffffff;
+}
+.od-btn.is-unlocked {
+  font-weight: 700;
+  background: color-mix(in srgb, var(--tc, #9380cd) 22%, rgba(255, 255, 255, 0.08));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tc, #9380cd) 45%, transparent);
+}
+.od-btn .od-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tc, #e3c891);
+  box-shadow: 0 0 8px var(--tc, #e3c891);
+}
+.orrery-dock .jp-btn.is-sm {
+  background: rgba(255, 255, 255, 0.10);
+  color: #f3f6ff;
+  border-color: rgba(226, 202, 152, 0.36);
+}
+.orrery-dock .jp-btn.is-sm:hover {
+  background: rgba(226, 202, 152, 0.22);
+  color: #ffffff;
+}
+
+/* ============================================================================
+   点击卡牌/星球弹出的塔罗占卜详情浮层 Modal
+   ============================================================================ */
+.tarot-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 210;
+  background: rgba(10, 15, 26, 0.56);
+  backdrop-filter: blur(8px);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 280ms var(--ease-silk), visibility 280ms ease;
+}
+.tarot-modal-backdrop.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+.tarot-modal {
+  position: relative;
+  width: min(740px, 100%);
+  max-height: min(90vh, 640px);
+  overflow-y: auto;
+  border-radius: 26px;
+  padding: 30px 32px;
+  background: var(--surface-solid);
+  border: 1.5px solid color-mix(in srgb, var(--tc, var(--accent)) 48%, var(--line-strong));
+  box-shadow: 0 34px 72px -18px rgba(0, 0, 0, 0.55);
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 28px;
+  align-items: center;
+  transform: translateY(18px) scale(0.95);
+  transition: transform 340ms var(--ease-spring);
+}
+.tarot-modal-backdrop.is-open .tarot-modal {
+  transform: translateY(0) scale(1);
+}
+.tm-close {
+  position: absolute;
+  top: 14px; right: 14px;
+  z-index: 10;
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--surface-soft);
+  color: var(--ink-2);
+  cursor: pointer;
+  display: grid; place-items: center;
+  font-size: 14px;
+  transition: all 220ms var(--ease-spring);
+}
+.tm-close:hover { background: var(--accent-soft); color: var(--accent); transform: rotate(90deg); }
+
+/* 弹窗左侧：典藏大尺寸塔罗牌 / 星球模型 */
+.tm-visual {
+  display: grid;
+  place-items: center;
+  perspective: 900px;
+}
+.tm-big-tarot {
+  width: 212px;
+  height: 344px;
+  border-radius: 18px;
+  padding: 10px;
+  background: linear-gradient(160deg, #fffdf8 0%, color-mix(in srgb, var(--tc, #9380cd) 16%, #f6f0e4) 100%);
+  border: 2px solid color-mix(in srgb, var(--tc, #9380cd) 75%, #c9a86a);
+  box-shadow:
+    0 24px 48px -14px color-mix(in srgb, var(--tc, #9380cd) 48%, rgba(0, 0, 0, 0.42)),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  transition: transform 300ms var(--ease-silk);
+}
+html[data-mood="night"] .tm-big-tarot {
+  background: linear-gradient(160deg, #1b2439 0%, color-mix(in srgb, var(--tc, #9380cd) 25%, #101726) 100%);
+}
+.tm-big-tarot .tarot-art-svg { max-height: 242px; }
+.tm-big-tarot .tarot-top-bar { font-size: 12px; padding: 2px 6px; }
+.tm-big-tarot .tarot-en-arcana { font-size: 10px; }
+.tm-big-tarot .tarot-zh-name { font-size: 18px; }
+
+/* 弹窗右侧：角色详情、引言与入口按钮 */
+.tm-info {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.tm-kicker {
+  font-family: var(--font-serif);
+  font-size: 11.5px;
+  letter-spacing: 0.24em;
+  color: var(--tc, var(--accent));
+  font-weight: 700;
+}
+.tm-name {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(26px, 3.4vw, 34px);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.tm-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.tm-badge {
+  padding: 3px 11px;
+  border-radius: var(--r-pill);
+  font-size: 12px;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--tc, var(--accent)) 14%, transparent);
+  color: var(--tc, var(--accent));
+}
+.tm-badge.is-locked {
+  background: var(--surface-soft);
+  color: var(--ink-3);
+  border: 1px dashed var(--line-strong);
+}
+.tm-quote {
+  margin: 0;
+  padding: 16px 18px;
+  border-radius: var(--r-md);
+  background: var(--surface-soft);
+  border-left: 3px solid var(--tc, var(--accent));
+  font-family: var(--font-serif);
+  font-size: 15.5px;
+  line-height: 1.95;
+  color: var(--ink);
+}
+.tm-chapter-preview {
+  padding: 12px 15px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--tc, var(--accent)) 8%, var(--surface-soft));
+  border: 1px solid color-mix(in srgb, var(--tc, var(--accent)) 28%, transparent);
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.tm-enter-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 14px 22px;
+  border-radius: var(--r-pill);
+  background: var(--tc, var(--accent));
+  color: #fffdf8;
+  font-family: var(--font-serif);
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  box-shadow: 0 12px 26px -8px color-mix(in srgb, var(--tc, var(--accent)) 65%, transparent);
+  transition: transform 260ms var(--ease-spring), filter 200ms ease;
+}
+.tm-enter-btn:hover { transform: translateY(-2px) scale(1.015); filter: brightness(1.07); }
+.tm-locked-note {
+  padding: 13px 16px;
+  border-radius: var(--r-md);
+  border: 1.5px dashed var(--line-strong);
+  background: var(--surface-soft);
+  font-size: 13px;
+  color: var(--ink-2);
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .personal-full-page { padding: 10px 12px 120px; }
+  .orrery-stage { height: 470px; border-radius: 20px; }
+  .orbit-tarot { width: 92px; height: 152px; margin-left: -46px; margin-top: -76px; }
+  .tarot-zh-name { font-size: 11px; }
+  .tarot-en-arcana { display: none; }
+  .mystery-planet { width: 164px; height: 164px; }
+  .planet-svg-art { width: 164px; height: 164px; }
+  .tarot-modal { grid-template-columns: minmax(0, 1fr); padding: 24px 20px; gap: 18px; }
+  .tm-big-tarot { width: 166px; height: 268px; }
+  .tm-big-tarot .tarot-art-svg { max-height: 174px; }
+}
