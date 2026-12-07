@@ -1842,62 +1842,14 @@
     return { html };
   }
 
-  async function renderGames() {
-    const html = `
-      <div class="jp-page">
-        <div class="jp-crumb"><a href="#/menu">书架</a> / 咖啡馆游戏</div>
-        <div class="jp-section-head">
-          <div class="jsh-left">
-            <span class="jsh-jp">CAFE PARLOR · 午后游艺角</span>
-            <h1>咖啡馆游艺角</h1>
-            <p>读累了来打一局主推原创卡牌「幻梦牌」，或玩两把午后轻游戏吧</p>
-          </div>
-        </div>
-
-        <div class="games-layout">
-          <!-- 主推游戏：幻梦牌 · Dream Card 独占整行 -->
-          <a class="game-hero-card stagger" style="--i:0" href="/games/quality/" target="_blank" rel="noopener">
-            <div class="gh-deck" aria-hidden="true">
-              <span class="gh-card-back c1"></span>
-              <span class="gh-card-back c2"></span>
-            </div>
-            <div class="gh-body">
-              <div class="gh-badges">
-                <span class="gh-featured-tag">★ 咖啡馆主推</span>
-                <span class="gh-sub-tag">单人七段位 AI</span>
-                <span class="gh-sub-tag">好友异步联机 PvP</span>
-              </div>
-              <h2 class="gh-title">幻梦牌 <span class="gh-en">Dream Card</span></h2>
-              <p class="gh-desc">
-                专属于白日梦咖啡馆的原创双人心理博弈卡牌。支持随时与七档 AI 冲段，也可一键建房把链接发给朋友，异步轮流出牌、服务端种子重放裁决。
-              </p>
-            </div>
-            <span class="gh-cta">进入牌桌 ↗</span>
-          </a>
-
-          <!-- 下方两列轻休闲小游戏 -->
-          <div class="games-sub-grid">
-            <a class="coaster-card stagger" style="--i:1" href="/classic.html#/games/memory" target="_blank" rel="noopener">
-              <div class="coaster-icon">翻</div>
-              <div style="flex:1;min-width:0">
-                <div style="font-family:var(--font-serif);font-size:18px;font-weight:700">记忆翻牌</div>
-                <div style="font-size:13px;color:var(--ink-2);margin-top:4px">4×4 咖啡馆意象翻牌挑战，记录最高分前五榜</div>
-              </div>
-              <span style="color:var(--accent)">↗</span>
-            </a>
-            <a class="coaster-card stagger" style="--i:2" href="/classic.html#/games/number" target="_blank" rel="noopener">
-              <div class="coaster-icon" style="background:rgba(83,132,100,0.14);color:var(--matcha)">数</div>
-              <div style="flex:1;min-width:0">
-                <div style="font-family:var(--font-serif);font-size:18px;font-weight:700">猜数字</div>
-                <div style="font-size:13px;color:var(--ink-2);margin-top:4px">三连猜数压掉运气成分，比拼直觉与推理</div>
-              </div>
-              <span style="color:var(--accent)">↗</span>
-            </a>
-          </div>
-        </div>
-      </div>
-    `;
-    return { html };
+  async function renderGames(sub) {
+    if (window.GamesParlor) {
+      const ctx = { state, esc, toast };
+      if (sub === 'memory') return window.GamesParlor.renderMemory(ctx);
+      if (sub === 'number') return window.GamesParlor.renderNumber(ctx);
+      return window.GamesParlor.renderHub(ctx);
+    }
+    return { html: '<div class="jp-page"><div class="jp-card">游戏模块加载中…</div></div>', navKey: 'games' };
   }
 
   /* -------------------- 用户账户、外显 ID、登录天数与头像压缩工具 -------------------- */
@@ -4203,7 +4155,7 @@
     } else if (parts[0] === 'links') {
       res = await renderLinks();
     } else if (parts[0] === 'games') {
-      res = await renderGames();
+      res = await renderGames(parts[1] || '');
     } else if (parts[0] === 'login') {
       navKey = '';
       res = renderLogin();
