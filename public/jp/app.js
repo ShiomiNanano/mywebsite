@@ -1606,7 +1606,6 @@
           <div class="jsh-left">
             <span class="jsh-jp">WORLD CODEX · 索格诺的现世</span>
             <h1>世界观辞典</h1>
-            <p>已开放 <b>${openTotal}</b> 则（彩条实体卡）· 剧透封印 <b>${lockTotal}</b> 则（斜纹虚线卡），按类别以色条清晰区分</p>
           </div>
         </div>
 
