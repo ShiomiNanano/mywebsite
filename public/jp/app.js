@@ -613,7 +613,6 @@
             <blockquote class="hero-quote-box" id="heroQuote">「${esc(quote.text)}」</blockquote>
             <div class="hero-quote-meta">
               <span id="heroQuoteFrom">—— ${esc(quote.from || '白日梦咖啡馆')}</span>
-              <button class="quote-refresh" id="quoteRefreshBtn" type="button">换一句 ↻</button>
             </div>
           </div>
 
@@ -693,7 +692,7 @@
                 <input type="search" id="shelfCodexSearch" placeholder="按词条名快速检索人物、地点、组织…">
               </div>
               <div class="codex-tags-preview" id="shelfCodexChips">
-                ${(m.settings || []).slice(0, 12).map(s => s.locked
+                ${[...(m.settings || [])].sort((a, b) => Number(!!a.locked) - Number(!!b.locked)).slice(0, 3).map(s => s.locked
                   ? `<span class="codex-chip is-locked" title="剧透锁定">🔒 ${esc(s.title)}</span>`
                   : `<a class="codex-chip" href="#/read/${s.id}">${esc(s.title)}</a>`
                 ).join('')}
@@ -734,7 +733,6 @@
     return {
       html,
       bind() {
-        const refresh = document.getElementById('quoteRefreshBtn');
         const qBox = document.getElementById('heroQuote');
         const qFrom = document.getElementById('heroQuoteFrom');
         const boardNoteEl = document.getElementById('shelfBoardNote');
@@ -750,25 +748,16 @@
           });
         }
 
-        if (refresh && qBox) {
-          refresh.addEventListener('click', async () => {
-            qBox.classList.add('is-swapping');
-            playFurin();
-            const q = await fetchQuote(true);
-            setTimeout(() => {
-              qBox.textContent = `「${q.text}」`;
-              if (qFrom) qFrom.textContent = `—— ${q.from || '白日梦咖啡馆'}`;
-              qBox.classList.remove('is-swapping');
-            }, 220);
-          });
-        }
         const search = document.getElementById('shelfCodexSearch');
         const chips = document.getElementById('shelfCodexChips');
         if (search && chips) {
+          const defaultList = [...(m.settings || [])].sort((a, b) => Number(!!a.locked) - Number(!!b.locked)).slice(0, 3);
           search.addEventListener('input', () => {
             const q = search.value.trim().toLowerCase();
-            const list = (m.settings || []).filter(s => !q || String(s.title || '').toLowerCase().includes(q) || String(s.setting_type || '').toLowerCase().includes(q));
-            chips.innerHTML = list.slice(0, 14).map(s => s.locked
+            const list = q
+              ? (m.settings || []).filter(s => String(s.title || '').toLowerCase().includes(q) || String(s.setting_type || '').toLowerCase().includes(q)).slice(0, 6)
+              : defaultList;
+            chips.innerHTML = list.map(s => s.locked
               ? `<span class="codex-chip is-locked">🔒 ${esc(s.title)}</span>`
               : `<a class="codex-chip" href="#/read/${s.id}">${esc(s.title)}</a>`
             ).join('') || '<span style="font-size:12.5px;color:var(--ink-3)">未找到匹配词条</span>';
@@ -1390,28 +1379,6 @@
               </button>
             `;
           }).join('')}
-
-          <!-- 底部轻盈星轨悬浮控制条 -->
-          <div class="orrery-dock">
-            <div class="od-pills" id="orreryDots">
-              ${orbitChars.map((c, idx) => {
-                const unlocked = !c.locked && matchArticles(c).length > 0;
-                return `
-                  <button type="button" class="od-btn${unlocked ? ' is-unlocked' : ''}"
-                          data-pick-slug="${esc(c.slug)}" data-pick-idx="${idx}"
-                          style="--tc:${esc(c.accent || '#9380cd')}">
-                    <span class="od-dot"></span>
-                    <span>${esc(c.name)}</span>
-                  </button>
-                `;
-              }).join('')}
-              <button type="button" class="od-btn" data-pick-slug="${esc(planetChar.slug)}" style="--tc:#586b82">
-                <span class="od-dot"></span>
-                <span>？ ？ ？ ？</span>
-              </button>
-            </div>
-            <button type="button" class="jp-btn is-sm" id="orreryToggleBtn">暂停星轨</button>
-          </div>
         </section>
       </div>
     `;
@@ -1422,10 +1389,8 @@
       bind() {
         const stage = document.getElementById('orreryStage');
         const planetBtn = document.getElementById('mysteryPlanet');
-        const toggleBtn = document.getElementById('orreryToggleBtn');
         const portal = document.getElementById('readerPortal');
         const cardEls = Array.from(document.querySelectorAll('#orreryStage .orbit-tarot'));
-        const dotEls = Array.from(document.querySelectorAll('#orreryDots .od-btn'));
         if (!stage || !cardEls.length) return;
 
         const N = cardEls.length;
@@ -1541,26 +1506,6 @@
           planetBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             openModal(planetChar.slug);
-          });
-        }
-
-        // 底部快选按钮
-        dotEls.forEach(d => {
-          d.addEventListener('click', (e) => {
-            e.stopPropagation();
-            if (d.dataset.pickIdx != null) focusCardByIdx(Number(d.dataset.pickIdx));
-            openModal(d.dataset.pickSlug);
-          });
-        });
-
-        // 暂停 / 继续星轨
-        if (toggleBtn) {
-          toggleBtn.textContent = spinning ? '暂停星轨' : '继续星轨';
-          toggleBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            spinning = !spinning;
-            if (spinning) targetTheta = null;
-            toggleBtn.textContent = spinning ? '暂停星轨' : '继续星轨';
           });
         }
 
