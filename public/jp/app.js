@@ -461,8 +461,7 @@
 
     document.querySelectorAll('.mobile-dock .dock-item').forEach(a => {
       const key = a.getAttribute('data-nav');
-      const on = key === routeKey || (key === 'more' && ['personal', 'games', 'links'].includes(routeKey));
-      a.classList.toggle('is-active', on);
+      a.classList.toggle('is-active', key === routeKey);
     });
   }
 
@@ -4336,6 +4335,8 @@
         <a class="dock-item" data-nav="personal" href="#/personal"><span class="di-icon">星</span><span>个人</span></a>
         <a class="dock-item" data-nav="settings" href="#/settings"><span class="di-icon">辞</span><span>设定</span></a>
         <a class="dock-item" data-nav="board" href="#/board"><span class="di-icon">箋</span><span>留言</span></a>
+        <a class="dock-item" data-nav="games" href="#/games"><span class="di-icon">遊</span><span>游戏</span></a>
+        <a class="dock-item" data-nav="links" href="#/links"><span class="di-icon">縁</span><span>友链</span></a>
       </nav>
 
       <aside class="music-drawer" id="musicDrawer" aria-hidden="true">
