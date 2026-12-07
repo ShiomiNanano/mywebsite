@@ -526,11 +526,6 @@
                 ? `<a class="btn-bunko-ghost" href="#/read/${last.id}">栞 续读《${esc(last.title)}》</a>`
                 : `<a class="btn-bunko-ghost" href="#/main">直接翻阅主线目录</a>`}
             </div>
-            <div class="landing-stats-strip">
-              <span><b>${totalChapters}</b>卷 · ${totalSections} 节连载</span>
-              <span><b>${totalSettings}</b>则世界观辞典</span>
-              <span><b>${(m.personal || []).length}</b>篇人物物语</span>
-            </div>
           </div>
 
           <div class="bunko-stage">
@@ -543,7 +538,6 @@
                 <span class="bunko-vsub">汐凪島・白日夢珈琲店</span>
               </div>
               <div class="bunko-obi">
-                <span class="obi-tag">好評連載中</span>
                 <p class="obi-quote">「海风吹过铃铛的那一秒，白日梦就开始了。」</p>
                 <div class="obi-author">著 · ShiomiNanano</div>
               </div>
@@ -904,10 +898,6 @@
               <span class="rh-kicker">${esc(kicker)}</span>
               <h1>${esc(heading)}</h1>
               <div class="rh-meta">
-                <span>约 ${charsCount.toLocaleString()} 字</span>
-                <span>·</span>
-                <span>预计阅读 ${Math.max(1, Math.round(charsCount / 450))} 分钟</span>
-                <span>·</span>
                 <span>更新于 ${esc(fmtTime(article.updated_at || article.created_at))}</span>
               </div>
             </header>
