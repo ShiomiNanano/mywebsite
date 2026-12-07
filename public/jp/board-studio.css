@@ -1,0 +1,677 @@
+/* ============================================================================
+   白日梦咖啡馆 · 绘空事 — 手绘明信片留言板样式 (board-studio.css)
+   8 款咖啡馆专属信纸 + 触感软木/麻布留言板 + 5:3 容器查询矢量画布 + 灯箱赏析
+   ============================================================================ */
+
+/* 留言板主木框展示墙（随 朝 / 夕 / 夜 柔和过渡） */
+.cafe-pinboard {
+  position: relative;
+  margin-top: 18px;
+  padding: 24px 22px 28px;
+  border-radius: 26px;
+  border: 1.5px solid color-mix(in srgb, var(--warm) 36%, var(--line-strong));
+  background:
+    radial-gradient(rgba(255, 255, 255, 0.55) 1.2px, transparent 1.2px) 0 0 / 16px 16px,
+    linear-gradient(148deg, #f3ece0 0%, #e7ece7 52%, #efe6d7 100%);
+  box-shadow:
+    var(--shadow-md),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    inset 0 0 42px rgba(138, 108, 72, 0.09);
+}
+html[data-mood="dusk"] .cafe-pinboard {
+  background:
+    radial-gradient(rgba(255, 244, 228, 0.45) 1.2px, transparent 1.2px) 0 0 / 16px 16px,
+    linear-gradient(148deg, #f0dfd0 0%, #e7d4c6 52%, #e6cfb9 100%);
+}
+html[data-mood="night"] .cafe-pinboard {
+  border-color: rgba(214, 190, 140, 0.24);
+  background:
+    radial-gradient(rgba(206, 222, 255, 0.12) 1.2px, transparent 1.2px) 0 0 / 16px 16px,
+    linear-gradient(150deg, #101829 0%, #152036 52%, #0e1626 100%);
+  box-shadow:
+    var(--shadow-lg),
+    inset 0 0 48px rgba(0, 0, 0, 0.45);
+}
+
+.pinboard-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px dashed var(--line-strong);
+}
+.pb-title-group h2 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.pb-count {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
+/* ============================================================================
+   8 款咖啡馆专属信纸底纹（视网膜级纯 CSS/SVG 纹理，高对比不抢笔迹）
+   ============================================================================ */
+.bp-canvas-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 5 / 3;
+  border-radius: 10px;
+  overflow: hidden;
+  container-type: inline-size;
+  user-select: none;
+  touch-action: none;
+  border: 1px solid rgba(120, 96, 66, 0.22);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+}
+.bp-canvas-stage[data-mode="draw"]  { cursor: crosshair; }
+.bp-canvas-stage[data-mode="text"]  { cursor: move; }
+.bp-canvas-stage[data-mode="stamp"] { cursor: copy; }
+
+.bp-paper-deco {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+.bp-svg {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* 1. 和纸原色 */
+.paper-washi {
+  background:
+    repeating-linear-gradient(45deg, rgba(164, 134, 88, 0.03) 0 1px, transparent 1px 5px),
+    linear-gradient(160deg, #fffdf7 0%, #f8f2e4 100%);
+  border-color: #d8c298;
+  color: #362920;
+}
+.paper-washi .bp-paper-deco {
+  background: radial-gradient(80% 70% at 92% 10%, rgba(214, 168, 102, 0.14), transparent 65%);
+}
+
+/* 2. 汐凪海潮 */
+.paper-tide {
+  background:
+    linear-gradient(180deg, #eef7fc 0%, #f9fcfe 54%, #dcf0f8 100%);
+  border-color: #82b5cc;
+  color: #1f3c4f;
+}
+.paper-tide .bp-paper-deco {
+  background:
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 180' preserveAspectRatio='none'><path d='M0 144 Q38 134 75 144 T150 144 T225 144 T300 144 L300 180 L0 180 Z' fill='%2356a1c7' opacity='0.14'/><path d='M0 156 Q45 148 90 156 T180 156 T270 156 T300 156' fill='none' stroke='%2332749a' stroke-width='1.2' opacity='0.28'/><circle cx='252' cy='32' r='16' fill='%23f6d38b' opacity='0.24'/></svg>") center / cover no-repeat;
+}
+
+/* 3. 窗边阳光 */
+.paper-sunlit {
+  background: linear-gradient(140deg, #fff8e6 0%, #fef0d3 55%, #f8e2bd 100%);
+  border-color: #deb26f;
+  color: #462f1a;
+}
+.paper-sunlit .bp-paper-deco {
+  background:
+    repeating-linear-gradient(122deg, rgba(255, 255, 255, 0.48) 0 22px, transparent 22px 46px),
+    radial-gradient(65% 65% at 15% 15%, rgba(255, 224, 150, 0.45), transparent 68%);
+}
+
+/* 4. 星夜鲸语（深色星空信纸） */
+.paper-starry {
+  background:
+    radial-gradient(55% 60% at 22% 24%, rgba(102, 134, 218, 0.28), transparent 65%),
+    radial-gradient(60% 55% at 84% 78%, rgba(154, 114, 194, 0.24), transparent 65%),
+    linear-gradient(155deg, #0b1326 0%, #14213e 55%, #0c1428 100%);
+  border-color: #6b80b0;
+  color: #f4f1e6;
+}
+.paper-starry .bp-paper-deco {
+  background:
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 180'><g fill='%23f6e4b4' opacity='0.62'><circle cx='28' cy='26' r='1.3'/><circle cx='78' cy='44' r='0.9'/><circle cx='146' cy='22' r='1.2'/><circle cx='216' cy='34' r='1.4'/><circle cx='270' cy='52' r='1'/><circle cx='44' cy='148' r='1.1'/><circle cx='192' cy='152' r='0.9'/><circle cx='262' cy='138' r='1.4'/></g><g stroke='%239bc4f2' stroke-width='0.5' opacity='0.24' fill='none'><polyline points='28,26 78,44 146,22 216,34'/></g></svg>") center / cover no-repeat;
+}
+
+/* 5. 手冲拿铁 */
+.paper-latte {
+  background:
+    linear-gradient(160deg, #faf4ec 0%, #f1e4d4 100%);
+  border-color: #c29d79;
+  color: #3d281c;
+}
+.paper-latte .bp-paper-deco {
+  background:
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 180'><circle cx='248' cy='140' r='34' fill='none' stroke='%238c5a34' stroke-width='3.5' opacity='0.10'/><circle cx='252' cy='142' r='31' fill='none' stroke='%238c5a34' stroke-width='1.2' opacity='0.14'/><line x1='16' y1='154' x2='156' y2='154' stroke='%239b6e49' stroke-width='0.8' stroke-dasharray='3 4' opacity='0.3'/></svg>") center / cover no-repeat;
+}
+
+/* 6. 樱落风铃 */
+.paper-sakura {
+  background: linear-gradient(160deg, #fff8fa 0%, #fcebf0 55%, #f9e1e9 100%);
+  border-color: #df9eb2;
+  color: #4a2632;
+}
+.paper-sakura .bp-paper-deco {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 31px, rgba(212, 126, 152, 0.10) 31px 32px),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 180'><g fill='%23e285a0' opacity='0.26'><ellipse cx='36' cy='30' rx='6' ry='3' transform='rotate(-25 36 30)'/><ellipse cx='262' cy='38' rx='5' ry='2.5' transform='rotate(32 262 38)'/><ellipse cx='246' cy='148' rx='6' ry='3' transform='rotate(-18 246 148)'/><ellipse cx='48' cy='142' rx='5' ry='2.4' transform='rotate(40 48 142)'/></g></svg>") center / cover no-repeat;
+}
+
+/* 7. 方格手账 */
+.paper-grid {
+  background:
+    linear-gradient(to right, rgba(90, 122, 138, 0.12) 1px, transparent 1px) 0 0 / 16px 16px,
+    linear-gradient(to bottom, rgba(90, 122, 138, 0.12) 1px, transparent 1px) 0 0 / 16px 16px,
+    #fdfcf7;
+  border-color: #a8bcc4;
+  color: #263640;
+}
+
+/* 8. 青柠薄荷 */
+.paper-mint {
+  background: linear-gradient(158deg, #f3faf4 0%, #e3f2e7 100%);
+  border-color: #88b898;
+  color: #21402d;
+}
+.paper-mint .bp-paper-deco {
+  background:
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 180'><path d='M240 165 Q256 128 286 120 Q278 156 240 165 Z' fill='%23538464' opacity='0.14'/><path d='M18 22 Q44 16 56 38 Q30 42 18 22 Z' fill='%23538464' opacity='0.12'/></svg>") center / cover no-repeat;
+}
+
+/* 叠加在矢量画布上的留言文字（容器查询 cqw 等比缩放，缩略图与灯箱大图排版完全一致） */
+.bp-placed-text {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  max-width: 78%;
+  font-family: var(--font-serif);
+  line-height: 1.58;
+  text-align: center;
+  white-space: pre-wrap;
+  word-break: break-word;
+  pointer-events: none;
+  color: inherit;
+}
+.bp-placed-text.sz-sm { font-size: clamp(10px, 4.1cqw, 20px); }
+.bp-placed-text.sz-md { font-size: clamp(11px, 5.1cqw, 25px); }
+.bp-placed-text.sz-lg { font-size: clamp(13px, 6.2cqw, 30px); font-weight: 600; }
+
+.bp-placed-text.is-pill {
+  padding: 0.42em 0.78em;
+  border-radius: 0.48em;
+  background: rgba(255, 253, 246, 0.84);
+  color: #2b231c;
+  box-shadow: 0 3px 12px rgba(24, 20, 14, 0.12);
+  border: 1px solid rgba(164, 134, 88, 0.24);
+}
+.is-dark-paper .bp-placed-text.is-pill {
+  background: rgba(13, 22, 42, 0.82);
+  color: #f6f2e8;
+  border-color: rgba(226, 202, 152, 0.34);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+}
+.bp-placed-text.is-plain {
+  text-shadow: 0 1px 4px rgba(255, 255, 255, 0.65);
+}
+.is-dark-paper .bp-placed-text.is-plain {
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.75);
+}
+
+/* ============================================================================
+   明信片墙卡片网格（触感图钉 / 和纸胶带 + 悬停微摇）
+   ============================================================================ */
+.bp-wall-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+  gap: 24px 18px;
+  padding-top: 8px;
+}
+.bp-wall-card {
+  position: relative;
+  padding: 14px 14px 12px;
+  border-radius: 10px 14px 12px 13px;
+  background: var(--surface-solid);
+  border: 1px solid var(--line-strong);
+  box-shadow:
+    0 10px 24px -14px rgba(20, 26, 36, 0.32),
+    0 2px 6px rgba(20, 26, 36, 0.08);
+  transform: rotate(var(--tilt, 0deg));
+  transition: transform 300ms var(--ease-spring), box-shadow 260ms ease;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.bp-wall-card:hover {
+  transform: rotate(0deg) translateY(-5px) scale(1.015);
+  box-shadow: var(--shadow-lg);
+  z-index: 3;
+}
+.bp-wall-card.is-wiggle {
+  animation: bpWiggle 260ms ease;
+}
+@keyframes bpWiggle {
+  0%   { transform: rotate(0deg) scale(1.01); }
+  28%  { transform: rotate(-2.5deg) scale(1.02); }
+  62%  { transform: rotate(1.8deg) scale(1.01); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+
+/* 顶部固定件：和纸胶带 / 咖啡馆图钉 */
+.bp-pin {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 4;
+}
+.bp-pin.pin-tape-blue,
+.bp-pin.pin-tape-gold,
+.bp-pin.pin-tape-mint {
+  width: 62px;
+  height: 18px;
+  border-radius: 2px;
+  transform: translateX(-50%) rotate(-2deg);
+}
+.bp-pin.pin-tape-blue { background: rgba(74, 134, 174, 0.34); }
+.bp-pin.pin-tape-gold { background: rgba(206, 152, 74, 0.36); transform: translateX(-50%) rotate(2.5deg); }
+.bp-pin.pin-tape-mint { background: rgba(88, 154, 114, 0.32); transform: translateX(-50%) rotate(-1.5deg); }
+
+.bp-pin.pin-blue,
+.bp-pin.pin-coffee,
+.bp-pin.pin-sakura,
+.bp-pin.pin-green,
+.bp-pin.pin-star {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.28), inset 0 2px 3px rgba(255, 255, 255, 0.6);
+}
+.bp-pin.pin-blue   { background: radial-gradient(circle at 35% 35%, #8ec7e6, #2d6c92); }
+.bp-pin.pin-coffee { background: radial-gradient(circle at 35% 35%, #b98258, #5c361e); }
+.bp-pin.pin-sakura { background: radial-gradient(circle at 35% 35%, #f9c2d4, #cf6c8d); }
+.bp-pin.pin-green  { background: radial-gradient(circle at 35% 35%, #88be96, #3d7350); }
+.bp-pin.pin-star   { background: radial-gradient(circle at 35% 35%, #fce5a8, #c49230); }
+
+.bp-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--ink-3);
+  padding-bottom: 5px;
+  border-bottom: 1px dashed var(--line);
+}
+.bp-date { font-variant-numeric: tabular-nums; letter-spacing: 0.06em; }
+.bp-kind-tag { font-family: var(--font-serif); opacity: 0.85; }
+
+.bp-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+.bp-author {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.bp-mini-av {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--warm));
+  color: #fffdf8;
+  font-family: var(--font-serif);
+  font-size: 11.5px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.bp-author strong {
+  font-family: var(--font-serif);
+  font-size: 13px;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bp-foot-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.bp-zoom-hint { font-size: 11px; color: var(--accent); opacity: 0.82; }
+.bp-del-btn {
+  border: none;
+  background: none;
+  color: #b5423a;
+  font-size: 11.5px;
+  cursor: pointer;
+  padding: 2px 5px;
+  border-radius: 5px;
+}
+.bp-del-btn:hover { background: rgba(181, 66, 58, 0.12); }
+
+/* ============================================================================
+   可折叠手绘明信片工坊（左画布 + 右信纸/画笔/印章/文字面板）
+   ============================================================================ */
+.bp-studio {
+  margin-bottom: 22px;
+  padding: 20px 22px;
+  border-radius: 20px;
+  background: var(--surface-solid);
+  border: 1.5px solid color-mix(in srgb, var(--accent) 34%, var(--line-strong));
+  box-shadow: var(--shadow-md);
+}
+.bp-studio[hidden] { display: none !important; }
+
+.bp-studio-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.bp-studio-kicker {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 10.5px;
+  letter-spacing: 0.22em;
+  color: var(--accent);
+  margin-bottom: 3px;
+}
+.bp-studio-top h3 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 17px;
+}
+
+.bp-studio-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+  gap: 20px;
+  align-items: start;
+}
+.bp-studio-canvas-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bp-mode-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.bp-mode-btn {
+  padding: 6px 13px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line-strong);
+  background: var(--surface-soft);
+  color: var(--ink-2);
+  font-family: var(--font-serif);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: all 200ms var(--ease-spring);
+}
+.bp-mode-btn:hover { border-color: var(--accent); color: var(--accent); }
+.bp-mode-btn.is-on {
+  background: var(--accent);
+  color: #fffdf8;
+  border-color: var(--accent);
+  box-shadow: 0 6px 14px -4px var(--accent-glow);
+}
+.bp-stroke-counter {
+  margin-left: auto;
+  font-size: 11.5px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.bp-canvas-frame {
+  padding: 8px;
+  border-radius: 14px;
+  background: var(--surface-soft);
+  border: 1px dashed var(--line-strong);
+}
+.bp-canvas-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.bp-mode-tip {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.bp-studio-tools-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.bp-tool-block[hidden] { display: none !important; }
+.bp-tool-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+  margin-bottom: 8px;
+}
+
+/* 8 款信纸缩略选卡 */
+.bp-paper-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.bp-paper-chip {
+  position: relative;
+  height: 44px;
+  border-radius: 9px;
+  border: 1.5px solid var(--line-strong);
+  cursor: pointer;
+  font-family: var(--font-serif);
+  font-size: 12px;
+  font-weight: 600;
+  display: grid;
+  place-items: center;
+  transition: transform 200ms var(--ease-spring), box-shadow 200ms ease;
+}
+.bp-paper-chip:hover { transform: translateY(-2px); }
+.bp-paper-chip.is-on {
+  box-shadow: 0 0 0 2.5px var(--accent), 0 6px 14px -6px var(--accent-glow);
+}
+
+/* 8 色墨水 + 3 档粗细 */
+.bp-ink-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.bp-swatches {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.bp-ink-dot {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid rgba(128, 128, 128, 0.35);
+  cursor: pointer;
+  transition: transform 180ms var(--ease-spring), box-shadow 180ms ease;
+}
+.bp-ink-dot:hover { transform: scale(1.12); }
+.bp-ink-dot.is-on {
+  transform: scale(1.15);
+  border-color: #fff;
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.bp-width-seg {
+  display: inline-flex;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line-strong);
+  background: var(--surface-soft);
+  padding: 2px;
+}
+.bp-width-seg button {
+  border: none;
+  background: none;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  font-size: 12px;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.bp-width-seg button.is-on {
+  background: var(--accent);
+  color: #fffdf8;
+}
+
+/* 8 枚咖啡馆印章网格 */
+.bp-stamp-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+.bp-stamp-chip {
+  padding: 7px 6px;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-soft);
+  color: var(--ink);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 16px;
+  transition: all 180ms var(--ease-spring);
+}
+.bp-stamp-chip small { font-size: 11px; color: var(--ink-2); font-family: var(--font-serif); }
+.bp-stamp-chip:hover { border-color: var(--accent); transform: translateY(-2px); }
+.bp-stamp-chip.is-on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+/* 文字设置微按钮与输入框 */
+.bp-text-opts {
+  display: inline-flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.bp-mini-opt {
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-soft);
+  color: var(--ink-2);
+  font-size: 11px;
+  cursor: pointer;
+}
+.bp-mini-opt.is-on {
+  background: var(--accent);
+  color: #fffdf8;
+  border-color: var(--accent);
+}
+#bsTextInput {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 13.5px;
+  line-height: 1.65;
+  resize: vertical;
+}
+.bp-studio-submit-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--line);
+}
+
+/* ============================================================================
+   明信片大图赏析灯箱 Modal
+   ============================================================================ */
+.bp-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 220;
+  background: rgba(10, 15, 26, 0.62);
+  backdrop-filter: blur(8px);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+.bp-modal-card {
+  position: relative;
+  width: min(720px, 100%);
+  max-height: 92vh;
+  overflow-y: auto;
+  padding: 24px 26px;
+  border-radius: 22px;
+  background: var(--surface-solid);
+  border: 1.5px solid var(--line-strong);
+  box-shadow: 0 32px 68px -16px rgba(0, 0, 0, 0.56);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.bp-modal-meta {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding-right: 40px;
+}
+.bp-modal-meta strong { display: block; font-family: var(--font-serif); font-size: 16px; }
+.bp-modal-meta small { font-size: 12px; color: var(--ink-3); }
+.bp-modal-stage-wrap { width: 100%; }
+.bp-plain-fallback {
+  border-radius: 12px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  padding: 10px 14px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.bp-plain-fallback summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+.bp-plain-fallback p { margin: 8px 0 0; white-space: pre-wrap; line-height: 1.75; color: var(--ink); }
+
+@media (max-width: 900px) {
+  .bp-studio-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .cafe-pinboard { padding: 16px 14px 22px; border-radius: 18px; }
+  .bp-studio { padding: 16px 14px; }
+  .bp-paper-grid, .bp-stamp-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .bp-modal-card { padding: 18px 16px; }
+}

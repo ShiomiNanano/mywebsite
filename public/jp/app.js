@@ -1651,48 +1651,35 @@
   }
 
   /* ============================================================================
-     视图 7：留言板（SWR 零阻塞瞬切：先绘缓存，后台静默更新黑板与明信片）
+     视图 7：昼梦留言板（8 款咖啡馆信纸 + 5:3 矢量手绘 + 印章 + 自由摆放文字）
      ============================================================================ */
-  function paintBoardItems(items) {
-    const tilts = [-1.4, 1.1, -0.8, 1.6, -1.1, 0.7];
-    const me = state.user;
-    return (items || []).map((c, idx) => {
-      const canDel = me && (me.role === 'admin' || Number(me.id) === Number(c.user_id));
-      return `
-        <article class="postcard stagger" style="--i:${Math.min(idx + 1, 6)};--tilt:${tilts[idx % tilts.length]}deg">
-          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
-            <div class="ci-avatar" style="width:30px;height:30px;font-size:12px">
-              <span>${esc((c.username || '客')[0])}</span>
-              ${c.avatar ? `<img src="${esc(c.avatar)}" alt="" loading="lazy">` : ''}
-            </div>
-            <div style="min-width:0;flex:1">
-              <strong style="font-size:13.5px;display:block;color:var(--ink)">${esc(c.username)}</strong>
-              <span style="font-size:11px;color:var(--ink-3)">${esc(fmtTime(c.created_at))}</span>
-            </div>
-            ${canDel ? `<button type="button" class="pp-edit-link" style="color:#b5423a;font-size:11.5px" data-del-board="${c.id}">删除</button>` : ''}
-          </div>
-          <p class="pc-body">${esc(c.content)}</p>
-        </article>
-      `;
-    }).join('') || '<p style="color:var(--ink-3)">暂无明信片。</p>';
-  }
-
   async function renderBoard() {
     const cached = state.board || readSessionCache('board');
     const b = cached || await ensureBoard();
+    const BS = window.BoardStudio;
     const me = state.user;
+    let items = ((b && Array.isArray(b.items)) ? b.items : []).slice().reverse();
+
+    const paintWall = () => {
+      if (!BS) return '<p style="color:var(--ink-3)">留言板加载中…</p>';
+      return items.map((it, idx) => {
+        const canDel = Boolean(me && (me.role === 'admin' || Number(me.id) === Number(it.user_id)));
+        return BS.renderWallCard(it, idx, canDel, fmtTime);
+      }).join('') || '<p style="color:var(--ink-3)">还没有明信片，来贴上第一张吧。</p>';
+    };
+
     const html = `
       <div class="jp-page">
         <div class="jp-crumb"><a href="#/menu">书架</a> / 留言板</div>
         <div class="jp-section-head">
           <div class="jsh-left">
             <span class="jsh-jp">CAFE MESSAGE WALL · 伝言板</span>
-            <h1>咖啡馆明信片墙</h1>
-            <p>留下一句今天的风与心情</p>
+            <h1>昼梦留言板</h1>
+            <p>大概是不知梦的缘故，流离之人追逐着幻影</p>
           </div>
         </div>
 
-        <div class="chalk-preview stagger" style="--i:0;padding:22px 26px;font-size:15px">
+        <div class="chalk-preview stagger" style="--i:0;padding:18px 22px;font-size:14.5px">
           <div class="cp-head" style="display:flex;justify-content:space-between;align-items:center">
             <span>店长小黑板 · TODAY'S CHALKBOARD</span>
             ${me && me.role === 'admin' ? '<a href="#/admin" style="font-size:11.5px;color:inherit;text-decoration:underline">去后台编辑</a>' : ''}
@@ -1700,76 +1687,124 @@
           <div id="boardNoteText" style="white-space:pre-wrap">${esc((b && b.note) || '欢迎光临白日梦咖啡馆。')}</div>
         </div>
 
-        <section class="jp-card stagger" style="--i:1;margin:16px 0;padding:18px 20px">
-          ${me ? `
-            <form id="boardPostForm" style="display:flex;flex-direction:column;gap:10px">
-              <textarea id="boardPostInput" rows="3" maxlength="500" placeholder="写一张明信片贴在墙上（500 字以内）…" style="width:100%;padding:11px 14px;border-radius:12px;border:1px solid var(--line-strong);background:var(--surface-solid);color:var(--ink);font-size:14px;resize:vertical"></textarea>
-              <div style="display:flex;justify-content:space-between;align-items:center">
-                <span style="font-size:12px;color:var(--ink-3)">署名：${esc(displayNameOf(me))}</span>
-                <button type="submit" class="jp-btn is-primary is-sm" id="boardPostSubmit">贴上明信片</button>
-              </div>
-            </form>
-          ` : `
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-              <span style="font-size:13.5px;color:var(--ink-2)">在咖啡馆入座登录后，就能亲手贴一张明信片在墙上。</span>
-              <a class="jp-btn is-primary is-sm" href="#/login">去入座登录 →</a>
+        <section class="cafe-pinboard stagger" style="--i:1">
+          <div class="pinboard-head">
+            <div class="pb-title-group">
+              <h2>昼梦留言板</h2>
             </div>
-          `}
-        </section>
+            ${me
+              ? '<button type="button" class="jp-btn is-primary" id="bsToggleStudioBtn">✎ 写一张手绘明信片</button>'
+              : '<a class="jp-btn is-primary" href="#/login">入座后写留言 →</a>'}
+          </div>
 
-        <div class="postcard-grid" id="boardPostcards">
-          ${paintBoardItems(b && b.items)}
-        </div>
+          ${me && BS ? BS.renderComposerHtml(displayNameOf(me)) : ''}
+
+          <div class="bp-wall-grid" id="boardPostcards">
+            ${paintWall()}
+          </div>
+        </section>
       </div>
     `;
+
     return {
       html,
       bind() {
         const gridEl = document.getElementById('boardPostcards');
-        const wireDel = () => {
-          if (!gridEl) return;
+        const studioEl = document.getElementById('bpStudio');
+        const toggleBtn = document.getElementById('bsToggleStudioBtn');
+        let closeModalFn = null;
+
+        const setStudioOpen = (open) => {
+          if (!studioEl) return;
+          studioEl.hidden = !open;
+          if (toggleBtn) toggleBtn.textContent = open ? '收起明信片工坊' : '✎ 写一张手绘明信片';
+        };
+        if (toggleBtn) {
+          toggleBtn.addEventListener('click', () => setStudioOpen(studioEl ? studioEl.hidden : true));
+        }
+
+        const wireWall = () => {
+          if (!gridEl || !BS) return;
           bindSafeImgs(gridEl);
-          gridEl.querySelectorAll('[data-del-board]').forEach(btn => {
-            btn.addEventListener('click', async () => {
-              if (!confirm('确定要撤下这张明信片吗？')) return;
-              try {
-                await apiSend('DELETE', `/api/board/comments/${btn.dataset.delBoard}`);
-                toast('已撤下明信片');
-                const fresh = await refreshBoardBg();
-                if (gridEl && fresh) { gridEl.innerHTML = paintBoardItems(fresh.items); wireDel(); }
-              } catch (err) { toast(err.message || '删除失败'); }
+          gridEl.querySelectorAll('.bp-wall-card').forEach(cardEl => {
+            cardEl.addEventListener('click', async (e) => {
+              const delBtn = e.target.closest('[data-del-card]');
+              if (delBtn) {
+                e.stopPropagation();
+                if (!confirm('确定要撤下这张明信片吗？')) return;
+                delBtn.disabled = true;
+                try {
+                  await apiSend('DELETE', `/api/board/comments/${delBtn.dataset.delCard}`);
+                  toast('已撤下明信片');
+                  const fresh = await refreshBoardBg();
+                  if (fresh && Array.isArray(fresh.items)) {
+                    items = fresh.items.slice().reverse();
+                    gridEl.innerHTML = paintWall();
+                    wireWall();
+                  }
+                } catch (err) {
+                  toast(err.message || '删除失败');
+                  delBtn.disabled = false;
+                }
+                return;
+              }
+              const idx = Number(cardEl.dataset.cardIdx);
+              const item = items[idx];
+              if (!item) return;
+              cardEl.classList.remove('is-wiggle');
+              void cardEl.offsetWidth;
+              cardEl.classList.add('is-wiggle');
+              setTimeout(() => {
+                closeModalFn = BS.openCardModal(item, fmtTime, playFurin);
+              }, 140);
             });
           });
         };
-        wireDel();
+        wireWall();
 
-        const pf = document.getElementById('boardPostForm');
-        if (pf) pf.addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const inp = document.getElementById('boardPostInput');
-          const btn = document.getElementById('boardPostSubmit');
-          const content = (inp && inp.value || '').trim();
-          if (!content) { toast('明信片内容不能为空'); return; }
-          if (btn) btn.disabled = true;
-          try {
-            await apiSend('POST', '/api/board/comments', { content });
-            if (inp) inp.value = '';
-            toast('明信片已贴上墙 ✓');
-            const fresh = await refreshBoardBg();
-            if (gridEl && fresh) { gridEl.innerHTML = paintBoardItems(fresh.items); wireDel(); }
-          } catch (err) {
-            toast(err.message || '发送失败');
-          } finally {
-            if (btn) btn.disabled = false;
-          }
-        });
+        if (me && BS) {
+          BS.bindComposer({
+            toast,
+            onClose: () => setStudioOpen(false),
+            onSubmit: async ({ serialized }) => {
+              try {
+                await apiSend('POST', '/api/board/comments', { content: serialized });
+                toast('明信片已贴上墙 ✓');
+                playFurin();
+                setStudioOpen(false);
+                const fresh = await refreshBoardBg();
+                if (fresh && Array.isArray(fresh.items) && gridEl) {
+                  items = fresh.items.slice().reverse();
+                  gridEl.innerHTML = paintWall();
+                  wireWall();
+                }
+                return true;
+              } catch (err) {
+                toast(err.message || '发送失败');
+                return false;
+              }
+            },
+          });
+        }
 
-        const prevSig = JSON.stringify(b || {});
+        const onKey = (e) => {
+          if (e.key === 'Escape' && closeModalFn) { closeModalFn(); closeModalFn = null; }
+        };
+        window.addEventListener('keydown', onKey);
+        state._cleanup = () => {
+          window.removeEventListener('keydown', onKey);
+          if (closeModalFn) { closeModalFn(); closeModalFn = null; }
+        };
+
+        const prevSig = JSON.stringify((b && b.items) || []);
         refreshBoardBg().then(fresh => {
-          if (!fresh || JSON.stringify(fresh) === prevSig) return;
+          if (!fresh) return;
           const noteEl = document.getElementById('boardNoteText');
           if (noteEl && fresh.note) noteEl.textContent = fresh.note;
-          if (gridEl) { gridEl.innerHTML = paintBoardItems(fresh.items); wireDel(); }
+          if (Array.isArray(fresh.items) && JSON.stringify(fresh.items) !== prevSig) {
+            items = fresh.items.slice().reverse();
+            if (gridEl) { gridEl.innerHTML = paintWall(); wireWall(); }
+          }
         });
       },
     };

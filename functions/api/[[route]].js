@@ -1606,9 +1606,53 @@ export async function onRequest(context) {
     if (method === 'POST' && path === '/board/comments') {
       if (!user) return json({ error: '登录后就可以留言了' }, 401);
       const body = await readBody(request);
-      const content = String(body.content || '').trim();
+      let content = String(body.content || '').trim();
       if (!content) return json({ error: '留言不能为空' }, 400);
-      if (content.length > 500) return json({ error: '留言请控制在 500 字以内' }, 400);
+      if (content.startsWith('DC_POSTCARD_V1:')) {
+        if (content.length > 48000) return json({ error: '手绘明信片笔迹过多，请精简后再贴上墙' }, 413);
+        let p;
+        try { p = JSON.parse(content.slice('DC_POSTCARD_V1:'.length)); } catch (e) {
+          return json({ error: '明信片数据格式无效' }, 400);
+        }
+        if (!p || typeof p !== 'object') return json({ error: '明信片数据格式无效' }, 400);
+        const okPapers = new Set(['washi', 'tide', 'sunlit', 'starry', 'latte', 'sakura', 'grid', 'mint']);
+        const okStamps = new Set(['cup', 'moon', 'clover', 'furin', 'cat', 'whale', 'star', 'sakura']);
+        const colorRe = /^#[0-9a-fA-F]{3,8}$/;
+        const text = String(p.text || '').trim().slice(0, 500);
+        const strokes = Array.isArray(p.strokes) ? p.strokes.slice(0, 60).map(st => {
+          const pts = Array.isArray(st && st.p) ? st.p.slice(0, 240)
+            .filter(pt => Array.isArray(pt) && pt.length >= 2 && Number.isFinite(Number(pt[0])) && Number.isFinite(Number(pt[1])))
+            .map(pt => [Math.round(Math.max(0, Math.min(600, Number(pt[0]))) * 10) / 10, Math.round(Math.max(0, Math.min(360, Number(pt[1]))) * 10) / 10]) : [];
+          return pts.length ? {
+            c: colorRe.test(String(st.c || '')) ? String(st.c) : '#3b2b23',
+            w: Math.max(1, Math.min(20, Number(st.w) || 6)),
+            p: pts,
+          } : null;
+        }).filter(Boolean) : [];
+        const stamps = Array.isArray(p.stamps) ? p.stamps.slice(0, 8).map(st => ({
+          id: okStamps.has(String(st && st.id)) ? String(st.id) : 'star',
+          x: Math.round(Math.max(0, Math.min(600, Number(st && st.x) || 300))),
+          y: Math.round(Math.max(0, Math.min(360, Number(st && st.y) || 180))),
+          color: colorRe.test(String(st && st.color || '')) ? String(st.color) : '#c14b3e',
+          rot: Math.max(-45, Math.min(45, Math.round(Number(st && st.rot) || 0))),
+        })) : [];
+        if (!text && !strokes.length && !stamps.length) {
+          return json({ error: '请至少画一笔、盖一枚印章或写一句留言' }, 400);
+        }
+        content = 'DC_POSTCARD_V1:' + JSON.stringify({
+          paper: okPapers.has(String(p.paper)) ? String(p.paper) : 'washi',
+          text,
+          tx: Math.round(Math.max(0, Math.min(600, Number(p.tx) || 300))),
+          ty: Math.round(Math.max(0, Math.min(360, Number(p.ty) || 180))),
+          textStyle: p.textStyle === 'plain' ? 'plain' : 'pill',
+          textSize: ['sm', 'md', 'lg'].includes(String(p.textSize)) ? String(p.textSize) : 'md',
+          textColor: colorRe.test(String(p.textColor || '')) ? String(p.textColor) : '',
+          strokes,
+          stamps,
+        });
+      } else if (content.length > 500) {
+        return json({ error: '留言请控制在 500 字以内' }, 400);
+      }
       /* 防刷：同一用户 10 秒内只能发一条。
          文章留言没有这个限制（在文章下面连发也算正常），但留言板敞着更该拦一下。
          时间戳解析失败就跳过限流，宁可少拦也不要误伤。 */
