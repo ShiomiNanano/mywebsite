@@ -25,6 +25,7 @@
     articles: new Map(),
     quote: { text: '今日海风正好，书页已为你轻轻翻开。', from: '白日梦咖啡馆' },
     wikiBack: null,
+    pendingScroll: null,
     settingsCat: '全部',
     settingsQuery: '',
     curRoute: '',
@@ -881,8 +882,11 @@
       : (article.category === 'personal' ? '个人章 · 読み切り' : `世界观辞典 · ${article.chapter_title || '设定'}`);
     const charsCount = String(article.content || '').replace(/<[^>]+>/g, '').replace(/\s+/g, '').length;
 
+    // 回到非设定正文页时，清理已失效的互链返回来源
+    if (article.category !== 'settings') state.wikiBack = null;
+
     const wikiBackHtml = (article.category === 'settings' && state.wikiBack)
-      ? `<a class="wiki-return-pill" href="#/read/${state.wikiBack.id}">← 回到《${esc(state.wikiBack.title)}》</a>`
+      ? `<a class="wiki-return-pill" id="wikiReturnBtn" href="#/read/${state.wikiBack.id}">← 回到《${esc(state.wikiBack.title)}》</a>`
       : '';
 
     const html = `
@@ -987,6 +991,28 @@
           `).join('')}
         </div>
       </aside>
+
+      <!-- 互链设定批注浮窗（原文内纯文本速览，零图片延迟，窗内禁止嵌套互链） -->
+      <div class="wiki-modal-wrap" id="wikiModalWrap" role="dialog" aria-modal="true" aria-labelledby="wikiModalTitle" aria-hidden="true">
+        <div class="wiki-modal-backdrop" id="wikiModalBackdrop"></div>
+        <div class="wiki-modal-card">
+          <div class="wiki-modal-head">
+            <div class="wiki-modal-title-group">
+              <span class="wiki-modal-kicker" id="wikiModalKicker">世界观辞典</span>
+              <h3 class="wiki-modal-title" id="wikiModalTitle">辞典速览</h3>
+            </div>
+            <button class="md-close" id="wikiModalClose" type="button" aria-label="关闭设定浮窗">✕</button>
+          </div>
+          <div class="wiki-modal-body" id="wikiModalBody"></div>
+          <div class="wiki-modal-foot">
+            <span class="wiki-modal-meta" id="wikiModalMeta"></span>
+            <div class="wiki-modal-actions">
+              <a class="wiki-modal-btn" id="wikiModalFullBtn" href="#/settings" hidden>前往完整辞典页 →</a>
+              <button type="button" class="wiki-modal-btn is-primary" id="wikiModalOk">继续阅读</button>
+            </div>
+          </div>
+        </div>
+      </div>
     `;
 
     const navCategory = article.category === 'settings' ? 'settings' : (article.category === 'personal' ? 'personal' : 'main');
@@ -1007,8 +1033,16 @@
           const p = docH > 0 ? Math.min(100, Math.max(0, (window.scrollY / docH) * 100)) : 0;
           if (fill) fill.style.width = p.toFixed(1) + '%';
         };
+        let readerDisposed = false;
+        let prefetchTimer = null;
+
         const onKey = (e) => {
           if (e.key === 'Escape') {
+            const wm = document.getElementById('wikiModalWrap');
+            if (wm && wm.classList.contains('is-open')) {
+              closeWikiModal();
+              return;
+            }
             const d = document.getElementById('tocDrawer');
             const bd = document.getElementById('tocBackdrop');
             const p = document.getElementById('readerPopover');
@@ -1017,10 +1051,145 @@
             if (p) p.classList.remove('is-open');
           }
         };
+
+        // 互链设定批注浮窗控制（纯文本 0ms 速览，不拉配图、不离页、不丢进度、窗内禁嵌套）
+        const wikiModalWrap = document.getElementById('wikiModalWrap');
+        const wikiModalBackdrop = document.getElementById('wikiModalBackdrop');
+        const wikiModalClose = document.getElementById('wikiModalClose');
+        const wikiModalOk = document.getElementById('wikiModalOk');
+        const wikiModalKicker = document.getElementById('wikiModalKicker');
+        const wikiModalTitle = document.getElementById('wikiModalTitle');
+        const wikiModalBody = document.getElementById('wikiModalBody');
+        const wikiModalMeta = document.getElementById('wikiModalMeta');
+        const wikiModalFullBtn = document.getElementById('wikiModalFullBtn');
+        let wikiModalSeq = 0;
+
+        function closeWikiModal() {
+          wikiModalSeq++;
+          if (!wikiModalWrap) return;
+          wikiModalWrap.classList.remove('is-open');
+          wikiModalWrap.setAttribute('aria-hidden', 'true');
+        }
+
+        async function openWikiModal(targetName) {
+          if (!wikiModalWrap || !wikiModalBody) return;
+          const seq = ++wikiModalSeq;
+          const hit = findSettingByName(targetName);
+          wikiModalWrap.classList.add('is-open');
+          wikiModalWrap.setAttribute('aria-hidden', 'false');
+          if (wikiModalFullBtn) wikiModalFullBtn.hidden = true;
+          if (wikiModalMeta) wikiModalMeta.textContent = '';
+
+          if (!hit) {
+            if (wikiModalKicker) wikiModalKicker.textContent = '世界观辞典 · 暂未收录';
+            if (wikiModalTitle) wikiModalTitle.textContent = targetName || '未知词条';
+            wikiModalBody.innerHTML = `<div class="wiki-modal-state">词条「${esc(targetName)}」暂未收录到世界观辞典中。</div>`;
+            return;
+          }
+
+          if (wikiModalKicker) wikiModalKicker.textContent = `世界观辞典 · ${hit.chapter_title || '设定'}`;
+          if (wikiModalTitle) wikiModalTitle.textContent = hit.title || targetName;
+
+          if (Number(hit.locked)) {
+            wikiModalBody.innerHTML = `
+              <div class="wiki-modal-state is-locked">
+                <span class="wms-lock-icon" aria-hidden="true">🔒</span>
+                <strong>剧透封印中</strong>
+                <p>该设定涉及后续剧情，暂未开放，请先继续阅读主线故事。</p>
+              </div>
+            `;
+            if (wikiModalMeta) wikiModalMeta.textContent = '继续推进主线即可解锁';
+            return;
+          }
+
+          if (wikiModalFullBtn) {
+            wikiModalFullBtn.href = '#/read/' + hit.id;
+            wikiModalFullBtn.hidden = false;
+          }
+
+          let full = state.articles.get(String(hit.id)) || null;
+          if (!full) {
+            wikiModalBody.innerHTML = '<div class="wiki-modal-state">正在翻阅辞典笺…</div>';
+            try {
+              full = await getArticle(hit.id);
+            } catch (err) {
+              full = null;
+            }
+          }
+          if (seq !== wikiModalSeq || readerDisposed) return;
+          if (!full) {
+            wikiModalBody.innerHTML = '<div class="wiki-modal-state">词条加载失败，请稍后重试或前往完整辞典页查看。</div>';
+            return;
+          }
+
+          // 使用惰性 <template> 先剥离配图与嵌套链接，挂载前不触发任何图片网络请求
+          const tpl = document.createElement('template');
+          tpl.innerHTML = full.content || '<p>暂无正文内容。</p>';
+          const imgCount = tpl.content.querySelectorAll('img').length;
+          tpl.content.querySelectorAll('figure').forEach(fig => {
+            if (fig.querySelector('img, picture, video')) fig.remove();
+          });
+          tpl.content.querySelectorAll('img, picture, video').forEach(el => el.remove());
+
+          let nestedCount = 0;
+          tpl.content.querySelectorAll('a.wiki').forEach(link => {
+            nestedCount++;
+            const span = document.createElement('span');
+            span.className = 'wiki-nested-term';
+            while (link.firstChild) span.appendChild(link.firstChild);
+            link.replaceWith(span);
+          });
+
+          const mProse = document.createElement('div');
+          mProse.className = 'wiki-modal-prose';
+          mProse.id = 'wikiModalProse';
+          mProse.appendChild(tpl.content);
+          wikiModalBody.innerHTML = '';
+          wikiModalBody.appendChild(mProse);
+          wikiModalBody.scrollTop = 0;
+
+          mProse.querySelectorAll('.rc-redact').forEach(el => {
+            el.addEventListener('click', () => el.classList.toggle('is-open'));
+          });
+          enhanceFx(mProse);
+
+          const wChars = (mProse.textContent || '').replace(/\s+/g, '').length;
+          if (wikiModalMeta) {
+            const partsMeta = [`约 ${wChars.toLocaleString()} 字`];
+            if (imgCount > 0) partsMeta.push(`含 ${imgCount} 张配图，点右侧查看完整页`);
+            else if (nestedCount > 0) partsMeta.push('窗内互链已折叠防嵌套');
+            else partsMeta.push('辞典速览');
+            wikiModalMeta.textContent = partsMeta.join(' · ');
+          }
+        }
+
+        if (wikiModalBackdrop) wikiModalBackdrop.addEventListener('click', closeWikiModal);
+        if (wikiModalClose) wikiModalClose.addEventListener('click', closeWikiModal);
+        if (wikiModalOk) wikiModalOk.addEventListener('click', closeWikiModal);
+        if (wikiModalFullBtn) {
+          wikiModalFullBtn.addEventListener('click', () => {
+            // 仅在首次离开原文进入设定页时记录出处与滚动位置，避免设定页间跳转覆盖原出处
+            if (article.category !== 'settings' || !state.wikiBack) {
+              state.wikiBack = { id: article.id, title: heading, scrollY: Math.round(window.scrollY || 0) };
+            }
+            closeWikiModal();
+          });
+        }
+
+        const backBtn = document.getElementById('wikiReturnBtn');
+        if (backBtn && state.wikiBack) {
+          backBtn.addEventListener('click', () => {
+            state.pendingScroll = { id: state.wikiBack.id, y: Number(state.wikiBack.scrollY) || 0 };
+            state.wikiBack = null;
+          });
+        }
+
         window.addEventListener('scroll', onScroll, { passive: true });
         window.addEventListener('keydown', onKey);
         onScroll();
         state._cleanup = () => {
+          readerDisposed = true;
+          if (prefetchTimer) { clearTimeout(prefetchTimer); prefetchTimer = null; }
           window.removeEventListener('scroll', onScroll);
           window.removeEventListener('keydown', onKey);
           if (bar) bar.classList.remove('is-on');
@@ -1043,16 +1212,43 @@
             el.addEventListener('click', () => el.classList.toggle('is-open'));
           });
           enhanceFx(prose);
+          const prefetchIds = [];
           prose.querySelectorAll('a.wiki').forEach(a => {
             const raw = (a.getAttribute('href') || '').replace(/^#\/wiki\//, '');
             let target = raw;
             try { target = decodeURIComponent(raw); } catch (e) {}
             const hit = findSettingByName(target);
             if (!hit) a.classList.add('is-missing');
-            a.addEventListener('click', () => {
-              state.wikiBack = { id: article.id, title: heading };
+            else if (!Number(hit.locked) && Number(hit.id) !== Number(article.id) && !prefetchIds.includes(hit.id)) {
+              prefetchIds.push(hit.id);
+            }
+            a.addEventListener('click', (e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+              e.preventDefault();
+              openWikiModal(target);
             });
           });
+
+          // 空闲时静默预热本章解锁互链词条纯文本 JSON（不加载配图），实现点击 0ms 瞬开
+          if (prefetchIds.length) {
+            const queue = prefetchIds.slice(0, 8);
+            const runPrefetch = async () => {
+              for (const pid of queue) {
+                if (readerDisposed) return;
+                if (!state.articles.has(String(pid))) {
+                  try { await getArticle(pid); } catch (e) {}
+                }
+              }
+            };
+            prefetchTimer = setTimeout(() => {
+              if (readerDisposed) return;
+              if (typeof window.requestIdleCallback === 'function') {
+                window.requestIdleCallback(() => { if (!readerDisposed) runPrefetch(); }, { timeout: 2500 });
+              } else {
+                runPrefetch();
+              }
+            }, 900);
+          }
         }
 
         // 工具条交互
@@ -4184,8 +4380,17 @@
     if (mySeq !== routeSeq) return;
     root.innerHTML = res.html;
     bindSafeImgs(root);
+    const restoreScroll = (parts[0] === 'read' && state.pendingScroll && Number(state.pendingScroll.id) === Number(parts[1]))
+      ? state.pendingScroll
+      : null;
+    if (restoreScroll) state.pendingScroll = null;
     window.scrollTo({ top: 0, behavior: 'instant' });
     if (res.bind) res.bind();
+    if (restoreScroll && restoreScroll.y > 0) {
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        window.scrollTo({ top: restoreScroll.y, behavior: 'instant' });
+      }));
+    }
     if (!isLanding) {
       const finalNav = res.navKey !== undefined ? res.navKey : navKey;
       requestAnimationFrame(() => syncNavIndicator(finalNav));
