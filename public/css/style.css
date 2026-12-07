@@ -3094,6 +3094,15 @@ html[data-wallpaper="on"] .menu-cards > .menu-card:nth-child(3) {
   .reading-content .t-void { animation: none; text-shadow: none; filter: none; background: none; -webkit-text-fill-color: currentColor; }
 }
 
+/* 世界观专属纹章字效（怀旧版兼容色彩降级） */
+.reading-content .t-moon { color: #b8d0f2; font-weight: 700; }
+.reading-content .t-veloria { color: #f0a2b8; font-weight: 700; }
+.reading-content .t-aurea { color: #8fd2f2; font-weight: 700; }
+.reading-content .t-chenhai { color: #a2cad0; font-weight: 700; }
+.reading-content .t-tide { color: #78d8e8; font-weight: 700; }
+.reading-content .t-star { color: #f2be72; font-weight: 700; }
+.reading-content .t-amber { color: #e3a262; font-weight: 700; }
+
 /* 工具栏上的颜色按钮：名字旁边点一小块颜色，一眼知道是哪个色 */
 .et-color { position: relative; padding-left: 20px; }
 .et-color::before {

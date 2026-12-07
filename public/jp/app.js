@@ -3268,6 +3268,18 @@
               </div>
             </div>
             <div class="rt-cat-row">
+              <span class="rt-cat-cap">世界观</span>
+              <div class="rt-cat-btns">
+                <button type="button" class="rt-btn is-fx c-moon" data-act="c-moon" title="月华：月宫集团 / 月宫琉玥专属冷银月辉">月华</button>
+                <button type="button" class="rt-btn is-fx c-veloria" data-act="c-veloria" title="镜湾：维洛利亚合众国 / 镜湾城区香槟棱镜倒影">镜湾</button>
+                <button type="button" class="rt-btn is-fx c-aurea" data-act="c-aurea" title="天枢：奥里亚联邦 / 天枢城制式光学扫描">天枢</button>
+                <button type="button" class="rt-btn is-fx c-chenhai" data-act="c-chenhai" title="烟雨：辰海共和国 / 云津青黛古墨朱砂印">烟雨</button>
+                <button type="button" class="rt-btn is-fx c-tide" data-act="c-tide" title="汐光：汐凪双屿 / 主神『汐』澄海焦散波光">汐光</button>
+                <button type="button" class="rt-btn is-fx c-star" data-act="c-star" title="双日：诺斯塔伽双恒星余晖与荧光星尘">双日</button>
+                <button type="button" class="rt-btn is-fx c-amber" data-act="c-amber" title="暖萃：白日梦咖啡馆日常与手冲琥珀热气">暖萃</button>
+              </div>
+            </div>
+            <div class="rt-cat-row">
               <span class="rt-cat-cap">结构</span>
               <div class="rt-cat-btns">
                 <button type="button" class="rt-btn" data-act="h3">次级标题</button>
@@ -3382,10 +3394,14 @@
         const runAct = (act) => {
           if (!srcEl || !window.Rich) return;
           const R = window.Rich;
-          const colorMatch = /^c-([rybgocpmsadvwxeh])$/.exec(act);
+          const colorMatch = /^c-([rybgocpmsadvwxeh]|moon|veloria|aurea|chenhai|tide|star|amber)$/.exec(act);
           if (colorMatch) {
             const k = colorMatch[1];
-            const labels = { r:'红色', o:'橙色', y:'黄色', g:'绿色', c:'青色', b:'蓝色', p:'紫色', m:'灰色', s:'流金设定', a:'深渊之名', d:'数码残影', v:'幽影旧梦', w:'断续呓语', x:'崩坏信号', e:'石碑铭刻', h:'黑洞视界' };
+            const labels = {
+              r:'红色', o:'橙色', y:'黄色', g:'绿色', c:'青色', b:'蓝色', p:'紫色', m:'灰色',
+              s:'流金设定', a:'深渊之名', d:'数码残影', v:'幽影旧梦', w:'断续呓语', x:'崩坏信号', e:'石碑铭刻', h:'黑洞视界',
+              moon:'月宫集团', veloria:'维洛利亚合众国', aurea:'奥里亚联邦', chenhai:'辰海共和国', tide:'汐凪双屿', star:'诺斯塔伽', amber:'白日梦咖啡馆',
+            };
             R.surround(srcEl, `{{${k}|`, '}}', labels[k] || '文字');
           } else if (act === 'bold') R.surround(srcEl, '**', '**', '加粗文字');
           else if (act === 'italic') R.surround(srcEl, '*', '*', '斜体文字');
@@ -4153,7 +4169,7 @@
   function enhanceFx(container) {
     if (!container) return;
     const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const fxEls = container.querySelectorAll('.t-shine, .t-abyss, .t-digital, .t-veil, .t-whisper, .t-corrupt, .t-stele, .t-void');
+    const fxEls = container.querySelectorAll('.t-shine, .t-abyss, .t-digital, .t-veil, .t-whisper, .t-corrupt, .t-stele, .t-void, .t-moon, .t-veloria, .t-aurea, .t-chenhai, .t-tide, .t-star, .t-amber');
     if (!fxEls.length) return;
 
     fxEls.forEach(el => {
@@ -4170,6 +4186,22 @@
       if (el.classList.contains('t-shine')) {
         el.innerHTML = `<span class="fx-foil">${esc(raw)}</span>`
           + (chars.length <= 10 ? '<i class="fx-star s1" aria-hidden="true">✦</i><i class="fx-star s2" aria-hidden="true">✦</i>' : '');
+      } else if (el.classList.contains('t-moon')) {
+        el.innerHTML = `<span class="fx-foil">${esc(raw)}</span>`
+          + (chars.length <= 10 ? '<i class="fx-crescent" aria-hidden="true">☾</i>' : '');
+      } else if (el.classList.contains('t-veloria')) {
+        el.innerHTML = `<span class="fx-foil">${esc(raw)}</span>`
+          + (chars.length <= 10 ? '<i class="fx-prism d1" aria-hidden="true">◆</i><i class="fx-prism d2" aria-hidden="true">◆</i>' : '');
+      } else if (el.classList.contains('t-tide')) {
+        el.innerHTML = chars.map((ch, idx) =>
+          `<span class="fx-ch" style="--ci:${idx}">${esc(ch)}</span>`
+        ).join('');
+      } else if (el.classList.contains('t-star')) {
+        el.innerHTML = `<span class="fx-foil">${esc(raw)}</span>`
+          + (chars.length <= 10 ? '<i class="fx-spore p1" aria-hidden="true"></i><i class="fx-spore p2" aria-hidden="true"></i><i class="fx-spore p3" aria-hidden="true"></i>' : '');
+      } else if (el.classList.contains('t-amber')) {
+        el.innerHTML = `<span class="fx-foil">${esc(raw)}</span>`
+          + (chars.length <= 10 ? '<i class="fx-steam w1" aria-hidden="true"></i><i class="fx-steam w2" aria-hidden="true"></i><i class="fx-steam w3" aria-hidden="true"></i>' : '');
       } else if (el.classList.contains('t-abyss')) {
         el.innerHTML = chars.map((ch, idx) =>
           `<span class="fx-ch" style="--ci:${idx}">${esc(ch)}</span>`
@@ -4209,8 +4241,67 @@
     }
   }
 
-  /* ---------- 后台 7：特效字实验室（8 种全新物理动效集中试看 + 一键觉醒） ---------- */
+  /* ---------- 后台 7：特效字实验室（7 款世界观专属纹章字效 + 8 款通用物理动效） ---------- */
   function renderFxLab() {
+    const loreItems = [
+      {
+        cls: 't-moon',
+        code: '{{moon|...}}',
+        name: '月华 · 月宫银辉',
+        sample: '月宫集团',
+        tags: ['月宫大厦', '月宫琉玥', '月宫家族'],
+        desc: '冷银与月白丝绸高速扫光，底缘亮起清辉弧线，右上角冷银新月徽记轻盈脉动。',
+      },
+      {
+        cls: 't-veloria',
+        code: '{{veloria|...}}',
+        name: '镜湾 · 维洛利亚华彩',
+        sample: '维洛利亚合众国',
+        tags: ['镜湾城区', 'U.S.V', '神岛日报社', '维洛利亚元'],
+        desc: '香槟金 × 玫瑰铂金 × 镜面虹彩流动光泽，字底映出镜湾水波倒影并闪烁棱镜菱星，奢华摩登。',
+      },
+      {
+        cls: 't-aurea',
+        code: '{{aurea|...}}',
+        name: '天枢 · 制式扫描',
+        sample: '奥里亚联邦',
+        tags: ['天枢城', '奥国大', '信息处理中心'],
+        desc: '精密工业钢蓝配双侧瞄准竖标与刻度底纹，高亮青白光学扫描光束明快掠过，冷静高秩序。',
+      },
+      {
+        cls: 't-chenhai',
+        code: '{{chenhai|...}}',
+        name: '烟雨 · 云津古墨',
+        sample: '辰海共和国',
+        tags: ['云津', '皇家庭院', '千岛神社', '泉崎'],
+        desc: '青黛松烟古墨随斜落细雨持续轻拂呼吸，右下角朱砂方印醒目落款，自带古都礼乐书卷气。',
+      },
+      {
+        cls: 't-tide',
+        code: '{{tide|...}}',
+        name: '汐光 · 澄海潮影',
+        sample: '汐凪双屿',
+        tags: ['鲸落屿', '守渊塔', '主神『汐』', '潮見柒乃'],
+        desc: '晴海琉璃青焦散流光配轻快逐字潮波起伏，与暗红压迫的「深渊」形成明海与暗渊的双生对照。',
+      },
+      {
+        cls: 't-star',
+        code: '{{star|...}}',
+        name: '双日 · 诺斯塔伽余烬',
+        sample: '诺斯塔伽',
+        tags: ['Nostalgia', '双恒星', '科研前沿小组'],
+        desc: '暖金与星蓝双恒星光晕交替流转，3 颗荧光星尘源源不断升空消散，满溢跨越光年的怀旧感。',
+      },
+      {
+        cls: 't-amber',
+        code: '{{amber|...}}',
+        name: '暖萃 · 昼梦琥珀',
+        sample: '白日梦咖啡馆',
+        tags: ['幻梦牌', '手冲特调', '午后日常'],
+        desc: '温润焦糖琥珀暖光流转，字顶 3 缕清晰的手冲热气袅袅上升，适合轻松治愈的咖啡馆日常名词。',
+      },
+    ];
+
     const items = [
       { cls: 't-shine', code: '{{s|...}}', name: '流金 · 烫金箔星芒', sample: '白日梦咖啡馆', desc: '金属光泽扫过书名，边缘随机迸现四芒星微光；适合关键世界观名、精装标题。' },
       { cls: 't-abyss', code: '{{a|...}}', name: '深渊 · 逐字引力沉坠', sample: '旧日之海', desc: '每个字按错落时序被水底引力拽沉再微弹，底面扩散暗红心跳墨晕；适合神明与禁忌。' },
@@ -4233,6 +4324,40 @@
         </div>
       </div>
 
+      <div class="fx-lab-group-head is-first">
+        <h3>世界观专属纹章字效 <span class="fx-lab-group-badge">新创作 · 7 款</span></h3>
+        <span style="font-size:12px;color:var(--ink-3)">三国 + 月宫 + 汐凪 + 诺斯塔伽 + 咖啡馆全齐，语义短词标记更好记</span>
+      </div>
+      <div class="fx-lab-grid" id="fxLoreGrid">
+        ${loreItems.map((it, idx) => `
+          <article class="fx-lab-card stagger" style="--i:${Math.min(idx + 2, 6)}">
+            <div class="fx-lab-top">
+              <strong style="font-family:var(--font-serif);font-size:15.5px">${esc(it.name)}</strong>
+              <span class="fx-lab-code">${esc(it.code)}</span>
+            </div>
+            <div class="fx-stage">
+              <span class="${it.cls}">${esc(it.sample)}</span>
+            </div>
+            <div class="fx-lab-tags">${it.tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>
+            <p class="fx-lab-desc">${esc(it.desc)}</p>
+          </article>
+        `).join('')}
+      </div>
+
+      <section class="fx-lab-sentence stagger" style="--i:5" id="fxLoreSentenceBox">
+        <div class="card-head" style="margin-bottom:10px">
+          <h2 style="font-size:17px">世界观正文实景混排 <span class="ch-jp">WORLD LORE IN PROSE</span></h2>
+        </div>
+        <div class="reader-prose">
+          <p>离开 <span class="t-veloria">维洛利亚合众国</span> <span class="t-veloria">镜湾城区</span> 与 <span class="t-moon">月宫集团</span> 高塔的那一夜，她只身渡海来到自治公海上的 <span class="t-tide">汐凪双屿</span>。推开 <span class="t-amber">白日梦咖啡馆</span> 的木门时，吧台后飘来手冲咖啡的暖香，桌上还摊着几张刚洗好的 <span class="t-amber">幻梦牌</span>。</p>
+          <p>收音机里正播报着 <span class="t-aurea">奥里亚联邦</span> <span class="t-aurea">天枢城</span> 的最新科考简报，以及细雨连绵的 <span class="t-chenhai">辰海共和国</span> 首都 <span class="t-chenhai">云津</span> 传来的旧事；而窗外海风拂过 <span class="t-tide">守渊塔</span> 的灯火时，有人在恍惚间又想起了那个拥有两颗太阳的遥远故乡——<span class="t-star">诺斯塔伽</span>。</p>
+        </div>
+      </section>
+
+      <div class="fx-lab-group-head">
+        <h3>通用情绪与氛围字效 <span class="fx-lab-group-badge">原有 · 8 款</span></h3>
+        <span style="font-size:12px;color:var(--ink-3)">单字母缩写，适用于梦境、禁忌、信号异常与碑刻</span>
+      </div>
       <div class="fx-lab-grid" id="fxLabGrid">
         ${items.map((it, idx) => `
           <article class="fx-lab-card stagger" style="--i:${Math.min(idx + 2, 6)}">
@@ -4250,7 +4375,7 @@
 
       <section class="fx-lab-sentence stagger" style="--i:6" id="fxSentenceBox">
         <div class="card-head" style="margin-bottom:10px">
-          <h2 style="font-size:17px">正文段落内实景效果 <span class="ch-jp">IN-PROSE CONTEXT</span></h2>
+          <h2 style="font-size:17px">通用氛围段落实景 <span class="ch-jp">ATMOSPHERE IN PROSE</span></h2>
         </div>
         <div class="reader-prose">
           <p>午后的阳光落在 <span class="t-shine">白日梦咖啡馆</span> 的木窗台上，远处海面浮起一层淡淡的 <span class="t-veil">镜面海旧梦</span>。收音机忽然发出一声杂音，屏幕闪过一行 <span class="t-digital">隐世众_07</span>，紧接着字迹像 <span class="t-corrupt">信号撕裂</span> 一样错位了半秒。</p>
@@ -4263,15 +4388,19 @@
       html: adminShell('fx', body),
       navKey: '',
       bind() {
+        const loreGrid = document.getElementById('fxLoreGrid');
+        const loreBox = document.getElementById('fxLoreSentenceBox');
         const grid = document.getElementById('fxLabGrid');
         const box = document.getElementById('fxSentenceBox');
+        enhanceFx(loreGrid);
+        enhanceFx(loreBox);
         enhanceFx(grid);
         enhanceFx(box);
         const btn = document.getElementById('awakenAllBtn');
         if (btn) {
           btn.addEventListener('click', () => {
-            const all = document.querySelectorAll('#fxLabGrid .fx-host, #fxSentenceBox .fx-host');
-            all.forEach((el, i) => setTimeout(() => triggerAwaken(el), i * 90));
+            const all = document.querySelectorAll('#fxLoreGrid .fx-host, #fxLoreSentenceBox .fx-host, #fxLabGrid .fx-host, #fxSentenceBox .fx-host');
+            all.forEach((el, i) => setTimeout(() => triggerAwaken(el), i * 70));
             playFurin();
           });
         }
