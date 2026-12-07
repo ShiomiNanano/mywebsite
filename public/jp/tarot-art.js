@@ -59,47 +59,31 @@ window.TarotArt = (function () {
       }
     }
 
-    // 鲸鱼座（CETUS）主星坐标节点（左上方跃海星鲸构图）
+    // 鲸鱼座主星坐标节点（以星盘正中 600,320 为腹心铺展，纯星点与星连线，不画鲸鱼轮廓与文字）
     const cetusNodes = [
-      [88, 126, 2.3, true],   // 吻尖
-      [130, 102, 2.8, true],  // 额顶 / α Menkar
-      [148, 124, 1.9, false], // 鲸目
-      [196, 98, 2.5, true],   // 背脊前峰
-      [258, 112, 2.9, true],  // 背脊主星 ο Mira
-      [216, 152, 2.1, false], // 腹弧
-      [192, 184, 2.2, false], // 胸鳍尖
-      [314, 144, 2.2, false], // 尾柄
-      [352, 126, 2.7, true],  // 上尾叶尖 β Diphda
-      [364, 170, 2.4, true],  // 下尾叶尖
+      [210, 330, 2.6, true],  // 吻尖
+      [298, 224, 3.0, true],  // 额顶
+      [354, 286, 2.0, false], // 鲸目
+      [458, 178, 2.7, true],  // 背脊前峰
+      [622, 168, 3.1, true],  // 背脊主星
+      [770, 232, 2.2, false], // 背脊后倾
+      [388, 396, 2.2, false], // 腹前弧
+      [536, 444, 2.4, false], // 腹中弧
+      [474, 514, 2.6, true],  // 胸鳍尖
+      [748, 378, 2.1, false], // 腹后收束
+      [858, 316, 2.6, true],  // 尾柄
+      [972, 212, 3.0, true],  // 上尾叶尖
+      [998, 398, 2.7, true],  // 下尾叶尖
     ];
     const cetusStarsSvg = cetusNodes.map(([x, y, r, major], idx) => {
       const cls = twClasses[(idx + 1) % twClasses.length];
       return major
         ? `<g class="${cls}">
-             <circle cx="${x}" cy="${y}" r="${(r * 3.1).toFixed(1)}" fill="#9fd2ff" opacity="0.18"/>
+             <circle cx="${x}" cy="${y}" r="${(r * 3.2).toFixed(1)}" fill="#9fd2ff" opacity="0.18"/>
              <circle cx="${x}" cy="${y}" r="${r}" fill="#fff7e2"/>
-             <path d="M${x} ${(y - r * 2.5).toFixed(1)} L${x} ${(y + r * 2.5).toFixed(1)} M${(x - r * 2.5).toFixed(1)} ${y} L${(x + r * 2.5).toFixed(1)} ${y}" stroke="#eaf4ff" stroke-width="0.65" opacity="0.72"/>
+             <path d="M${x} ${(y - r * 2.6).toFixed(1)} L${x} ${(y + r * 2.6).toFixed(1)} M${(x - r * 2.6).toFixed(1)} ${y} L${(x + r * 2.6).toFixed(1)} ${y}" stroke="#eaf4ff" stroke-width="0.7" opacity="0.75"/>
            </g>`
         : `<circle class="${cls}" cx="${x}" cy="${y}" r="${r}" fill="#dcecff" opacity="0.92"/>`;
-    }).join('');
-
-    // 右下方伴生星图（帆座 VELA · 呼应汐凪岛海风航船）
-    const velaNodes = [
-      [942, 496, 2.4, true],
-      [996, 444, 2.7, true],
-      [1054, 466, 2.1, false],
-      [1086, 520, 2.6, true],
-      [1024, 548, 2.0, false],
-      [1124, 456, 2.2, false],
-    ];
-    const velaStarsSvg = velaNodes.map(([x, y, r, major], idx) => {
-      const cls = twClasses[(idx + 3) % twClasses.length];
-      return major
-        ? `<g class="${cls}">
-             <circle cx="${x}" cy="${y}" r="${(r * 2.8).toFixed(1)}" fill="#f6dda6" opacity="0.16"/>
-             <circle cx="${x}" cy="${y}" r="${r}" fill="#fff5dd"/>
-           </g>`
-        : `<circle class="${cls}" cx="${x}" cy="${y}" r="${r}" fill="#dcecff" opacity="0.88"/>`;
     }).join('');
 
     return `
@@ -139,36 +123,21 @@ window.TarotArt = (function () {
           <circle cx="58" cy="22" r="1.5" fill="#e6f2ff"/>
         </g>
 
-        <!-- 星座星图 1：鲸鱼座 CETUS（精致古星图轮廓 + 星连线 + 闪烁主星） -->
+        <!-- 中央背景鲸座星图（仅星点与连线，铺展于中央星球背后） -->
         <g class="constellation-whale">
-          <!-- 极淡的星云鲸鱼剪影轮廓（古星图手绘笔触） -->
-          <path d="M74 132 C84 102 124 84 176 86 C230 88 274 106 312 134 C328 134 344 120 364 114 C354 134 344 144 334 148 C348 156 364 166 376 180 C350 176 326 164 310 154 C266 168 228 172 186 162 C194 178 198 192 182 198 C174 182 164 166 154 156 C118 156 84 148 74 132 Z"
-                fill="rgba(130, 186, 240, 0.055)" stroke="rgba(164, 214, 255, 0.24)" stroke-width="0.95" stroke-linejoin="round"/>
-          <!-- 胸腹细波纹线 -->
-          <path d="M98 142 Q148 154 206 152" fill="none" stroke="rgba(164, 214, 255, 0.16)" stroke-width="0.7" stroke-dasharray="3 4"/>
-          <!-- 星座主星连线 -->
-          <g fill="none" stroke="rgba(206, 228, 255, 0.52)" stroke-width="0.85">
-            <polyline points="88,126 130,102 196,98 258,112 314,144 352,126"/>
-            <polyline points="88,126 148,124 216,152 258,112"/>
-            <polyline points="148,124 130,102"/>
-            <polyline points="216,152 192,184"/>
-            <polyline points="216,152 314,144 364,170"/>
+          <g fill="none" stroke="rgba(206, 228, 255, 0.44)" stroke-width="0.95" stroke-linejoin="round">
+            <polyline points="210,330 298,224 458,178 622,168 770,232 858,316 972,212"/>
+            <polyline points="210,330 388,396 536,444 748,378 858,316 998,398"/>
+            <polyline points="210,330 354,286 298,224"/>
+            <polyline points="388,396 474,514 536,444"/>
+          </g>
+          <g fill="none" stroke="rgba(196, 220, 255, 0.24)" stroke-width="0.75" stroke-dasharray="3 4">
+            <line x1="354" y1="286" x2="388" y2="396"/>
+            <line x1="354" y1="286" x2="458" y2="178"/>
+            <line x1="622" y1="168" x2="536" y2="444"/>
+            <line x1="770" y1="232" x2="748" y2="378"/>
           </g>
           ${cetusStarsSvg}
-          <text x="92" y="206" fill="#cde4ff" opacity="0.46" font-family="serif" font-size="9.5" letter-spacing="3.5">CETUS · 鯨座</text>
-        </g>
-
-        <!-- 星座星图 2：帆座 VELA（右下角呼应） -->
-        <g class="constellation-vela">
-          <path d="M942 496 Q976 446 996 444 Q1038 452 1054 466 Q1090 462 1124 456 Q1106 492 1086 520 Q1054 544 1024 548 Q980 526 942 496 Z"
-                fill="rgba(232, 202, 146, 0.04)" stroke="rgba(232, 202, 146, 0.18)" stroke-width="0.8"/>
-          <g fill="none" stroke="rgba(234, 216, 178, 0.44)" stroke-width="0.8">
-            <polyline points="942,496 996,444 1054,466 1086,520 1024,548 942,496"/>
-            <line x1="1054" y1="466" x2="1124" y2="456"/>
-            <line x1="996" y1="444" x2="1024" y2="548" stroke-dasharray="2 3" opacity="0.65"/>
-          </g>
-          ${velaStarsSvg}
-          <text x="984" y="572" fill="#f0d9a8" opacity="0.42" font-family="serif" font-size="9" letter-spacing="3.2">VELA · 帆座</text>
         </g>
 
         <g style="color:#e2ca98">

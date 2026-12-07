@@ -135,11 +135,9 @@ html[data-mood="night"] .orrery-stage {
   95%     { opacity: 0; transform: translate(640px, 118px) scale(1); }
   100%    { opacity: 0; transform: translate(640px, 118px); }
 }
-.constellation-whale,
-.constellation-vela {
+.constellation-whale {
   animation: constellationBreath 8.5s ease-in-out infinite;
 }
-.constellation-vela { animation-delay: 3.4s; }
 @keyframes constellationBreath {
   0%, 100% { opacity: 0.82; }
   50%      { opacity: 1; }
