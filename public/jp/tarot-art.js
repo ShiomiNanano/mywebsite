@@ -21,7 +21,7 @@ window.TarotArt = (function () {
     return { roman: romans[idx] || '★', en: 'ARCANA', title: '星辰' };
   }
 
-  /* ---------- 深空宇宙星盘全幅背景 SVG（繁星点阵、星云微光、精密黄道刻度环） ---------- */
+  /* ---------- 深空宇宙星盘全幅背景 SVG（鲸鱼座星图、多层次闪烁繁星、偶现流星、黄道刻度环） ---------- */
   function astrolabeBg() {
     let ticks = '';
     for (let i = 0; i < 72; i++) {
@@ -33,74 +33,162 @@ window.TarotArt = (function () {
       const y1 = (320 + Math.sin(a) * r1).toFixed(1);
       const x2 = (600 + Math.cos(a) * r2).toFixed(1);
       const y2 = (320 + Math.sin(a) * r2).toFixed(1);
-      ticks += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="currentColor" stroke-width="${major ? 1.15 : 0.55}" opacity="${major ? 0.36 : 0.16}"/>`;
+      ticks += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="currentColor" stroke-width="${major ? 1.15 : 0.55}" opacity="${major ? 0.34 : 0.15}"/>`;
     }
-    // 确定性深空繁星点阵（银白、冰蓝、淡金交错闪烁）
-    const palette = ['#ffffff', '#dbe9ff', '#f6e1b2', '#c8dcff', '#eef4ff'];
+    // 96 颗多层次深空闪烁繁星（微尘星点 + 中星 + 十字亮星芒，6 组错峰节奏）
+    const palette = ['#ffffff', '#dbe9ff', '#f7e4b6', '#c5dfff', '#eef4ff', '#ffe9c8'];
+    const twClasses = ['star-twinkle', 'star-twinkle d1', 'star-twinkle d2', 'star-twinkle d3', 'star-twinkle d4', 'star-twinkle d5'];
     let stars = '';
-    for (let i = 0; i < 64; i++) {
-      const sx = (((i * 197 + 53) % 1160) + 20).toFixed(1);
-      const sy = (((i * 131 + 37) % 600) + 20).toFixed(1);
-      const r = (i % 7 === 0 ? 1.85 : (i % 3 === 0 ? 1.25 : 0.8)).toFixed(2);
+    for (let i = 0; i < 96; i++) {
+      const sx = (((i * 223 + 47) % 1164) + 18).toFixed(1);
+      const sy = (((i * 137 + 29) % 604) + 18).toFixed(1);
       const col = palette[i % palette.length];
-      const cls = i % 4 === 0 ? 'star-twinkle' : (i % 4 === 1 ? 'star-twinkle d1' : (i % 4 === 2 ? 'star-twinkle d2' : 'star-twinkle d3'));
-      const op = (0.35 + (i % 5) * 0.14).toFixed(2);
-      stars += `<circle class="${cls}" cx="${sx}" cy="${sy}" r="${r}" fill="${col}" opacity="${op}"/>`;
+      const cls = twClasses[i % twClasses.length];
+      if (i % 11 === 0) {
+        // 闪烁十字星芒 + 柔光晕
+        const sz = (i % 22 === 0) ? 5.2 : 3.6;
+        const inner = (sz * 0.28).toFixed(2);
+        stars += `<g class="${cls}">
+          <circle cx="${sx}" cy="${sy}" r="${(sz * 1.4).toFixed(1)}" fill="${col}" opacity="0.16"/>
+          <path d="M${sx} ${(Number(sy) - sz).toFixed(1)} L${(Number(sx) + Number(inner)).toFixed(1)} ${(Number(sy) - Number(inner)).toFixed(1)} L${(Number(sx) + sz).toFixed(1)} ${sy} L${(Number(sx) + Number(inner)).toFixed(1)} ${(Number(sy) + Number(inner)).toFixed(1)} L${sx} ${(Number(sy) + sz).toFixed(1)} L${(Number(sx) - Number(inner)).toFixed(1)} ${(Number(sy) + Number(inner)).toFixed(1)} L${(Number(sx) - sz).toFixed(1)} ${sy} L${(Number(sx) - Number(inner)).toFixed(1)} ${(Number(sy) - Number(inner)).toFixed(1)} Z" fill="${col}"/>
+        </g>`;
+      } else {
+        const r = (i % 5 === 0 ? 1.65 : (i % 2 === 0 ? 1.15 : 0.72)).toFixed(2);
+        const op = (0.38 + (i % 5) * 0.14).toFixed(2);
+        stars += `<circle class="${cls}" cx="${sx}" cy="${sy}" r="${r}" fill="${col}" opacity="${op}"/>`;
+      }
     }
+
+    // 鲸鱼座（CETUS）主星坐标节点（左上方跃海星鲸构图）
+    const cetusNodes = [
+      [88, 126, 2.3, true],   // 吻尖
+      [130, 102, 2.8, true],  // 额顶 / α Menkar
+      [148, 124, 1.9, false], // 鲸目
+      [196, 98, 2.5, true],   // 背脊前峰
+      [258, 112, 2.9, true],  // 背脊主星 ο Mira
+      [216, 152, 2.1, false], // 腹弧
+      [192, 184, 2.2, false], // 胸鳍尖
+      [314, 144, 2.2, false], // 尾柄
+      [352, 126, 2.7, true],  // 上尾叶尖 β Diphda
+      [364, 170, 2.4, true],  // 下尾叶尖
+    ];
+    const cetusStarsSvg = cetusNodes.map(([x, y, r, major], idx) => {
+      const cls = twClasses[(idx + 1) % twClasses.length];
+      return major
+        ? `<g class="${cls}">
+             <circle cx="${x}" cy="${y}" r="${(r * 3.1).toFixed(1)}" fill="#9fd2ff" opacity="0.18"/>
+             <circle cx="${x}" cy="${y}" r="${r}" fill="#fff7e2"/>
+             <path d="M${x} ${(y - r * 2.5).toFixed(1)} L${x} ${(y + r * 2.5).toFixed(1)} M${(x - r * 2.5).toFixed(1)} ${y} L${(x + r * 2.5).toFixed(1)} ${y}" stroke="#eaf4ff" stroke-width="0.65" opacity="0.72"/>
+           </g>`
+        : `<circle class="${cls}" cx="${x}" cy="${y}" r="${r}" fill="#dcecff" opacity="0.92"/>`;
+    }).join('');
+
+    // 右下方伴生星图（帆座 VELA · 呼应汐凪岛海风航船）
+    const velaNodes = [
+      [942, 496, 2.4, true],
+      [996, 444, 2.7, true],
+      [1054, 466, 2.1, false],
+      [1086, 520, 2.6, true],
+      [1024, 548, 2.0, false],
+      [1124, 456, 2.2, false],
+    ];
+    const velaStarsSvg = velaNodes.map(([x, y, r, major], idx) => {
+      const cls = twClasses[(idx + 3) % twClasses.length];
+      return major
+        ? `<g class="${cls}">
+             <circle cx="${x}" cy="${y}" r="${(r * 2.8).toFixed(1)}" fill="#f6dda6" opacity="0.16"/>
+             <circle cx="${x}" cy="${y}" r="${r}" fill="#fff5dd"/>
+           </g>`
+        : `<circle class="${cls}" cx="${x}" cy="${y}" r="${r}" fill="#dcecff" opacity="0.88"/>`;
+    }).join('');
+
     return `
       <svg class="astrolabe-svg" viewBox="0 0 1200 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         <defs>
-          <radialGradient id="astro-neb-a" cx="26%" cy="28%" r="48%">
-            <stop offset="0%" stop-color="#6b7ed6" stop-opacity="0.22"/>
-            <stop offset="55%" stop-color="#354684" stop-opacity="0.08"/>
+          <radialGradient id="astro-neb-a" cx="22%" cy="24%" r="48%">
+            <stop offset="0%" stop-color="#5d84d6" stop-opacity="0.24"/>
+            <stop offset="52%" stop-color="#2e4484" stop-opacity="0.09"/>
             <stop offset="100%" stop-color="#070b17" stop-opacity="0"/>
           </radialGradient>
-          <radialGradient id="astro-neb-b" cx="76%" cy="72%" r="46%">
-            <stop offset="0%" stop-color="#9e74b8" stop-opacity="0.18"/>
-            <stop offset="55%" stop-color="#39527e" stop-opacity="0.07"/>
+          <radialGradient id="astro-neb-b" cx="78%" cy="74%" r="46%">
+            <stop offset="0%" stop-color="#9e74b8" stop-opacity="0.20"/>
+            <stop offset="55%" stop-color="#39527e" stop-opacity="0.08"/>
             <stop offset="100%" stop-color="#070b17" stop-opacity="0"/>
           </radialGradient>
+          <linearGradient id="meteor-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
+            <stop offset="70%" stop-color="#d8ecff" stop-opacity="0.55"/>
+            <stop offset="100%" stop-color="#fff8e6" stop-opacity="0.95"/>
+          </linearGradient>
         </defs>
 
         <!-- 深空星云薄雾 -->
         <rect x="0" y="0" width="1200" height="640" fill="url(#astro-neb-a)"/>
         <rect x="0" y="0" width="1200" height="640" fill="url(#astro-neb-b)"/>
 
-        <!-- 深空繁星与微弱星座连线 -->
-        <g opacity="0.22" stroke="#b9cef6" stroke-width="0.6" fill="none">
-          <polyline points="118,96 184,148 248,142 296,192"/>
-          <polyline points="940,168 1006,136 1078,112 1044,194"/>
-          <polyline points="164,510 232,474 310,480"/>
-          <polyline points="892,472 968,514 1032,496"/>
-        </g>
+        <!-- 96 颗闪烁繁星与星芒 -->
         <g>${stars}</g>
+
+        <!-- 偶现深空流星 -->
+        <g class="astro-meteor m1">
+          <line x1="0" y1="0" x2="72" y2="26" stroke="url(#meteor-grad)" stroke-width="1.3" stroke-linecap="round"/>
+          <circle cx="72" cy="26" r="1.8" fill="#fffaf0"/>
+        </g>
+        <g class="astro-meteor m2">
+          <line x1="0" y1="0" x2="58" y2="22" stroke="url(#meteor-grad)" stroke-width="1.1" stroke-linecap="round"/>
+          <circle cx="58" cy="22" r="1.5" fill="#e6f2ff"/>
+        </g>
+
+        <!-- 星座星图 1：鲸鱼座 CETUS（精致古星图轮廓 + 星连线 + 闪烁主星） -->
+        <g class="constellation-whale">
+          <!-- 极淡的星云鲸鱼剪影轮廓（古星图手绘笔触） -->
+          <path d="M74 132 C84 102 124 84 176 86 C230 88 274 106 312 134 C328 134 344 120 364 114 C354 134 344 144 334 148 C348 156 364 166 376 180 C350 176 326 164 310 154 C266 168 228 172 186 162 C194 178 198 192 182 198 C174 182 164 166 154 156 C118 156 84 148 74 132 Z"
+                fill="rgba(130, 186, 240, 0.055)" stroke="rgba(164, 214, 255, 0.24)" stroke-width="0.95" stroke-linejoin="round"/>
+          <!-- 胸腹细波纹线 -->
+          <path d="M98 142 Q148 154 206 152" fill="none" stroke="rgba(164, 214, 255, 0.16)" stroke-width="0.7" stroke-dasharray="3 4"/>
+          <!-- 星座主星连线 -->
+          <g fill="none" stroke="rgba(206, 228, 255, 0.52)" stroke-width="0.85">
+            <polyline points="88,126 130,102 196,98 258,112 314,144 352,126"/>
+            <polyline points="88,126 148,124 216,152 258,112"/>
+            <polyline points="148,124 130,102"/>
+            <polyline points="216,152 192,184"/>
+            <polyline points="216,152 314,144 364,170"/>
+          </g>
+          ${cetusStarsSvg}
+          <text x="92" y="206" fill="#cde4ff" opacity="0.46" font-family="serif" font-size="9.5" letter-spacing="3.5">CETUS · 鯨座</text>
+        </g>
+
+        <!-- 星座星图 2：帆座 VELA（右下角呼应） -->
+        <g class="constellation-vela">
+          <path d="M942 496 Q976 446 996 444 Q1038 452 1054 466 Q1090 462 1124 456 Q1106 492 1086 520 Q1054 544 1024 548 Q980 526 942 496 Z"
+                fill="rgba(232, 202, 146, 0.04)" stroke="rgba(232, 202, 146, 0.18)" stroke-width="0.8"/>
+          <g fill="none" stroke="rgba(234, 216, 178, 0.44)" stroke-width="0.8">
+            <polyline points="942,496 996,444 1054,466 1086,520 1024,548 942,496"/>
+            <line x1="1054" y1="466" x2="1124" y2="456"/>
+            <line x1="996" y1="444" x2="1024" y2="548" stroke-dasharray="2 3" opacity="0.65"/>
+          </g>
+          ${velaStarsSvg}
+          <text x="984" y="572" fill="#f0d9a8" opacity="0.42" font-family="serif" font-size="9" letter-spacing="3.2">VELA · 帆座</text>
+        </g>
 
         <g style="color:#e2ca98">
           <!-- 轨道椭圆投影 -->
-          <ellipse cx="600" cy="300" rx="455" ry="174" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="5 7" opacity="0.34"/>
-          <ellipse cx="600" cy="300" rx="420" ry="156" fill="none" stroke="currentColor" stroke-width="0.7" opacity="0.20"/>
-          <ellipse cx="600" cy="300" rx="255" ry="96" fill="none" stroke="currentColor" stroke-width="0.8" stroke-dasharray="3 6" opacity="0.24"/>
+          <ellipse cx="600" cy="320" rx="455" ry="174" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="5 7" opacity="0.30"/>
+          <ellipse cx="600" cy="320" rx="420" ry="156" fill="none" stroke="currentColor" stroke-width="0.7" opacity="0.18"/>
+          <ellipse cx="600" cy="320" rx="255" ry="96" fill="none" stroke="currentColor" stroke-width="0.8" stroke-dasharray="3 6" opacity="0.22"/>
 
           <!-- 缓慢旋转的天体刻度环 -->
           <g class="astrolabe-rot">
-            <circle cx="600" cy="320" r="286" fill="none" stroke="currentColor" stroke-width="0.7" opacity="0.22"/>
+            <circle cx="600" cy="320" r="286" fill="none" stroke="currentColor" stroke-width="0.7" opacity="0.20"/>
             ${ticks}
           </g>
           <g class="astrolabe-rot-rev">
-            <circle cx="600" cy="320" r="205" fill="none" stroke="currentColor" stroke-width="0.6" stroke-dasharray="2 9" opacity="0.24"/>
+            <circle cx="600" cy="320" r="205" fill="none" stroke="currentColor" stroke-width="0.6" stroke-dasharray="2 9" opacity="0.22"/>
           </g>
 
           <!-- 十字星盘经纬线 -->
-          <line x1="80" y1="300" x2="1120" y2="300" stroke="currentColor" stroke-width="0.55" opacity="0.14"/>
-          <line x1="600" y1="30" x2="600" y2="570" stroke="currentColor" stroke-width="0.55" opacity="0.14"/>
-
-          <!-- 四角星盘亮星芒 -->
-          <g opacity="0.72">
-            <path class="star-twinkle" d="M120 96l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" fill="#f7e7be"/>
-            <path class="star-twinkle d1" d="M1078 112l2.5 7.5 7.5 2.5-7.5 2.5-2.5 7.5-2.5-7.5-7.5-2.5 7.5-2.5z" fill="#dcebff"/>
-            <path class="star-twinkle d2" d="M164 510l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#dcebff"/>
-            <path class="star-twinkle d3" d="M1032 496l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" fill="#f7e7be"/>
-          </g>
+          <line x1="80" y1="320" x2="1120" y2="320" stroke="currentColor" stroke-width="0.55" opacity="0.12"/>
+          <line x1="600" y1="30" x2="600" y2="610" stroke="currentColor" stroke-width="0.55" opacity="0.12"/>
         </g>
       </svg>
     `;
@@ -246,32 +334,37 @@ window.TarotArt = (function () {
           <path d="M106 52l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="${c}" opacity="0.8"/>
         `;
 
-      /* III. 朝仓青葉（☘️）：工笔对称四叶草纹章 + 攀援藤蔓 + 露珠星芒 */
+      /* III. 朝仓青葉（☘️）：工笔三叶草纹章（三片心形嫩叶 + 细密叶脉 + 晨露与曲茎） */
       case 'Aoba':
         return `
-          <circle cx="70" cy="86" r="44" fill="${c}" opacity="0.11"/>
-          <circle cx="70" cy="86" r="36" fill="none" stroke="${c}" stroke-width="0.8" stroke-dasharray="3 4" opacity="0.55"/>
-          <!-- 四片心形四叶草叶片 -->
-          <g transform="translate(70,86)">
-            <path d="M0 0 C-14 -10 -18 -34 0 -30 C18 -34 14 -10 0 0 Z" fill="${c}" fill-opacity="0.28" stroke="${c}" stroke-width="1.5"/>
-            <path d="M0 0 C10 -14 34 -18 30 0 C34 18 10 14 0 0 Z" fill="${c}" fill-opacity="0.28" stroke="${c}" stroke-width="1.5"/>
-            <path d="M0 0 C14 10 18 34 0 30 C-18 34 -14 10 0 0 Z" fill="${c}" fill-opacity="0.28" stroke="${c}" stroke-width="1.5"/>
-            <path d="M0 0 C-10 14 -34 18 -30 0 C-34 -18 -10 -14 0 0 Z" fill="${c}" fill-opacity="0.28" stroke="${c}" stroke-width="1.5"/>
-            <!-- 叶脉细线 -->
-            <line x1="0" y1="0" x2="0" y2="-22" stroke="${c}" stroke-width="1"/>
-            <line x1="0" y1="0" x2="22" y2="0" stroke="${c}" stroke-width="1"/>
-            <line x1="0" y1="0" x2="0" y2="22" stroke="${c}" stroke-width="1"/>
-            <line x1="0" y1="0" x2="-22" y2="0" stroke="${c}" stroke-width="1"/>
-            <circle cx="0" cy="0" r="4.5" fill="${c}"/>
+          <circle cx="70" cy="86" r="44" fill="${c}" opacity="0.12"/>
+          <circle cx="70" cy="86" r="36" fill="none" stroke="${c}" stroke-width="0.75" stroke-dasharray="2.5 4" opacity="0.52"/>
+          <!-- 三片工笔对称心形三叶草叶片（0° / -115° / +115°） -->
+          <g transform="translate(70,88)">
+            <g>
+              <path d="M0 0 C-15 -11 -21 -35 -5 -36 C-1 -36 0 -31 0 -29 C0 -31 1 -36 5 -36 C21 -35 15 -11 0 0 Z" fill="${c}" fill-opacity="0.30" stroke="${c}" stroke-width="1.55" stroke-linejoin="round"/>
+              <path d="M0 -3 L0 -26 M0 -13 L-6 -19 M0 -13 L6 -19" fill="none" stroke="${c}" stroke-width="0.95" stroke-linecap="round" opacity="0.85"/>
+            </g>
+            <g transform="rotate(-115)">
+              <path d="M0 0 C-15 -11 -21 -35 -5 -36 C-1 -36 0 -31 0 -29 C0 -31 1 -36 5 -36 C21 -35 15 -11 0 0 Z" fill="${c}" fill-opacity="0.28" stroke="${c}" stroke-width="1.55" stroke-linejoin="round"/>
+              <path d="M0 -3 L0 -26 M0 -13 L-6 -19 M0 -13 L6 -19" fill="none" stroke="${c}" stroke-width="0.95" stroke-linecap="round" opacity="0.85"/>
+            </g>
+            <g transform="rotate(115)">
+              <path d="M0 0 C-15 -11 -21 -35 -5 -36 C-1 -36 0 -31 0 -29 C0 -31 1 -36 5 -36 C21 -35 15 -11 0 0 Z" fill="${c}" fill-opacity="0.28" stroke="${c}" stroke-width="1.55" stroke-linejoin="round"/>
+              <path d="M0 -3 L0 -26 M0 -13 L-6 -19 M0 -13 L6 -19" fill="none" stroke="${c}" stroke-width="0.95" stroke-linecap="round" opacity="0.85"/>
+            </g>
+            <circle cx="0" cy="0" r="4.2" fill="${c}"/>
+            <circle cx="0" cy="0" r="1.8" fill="#fffdf8" opacity="0.72"/>
           </g>
-          <!-- 优雅弯曲花茎与小叶 -->
-          <path d="M70 116 C70 138 64 156 54 170" fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round"/>
-          <path d="M68 144 C80 138 92 140 94 148 C84 154 74 152 68 144 Z" fill="${c}" fill-opacity="0.35" stroke="${c}" stroke-width="1.2"/>
-          <path d="M66 154 C54 148 42 150 40 158 C50 163 60 161 66 154 Z" fill="${c}" fill-opacity="0.25" stroke="${c}" stroke-width="1.1"/>
-          <!-- 顶部露珠星芒 -->
-          <path d="M70 24l2.8 7 7 2.8-7 2.8-2.8 7-2.8-7-7-2.8 7-2.8z" fill="${c}"/>
-          <circle cx="32" cy="48" r="2.2" fill="${c}" opacity="0.65"/>
-          <circle cx="108" cy="48" r="2.2" fill="${c}" opacity="0.65"/>
+          <!-- 优雅弯曲叶茎与晨露微叶 -->
+          <path d="M70 92 C71 124 65 150 53 170" fill="none" stroke="${c}" stroke-width="1.85" stroke-linecap="round"/>
+          <path d="M67 138 C79 131 92 134 94 142 C84 148 73 146 67 138 Z" fill="${c}" fill-opacity="0.34" stroke="${c}" stroke-width="1.2"/>
+          <path d="M64 152 C52 146 41 149 39 156 C49 162 59 159 64 152 Z" fill="${c}" fill-opacity="0.24" stroke="${c}" stroke-width="1.1"/>
+          <!-- 顶部露珠星芒与晨光微尘 -->
+          <path d="M70 22l2.8 7 7 2.8-7 2.8-2.8 7-2.8-7-7-2.8 7-2.8z" fill="${c}"/>
+          <circle cx="31" cy="54" r="2.2" fill="${c}" opacity="0.65"/>
+          <circle cx="109" cy="54" r="2.2" fill="${c}" opacity="0.65"/>
+          <circle cx="84" cy="118" r="1.8" fill="#fffdf8" stroke="${c}" stroke-width="0.9"/>
         `;
 
       /* IV. 桐谷诺艾（☀️）：经典塔罗太阳（16道火焰与直线光芒 + 晨曦行路） */
@@ -382,16 +475,34 @@ window.TarotArt = (function () {
 
   function cardSvg(slug, accent) {
     const c = accent || '#9380cd';
+    const gid = 'tc-' + String(slug || 'x').replace(/[^a-z0-9]/gi, '') + '-' + Math.abs(String(c).split('').reduce((a, b) => a + b.charCodeAt(0), 0));
     return `
       <svg class="tarot-art-svg" viewBox="0 0 140 190" aria-hidden="true">
-        <!-- 新艺术运动塔罗拱门外框 -->
-        <path d="M12 182 L12 66 A58 58 0 0 1 128 66 L128 182 Z" fill="none" stroke="${c}" stroke-width="1.2" opacity="0.58"/>
-        <path d="M17 177 L17 68 A53 53 0 0 1 123 68 L123 177 Z" fill="none" stroke="${c}" stroke-width="0.6" stroke-dasharray="2 3" opacity="0.42"/>
-        <!-- 四角装饰星点 -->
-        <circle cx="16" cy="16" r="2" fill="${c}" opacity="0.65"/>
-        <circle cx="124" cy="16" r="2" fill="${c}" opacity="0.65"/>
-        <circle cx="16" cy="178" r="1.8" fill="${c}" opacity="0.55"/>
-        <circle cx="124" cy="178" r="1.8" fill="${c}" opacity="0.55"/>
+        <defs>
+          <radialGradient id="${gid}-bg" cx="50%" cy="42%" r="60%">
+            <stop offset="0%" stop-color="${c}" stop-opacity="0.16"/>
+            <stop offset="68%" stop-color="${c}" stop-opacity="0.05"/>
+            <stop offset="100%" stop-color="${c}" stop-opacity="0.01"/>
+          </radialGradient>
+        </defs>
+        <!-- 凹嵌拱门底色晕染（营造压印浮雕景深） -->
+        <path d="M12 182 L12 66 A58 58 0 0 1 128 66 L128 182 Z" fill="url(#${gid}-bg)"/>
+        <!-- 双层烫金新艺术拱门花框 -->
+        <path d="M10 184 L10 66 A60 60 0 0 1 130 66 L130 184 Z" fill="none" stroke="#c8a769" stroke-width="0.85" opacity="0.62"/>
+        <path d="M13 181 L13 66 A57 57 0 0 1 127 66 L127 181 Z" fill="none" stroke="${c}" stroke-width="1.25" opacity="0.68"/>
+        <path d="M18 176 L18 68 A52 52 0 0 1 122 68 L122 176 Z" fill="none" stroke="${c}" stroke-width="0.6" stroke-dasharray="2 3" opacity="0.46"/>
+        <!-- 拱顶菱形宝石锁石 -->
+        <polygon points="70,3 73.5,8.5 70,14 66.5,8.5" fill="#d9b97a" stroke="${c}" stroke-width="0.7" opacity="0.9"/>
+        <!-- 四角新艺术雕花卷角 -->
+        <g fill="none" stroke="#c8a769" stroke-width="1" opacity="0.72" stroke-linecap="round">
+          <path d="M7 22 L7 8 L21 8 M11 16 L11 12 L15 12"/>
+          <path d="M133 22 L133 8 L119 8 M129 16 L129 12 L125 12"/>
+          <path d="M7 170 L7 184 L21 184 M11 176 L11 180 L15 180"/>
+          <path d="M133 170 L133 184 L119 184 M129 176 L129 180 L125 180"/>
+        </g>
+        <!-- 左右中腰星芒刻度 -->
+        <circle cx="10" cy="120" r="1.6" fill="#d9b97a" opacity="0.75"/>
+        <circle cx="130" cy="120" r="1.6" fill="#d9b97a" opacity="0.75"/>
         ${cardArtBody(slug, c)}
       </svg>
     `;

@@ -101,14 +101,48 @@ html[data-mood="night"] .orrery-stage {
   to   { transform: rotate(360deg); }
 }
 .star-twinkle {
-  animation: starTwinkle 4.2s ease-in-out infinite;
+  animation: starTwinkle 3.4s ease-in-out infinite;
 }
-.star-twinkle.d1 { animation-delay: 0.6s; }
-.star-twinkle.d2 { animation-delay: 1.7s; }
-.star-twinkle.d3 { animation-delay: 2.9s; }
+.star-twinkle.d1 { animation-duration: 2.5s; animation-delay: 0.4s; }
+.star-twinkle.d2 { animation-duration: 4.1s; animation-delay: 1.3s; }
+.star-twinkle.d3 { animation-duration: 2.9s; animation-delay: 2.1s; }
+.star-twinkle.d4 { animation-duration: 4.8s; animation-delay: 0.9s; }
+.star-twinkle.d5 { animation-duration: 3.7s; animation-delay: 2.8s; }
 @keyframes starTwinkle {
-  0%, 100% { opacity: 0.25; }
-  50%      { opacity: 0.95; }
+  0%, 100% { opacity: 0.18; }
+  45%      { opacity: 1; }
+  70%      { opacity: 0.45; }
+}
+.astro-meteor {
+  opacity: 0;
+  pointer-events: none;
+}
+.astro-meteor.m1 {
+  animation: meteorGlideA 14s ease-out infinite;
+}
+.astro-meteor.m2 {
+  animation: meteorGlideB 20s ease-out 7s infinite;
+}
+@keyframes meteorGlideA {
+  0%, 80% { opacity: 0; transform: translate(760px, 42px) scale(0.7); }
+  83%     { opacity: 0.95; }
+  92%     { opacity: 0; transform: translate(1010px, 146px) scale(1); }
+  100%    { opacity: 0; transform: translate(1010px, 146px); }
+}
+@keyframes meteorGlideB {
+  0%, 84% { opacity: 0; transform: translate(420px, 28px) scale(0.7); }
+  87%     { opacity: 0.85; }
+  95%     { opacity: 0; transform: translate(640px, 118px) scale(1); }
+  100%    { opacity: 0; transform: translate(640px, 118px); }
+}
+.constellation-whale,
+.constellation-vela {
+  animation: constellationBreath 8.5s ease-in-out infinite;
+}
+.constellation-vela { animation-delay: 3.4s; }
+@keyframes constellationBreath {
+  0%, 100% { opacity: 0.82; }
+  50%      { opacity: 1; }
 }
 
 /* ============================================================================
@@ -187,75 +221,108 @@ html[data-mood="night"] .orrery-stage {
   position: relative;
   width: 100%;
   height: 100%;
-  border-radius: 13px;
+  border-radius: 14px;
   padding: 6px;
-  background: linear-gradient(160deg, #fffdf8 0%, color-mix(in srgb, var(--tc, #9380cd) 14%, #f7f2e7) 100%);
-  border: 1.5px solid color-mix(in srgb, var(--tc, #9380cd) 68%, #c9a86a);
+  background:
+    repeating-linear-gradient(45deg, rgba(160, 134, 86, 0.035) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(-45deg, rgba(160, 134, 86, 0.03) 0 1px, transparent 1px 4px),
+    radial-gradient(120% 90% at 18% 8%, rgba(255, 252, 240, 0.95), transparent 55%),
+    linear-gradient(158deg, #fdfaf2 0%, color-mix(in srgb, var(--tc, #9380cd) 14%, #f4ede0) 56%, color-mix(in srgb, var(--tc, #9380cd) 22%, #ebe1cf) 100%);
+  border: 1.5px solid color-mix(in srgb, #d7b778 65%, var(--tc, #9380cd));
   box-shadow:
-    0 20px 38px -12px rgba(15, 24, 38, 0.42),
-    inset 0 1px 0 rgba(255, 255, 255, 0.85),
-    inset 0 0 0 1px rgba(201, 168, 106, 0.22);
+    0 24px 44px -12px rgba(3, 7, 20, 0.72),
+    0 0 0 1px rgba(242, 220, 174, 0.34),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1.5px 0 rgba(160, 128, 72, 0.32),
+    inset 0 0 18px color-mix(in srgb, var(--tc, #9380cd) 14%, rgba(160, 130, 74, 0.14));
   overflow: hidden;
   transition: transform 320ms var(--ease-spring), box-shadow 280ms ease, filter 260ms ease;
 }
 html[data-mood="night"] .tarot-card-shell {
-  background: linear-gradient(160deg, #1a2236 0%, color-mix(in srgb, var(--tc, #9380cd) 22%, #101726) 100%);
-  border-color: color-mix(in srgb, var(--tc, #9380cd) 72%, #e0c285);
+  background:
+    repeating-linear-gradient(45deg, rgba(235, 208, 152, 0.03) 0 1px, transparent 1px 4px),
+    radial-gradient(110% 80% at 20% 10%, rgba(186, 204, 248, 0.12), transparent 55%),
+    linear-gradient(158deg, #1b243a 0%, color-mix(in srgb, var(--tc, #9380cd) 24%, #111829) 60%, #0b101d 100%);
+  border-color: color-mix(in srgb, #e2c588 68%, var(--tc, #9380cd));
   box-shadow:
-    0 22px 44px -10px rgba(0, 0, 0, 0.78),
-    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    0 26px 48px -10px rgba(0, 0, 0, 0.86),
+    0 0 0 1px rgba(230, 202, 146, 0.32),
+    inset 0 1px 0 rgba(255, 248, 228, 0.24),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.55),
+    inset 0 0 22px color-mix(in srgb, var(--tc, #9380cd) 22%, rgba(0, 0, 0, 0.4));
 }
 
-/* 悬停光泽扫过 */
+/* 悬停鎏金虹彩扫光 + 卡面微浮雕内缘 */
 .tarot-card-shell::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(125deg, transparent 20%, rgba(255, 255, 255, 0.34) 48%, transparent 72%);
-  transform: translateX(-115%);
-  transition: transform 620ms var(--ease-silk);
+  background: linear-gradient(122deg, transparent 18%, rgba(255, 244, 214, 0.44) 44%, rgba(214, 232, 255, 0.28) 54%, transparent 74%);
+  transform: translateX(-125%);
+  transition: transform 680ms var(--ease-silk);
   pointer-events: none;
   z-index: 4;
+}
+.tarot-card-shell::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 11px;
+  border: 0.75px solid rgba(218, 188, 126, 0.48);
+  pointer-events: none;
+  z-index: 3;
 }
 .orbit-tarot:hover .tarot-card-shell {
   transform: translateY(-10px) scale(1.06);
   box-shadow:
-    0 28px 50px -10px color-mix(in srgb, var(--tc, #9380cd) 54%, rgba(0, 0, 0, 0.5)),
-    0 0 0 2px color-mix(in srgb, var(--tc, #9380cd) 45%, transparent);
+    0 30px 56px -10px color-mix(in srgb, var(--tc, #9380cd) 58%, rgba(0, 0, 0, 0.65)),
+    0 0 26px -4px color-mix(in srgb, #e6c98a 52%, var(--tc, #9380cd)),
+    0 0 0 1.5px rgba(242, 218, 162, 0.75),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.9);
 }
-.orbit-tarot:hover .tarot-card-shell::before { transform: translateX(115%); }
+.orbit-tarot:hover .tarot-card-shell::before { transform: translateX(125%); }
 
-/* 已启封的塔罗牌（月宫琉玥）：自带温柔星辉呼吸光晕 */
+/* 已启封的塔罗牌（月宫琉玥）：自带温柔星辉鎏金光晕 */
 .orbit-tarot.is-unlocked .tarot-card-shell {
-  border-color: var(--tc, #9380cd);
+  border-color: color-mix(in srgb, var(--tc, #9380cd) 65%, #e6c680);
   box-shadow:
-    0 0 24px -4px color-mix(in srgb, var(--tc, #9380cd) 58%, transparent),
-    0 22px 42px -12px rgba(15, 24, 38, 0.48);
+    0 0 28px -4px color-mix(in srgb, var(--tc, #9380cd) 62%, rgba(230, 198, 128, 0.45)),
+    0 24px 44px -12px rgba(3, 7, 20, 0.76),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.92);
 }
 /* 未解锁的塔罗牌：细腻秘银微雾封印质感，保留完整精美插画 */
 .orbit-tarot.is-locked .tarot-art-svg {
-  filter: saturate(0.76) contrast(0.96);
-  opacity: 0.9;
+  filter: saturate(0.8) contrast(0.98);
+  opacity: 0.92;
 }
 .orbit-tarot.is-locked:hover .tarot-art-svg {
-  filter: saturate(1) contrast(1);
+  filter: saturate(1.04) contrast(1.02);
   opacity: 1;
 }
 
-/* 塔罗内框（上方罗马数字 + 中间定制手绘拱门 SVG + 底部角色名卡托） */
+/* 塔罗内框（烫金双线压框 + 纸纹底色 + 底部镌刻铭牌卡托） */
 .tarot-inner {
   position: relative;
   width: 100%;
   height: 100%;
   border-radius: 9px;
-  border: 1px solid color-mix(in srgb, var(--tc, #9380cd) 45%, #c9a86a);
+  border: 1px solid color-mix(in srgb, var(--tc, #9380cd) 48%, #c9a86a);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
   padding: 5px 5px 7px;
   overflow: hidden;
-  background: radial-gradient(85% 65% at 50% 42%, color-mix(in srgb, var(--tc, #9380cd) 14%, transparent), transparent 75%);
+  background:
+    radial-gradient(85% 65% at 50% 42%, color-mix(in srgb, var(--tc, #9380cd) 14%, transparent), transparent 76%),
+    linear-gradient(180deg, rgba(255, 253, 248, 0.32), rgba(201, 168, 106, 0.08));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+}
+html[data-mood="night"] .tarot-inner {
+  background:
+    radial-gradient(85% 65% at 50% 42%, color-mix(in srgb, var(--tc, #9380cd) 22%, transparent), transparent 76%),
+    linear-gradient(180deg, rgba(255, 246, 224, 0.04), rgba(0, 0, 0, 0.16));
+  box-shadow: inset 0 0 0 1px rgba(232, 206, 152, 0.14);
 }
 .tarot-top-bar {
   width: 100%;
@@ -290,8 +357,9 @@ html[data-mood="night"] .tarot-card-shell {
 }
 .tarot-cartouche {
   width: 100%;
-  padding: 4px 4px 2px;
-  border-top: 1px solid color-mix(in srgb, var(--tc, #9380cd) 34%, transparent);
+  padding: 5px 4px 3px;
+  border-top: 1px solid color-mix(in srgb, #c9a86a 52%, var(--tc, #9380cd));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tc, #9380cd) 8%, rgba(201, 168, 106, 0.08)), transparent);
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -449,15 +517,22 @@ html[data-mood="night"] .tarot-card-shell {
   perspective: 900px;
 }
 .tm-big-tarot {
+  position: relative;
   width: 212px;
   height: 344px;
   border-radius: 18px;
   padding: 10px;
-  background: linear-gradient(160deg, #fffdf8 0%, color-mix(in srgb, var(--tc, #9380cd) 16%, #f6f0e4) 100%);
-  border: 2px solid color-mix(in srgb, var(--tc, #9380cd) 75%, #c9a86a);
+  background:
+    repeating-linear-gradient(45deg, rgba(160, 134, 86, 0.035) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(-45deg, rgba(160, 134, 86, 0.03) 0 1px, transparent 1px 4px),
+    radial-gradient(120% 90% at 18% 8%, rgba(255, 252, 240, 0.95), transparent 55%),
+    linear-gradient(158deg, #fdfaf2 0%, color-mix(in srgb, var(--tc, #9380cd) 16%, #f4ede0) 60%, color-mix(in srgb, var(--tc, #9380cd) 24%, #eadfc9) 100%);
+  border: 2px solid color-mix(in srgb, #d7b778 65%, var(--tc, #9380cd));
   box-shadow:
-    0 24px 48px -14px color-mix(in srgb, var(--tc, #9380cd) 48%, rgba(0, 0, 0, 0.42)),
-    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    0 26px 54px -14px color-mix(in srgb, var(--tc, #9380cd) 52%, rgba(0, 0, 0, 0.48)),
+    0 0 0 1px rgba(242, 220, 174, 0.42),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1.5px 0 rgba(160, 128, 72, 0.34);
   transition: transform 300ms var(--ease-silk);
 }
 html[data-mood="night"] .tm-big-tarot {
