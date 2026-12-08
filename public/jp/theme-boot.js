@@ -1,4 +1,4 @@
-/* 首屏前同步时光纸色与字号，避免夕/夜主题闪白 */
+/* 首屏前同步时光纸色与字号 + 非阻塞异步加载 Google Fonts（彻底避免弱网/国内网络白屏卡死） */
 (function () {
   'use strict';
   try {
@@ -11,5 +11,14 @@
     var tc = mood === 'night' ? '#0b101b' : (mood === 'dusk' ? '#f4e6d8' : '#f7f3eb');
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', tc);
+  } catch (e) {}
+
+  try {
+    var gf = document.createElement('link');
+    gf.rel = 'stylesheet';
+    gf.media = 'print';
+    gf.href = 'https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=Noto+Serif+SC:wght@300;400;500;700&family=Shippori+Mincho:wght@400;500;600;700&family=Zen+Maru+Gothic:wght@400;500;700&display=swap';
+    gf.addEventListener('load', function () { gf.media = 'all'; });
+    (document.head || document.documentElement).appendChild(gf);
   } catch (e) {}
 })();

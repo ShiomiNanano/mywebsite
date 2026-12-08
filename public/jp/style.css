@@ -5102,3 +5102,143 @@ html[data-mood="night"] .cc-lock-badge { background: rgba(255, 255, 255, 0.07); 
   .user-chip.is-signed { padding: 3px; border-radius: 50%; }
   .user-chip.is-signed .uc-name { display: none; }
 }
+
+/* ============================================================================
+   16. 路由极速加载反馈（顶部流光进度条 + 按钮即时响应 + 和纸翻页骨架屏）
+   ============================================================================ */
+.route-progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 999;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+.route-progress-bar.is-loading {
+  opacity: 1;
+}
+.route-progress-bar.is-done {
+  opacity: 0;
+}
+.route-progress-fill {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: 0 999px 999px 0;
+  background: linear-gradient(90deg, var(--accent), var(--warm), var(--accent));
+  background-size: 200% 100%;
+  box-shadow: 0 0 10px var(--accent-glow);
+  transition: width 260ms cubic-bezier(.22, 1, .36, 1);
+}
+.route-progress-bar.is-loading .route-progress-fill {
+  width: 74%;
+  animation: jpRouteGlide 1.4s ease-in-out infinite;
+}
+.route-progress-bar.is-done .route-progress-fill {
+  width: 100%;
+  transition: width 150ms ease-out;
+}
+@keyframes jpRouteGlide {
+  0%   { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+/* 点击「上一篇 / 下一篇」或章节卡片时的 0ms 即时微动反馈 */
+.rnf-btn.is-loading,
+.sec-tile.is-loading {
+  pointer-events: none;
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+  position: relative;
+}
+.rnf-btn.is-loading::after {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-left: 8px;
+  vertical-align: -1.5px;
+  border-radius: 50%;
+  border: 1.8px solid currentColor;
+  border-top-color: transparent;
+  animation: jpMiniSpin 0.72s linear infinite;
+}
+@keyframes jpMiniSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* 和纸翻页骨架屏（仅在网络耗时超过 140ms 时平滑浮现，秒开时不闪烁） */
+.jp-route-skeleton {
+  animation: jpSkelFade 200ms ease both;
+}
+.sk-sheet {
+  padding: clamp(26px, 4vw, 44px) clamp(20px, 4vw, 46px);
+  border-radius: var(--r-xl, 26px);
+  background: var(--surface-solid);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-md);
+}
+.sk-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  margin-bottom: 22px;
+}
+.sk-spinner {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  animation: jpMiniSpin 0.75s linear infinite;
+}
+.sk-title-line {
+  height: 30px;
+  width: min(320px, 68%);
+  border-radius: 10px;
+  margin-bottom: 12px;
+}
+.sk-meta-line {
+  height: 14px;
+  width: 130px;
+  border-radius: 999px;
+  margin-bottom: 30px;
+}
+.sk-para {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.sk-line {
+  height: 15px;
+  border-radius: 8px;
+  width: 100%;
+}
+.sk-line.is-indent { width: calc(100% - 28px); margin-left: 28px; }
+.sk-line.is-short { width: 64%; }
+.sk-line.is-mid { width: 86%; }
+.sk-shimmer {
+  background: linear-gradient(90deg, var(--surface-hover) 0%, var(--line) 48%, var(--surface-hover) 100%);
+  background-size: 220% 100%;
+  animation: jpSkelShimmer 1.35s ease-in-out infinite;
+}
+@keyframes jpSkelShimmer {
+  0%   { background-position: 120% 50%; }
+  100% { background-position: -100% 50%; }
+}
+@keyframes jpSkelFade {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}

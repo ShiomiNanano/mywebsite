@@ -81,11 +81,11 @@
     if (!key || key === 'menu') {
       state.menu = null;
       state.articles.clear();
-      try { sessionStorage.removeItem('jp-cache-menu'); } catch (e) {}
+      try { sessionStorage.removeItem('jp-cache-menu'); localStorage.removeItem('jp-cache-menu'); } catch (e) {}
     }
     if (!key || key === 'characters') {
       state.characters = null;
-      try { sessionStorage.removeItem('jp-cache-characters'); } catch (e) {}
+      try { sessionStorage.removeItem('jp-cache-characters'); localStorage.removeItem('jp-cache-characters'); } catch (e) {}
     }
     if (!key || key === 'board') {
       state.board = null;
@@ -297,10 +297,18 @@
   }
 
   function readSessionCache(key) {
-    try { return JSON.parse(sessionStorage.getItem('jp-cache-' + key) || 'null'); } catch (e) { return null; }
+    try {
+      const store = (key === 'menu' || key === 'characters') ? localStorage : sessionStorage;
+      const raw = store.getItem('jp-cache-' + key) || sessionStorage.getItem('jp-cache-' + key);
+      return JSON.parse(raw || 'null');
+    } catch (e) { return null; }
   }
   function writeSessionCache(key, val) {
-    try { sessionStorage.setItem('jp-cache-' + key, JSON.stringify(val)); } catch (e) {}
+    try {
+      const json = JSON.stringify(val);
+      sessionStorage.setItem('jp-cache-' + key, json);
+      if (key === 'menu' || key === 'characters') localStorage.setItem('jp-cache-' + key, json);
+    } catch (e) {}
   }
 
   async function ensureMenu() {
@@ -420,9 +428,93 @@
   async function getArticle(id) {
     const key = String(id);
     if (state.articles.has(key)) return state.articles.get(key);
-    const data = await apiGet('/api/article/' + encodeURIComponent(key));
-    state.articles.set(key, data);
-    return data;
+    return dedupFetch('article-' + key, async () => {
+      const data = await apiGet('/api/article/' + encodeURIComponent(key));
+      state.articles.set(key, data);
+      return data;
+    });
+  }
+
+  function findArticleHintTitle(id) {
+    const num = Number(id);
+    const m = state.menu;
+    if (!m || !Number.isFinite(num)) return '';
+    for (const ch of (m.main || [])) {
+      for (const s of (ch.sections || [])) {
+        if (Number(s.id) === num) return s.section_title || s.title || '';
+      }
+    }
+    for (const p of (m.personal || [])) {
+      if (Number(p.id) === num) return p.title || '';
+    }
+    for (const s of (m.settings || [])) {
+      if (Number(s.id) === num) return s.title || '';
+    }
+    return '';
+  }
+
+  let routeBarDoneT = null;
+  function setRouteLoading(on) {
+    const bar = document.getElementById('jpRouteBar');
+    if (!bar) return;
+    clearTimeout(routeBarDoneT);
+    if (on) {
+      bar.classList.remove('is-done');
+      void bar.offsetWidth;
+      bar.classList.add('is-loading');
+    } else if (bar.classList.contains('is-loading')) {
+      bar.classList.remove('is-loading');
+      bar.classList.add('is-done');
+      routeBarDoneT = setTimeout(() => bar.classList.remove('is-done'), 260);
+    }
+  }
+
+  function renderReaderSkeleton(hintTitle) {
+    const label = hintTitle ? `正在翻开《${esc(hintTitle)}》…` : '正在翻开书页…';
+    return `
+      <div class="jp-page jp-route-skeleton">
+        <div class="reader-layout">
+          <div class="sk-sheet">
+            <div class="sk-status-pill" role="status" aria-live="polite">
+              <span class="sk-spinner" aria-hidden="true"></span>
+              <span>${label}</span>
+            </div>
+            <div class="sk-title-line sk-shimmer"></div>
+            <div class="sk-meta-line sk-shimmer"></div>
+            <div class="sk-para">
+              <div class="sk-line is-indent sk-shimmer"></div>
+              <div class="sk-line sk-shimmer"></div>
+              <div class="sk-line is-mid sk-shimmer"></div>
+              <div class="sk-line is-short sk-shimmer"></div>
+            </div>
+            <div class="sk-para">
+              <div class="sk-line is-indent sk-shimmer"></div>
+              <div class="sk-line sk-shimmer"></div>
+              <div class="sk-line is-mid sk-shimmer"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderPageSkeleton(label) {
+    return `
+      <div class="jp-page jp-route-skeleton">
+        <div class="sk-sheet">
+          <div class="sk-status-pill" role="status" aria-live="polite">
+            <span class="sk-spinner" aria-hidden="true"></span>
+            <span>${esc(label || '正在展开页面…')}</span>
+          </div>
+          <div class="sk-title-line sk-shimmer"></div>
+          <div class="sk-para">
+            <div class="sk-line sk-shimmer"></div>
+            <div class="sk-line is-mid sk-shimmer"></div>
+            <div class="sk-line is-short sk-shimmer"></div>
+          </div>
+        </div>
+      </div>
+    `;
   }
 
   function findSettingByName(name) {
@@ -485,15 +577,11 @@
   /* ============================================================================
      视图 1：封面（日系文库本精装 + 腰封 + 3D 视差）
      ============================================================================ */
-  async function renderLanding() {
+  function renderLanding() {
     document.body.classList.add('is-landing');
     document.getElementById('jpHeader').hidden = true;
     document.getElementById('mobileDock').hidden = true;
 
-    const m = await ensureMenu();
-    const totalChapters = (m.main || []).length;
-    const totalSections = (m.main || []).reduce((acc, c) => acc + (c.sections || []).length, 0);
-    const totalSettings = (m.settings || []).length;
     const last = getLastRead();
 
     const html = `
@@ -1219,11 +1307,14 @@
             });
           });
 
-          // 空闲时静默预热本章解锁互链词条纯文本 JSON（不加载配图），实现点击 0ms 瞬开
-          if (prefetchIds.length) {
-            const queue = prefetchIds.slice(0, 8);
+          // 空闲时高优先静默预热「下一篇 / 上一篇」+ 本章解锁互链词条纯文本 JSON（不加载配图），实现翻页 0ms 瞬开
+          const adjacentIds = [];
+          if (next && next.id && Number(next.id) !== Number(article.id)) adjacentIds.push(next.id);
+          if (prev && prev.id && Number(prev.id) !== Number(article.id)) adjacentIds.push(prev.id);
+          const mergedQueue = [...adjacentIds, ...prefetchIds.filter(id => !adjacentIds.includes(id))].slice(0, 10);
+          if (mergedQueue.length) {
             const runPrefetch = async () => {
-              for (const pid of queue) {
+              for (const pid of mergedQueue) {
                 if (readerDisposed) return;
                 if (!state.articles.has(String(pid))) {
                   try { await getArticle(pid); } catch (e) {}
@@ -1233,11 +1324,11 @@
             prefetchTimer = setTimeout(() => {
               if (readerDisposed) return;
               if (typeof window.requestIdleCallback === 'function') {
-                window.requestIdleCallback(() => { if (!readerDisposed) runPrefetch(); }, { timeout: 2500 });
+                window.requestIdleCallback(() => { if (!readerDisposed) runPrefetch(); }, { timeout: 1800 });
               } else {
                 runPrefetch();
               }
-            }, 900);
+            }, 550);
           }
         }
 
@@ -4444,56 +4535,102 @@
       syncNavIndicator('');
     }
 
-    if (isLanding) {
-      res = await renderLanding();
-    } else if (parts[0] === 'menu') {
-      res = await renderMenu();
-    } else if (parts[0] === 'main') {
-      res = await renderMain(parts[1]);
-    } else if (parts[0] === 'read' && parts[1]) {
-      navKey = 'main';
-      res = await renderRead(parts[1]);
-    } else if (parts[0] === 'wiki' && parts[1]) {
-      await ensureMenu();
-      if (mySeq !== routeSeq) return;
-      const target = decodeURIComponent(parts[1]);
-      const hit = findSettingByName(target);
-      if (hit) { location.hash = '#/read/' + hit.id; return; }
-      navKey = 'settings';
-      res = { html: `<div class="jp-page"><div class="jp-card"><h2>词条「${esc(target)}」暂未收录</h2><p><a class="card-more" href="#/settings">前往世界观辞典 →</a></p></div></div>` };
-    } else if (parts[0] === 'personal') {
-      res = await renderPersonal(parts[1] ? decodeURIComponent(parts[1]) : '');
-    } else if (parts[0] === 'settings') {
-      res = await renderSettings();
-    } else if (parts[0] === 'board') {
-      res = await renderBoard();
-    } else if (parts[0] === 'links') {
-      res = await renderLinks();
-    } else if (parts[0] === 'games') {
-      res = await renderGames(parts[1] || '');
-    } else if (parts[0] === 'login') {
-      navKey = '';
-      res = renderLogin();
-    } else if (parts[0] === 'profile') {
-      navKey = '';
-      res = await renderProfile();
-    } else if (parts[0] === 'fx') {
-      navKey = '';
-      res = renderFxLab();
-    } else if (parts[0] === 'admin') {
-      navKey = '';
-      const sub = parts[1] || '';
-      if (sub === 'new') res = await renderAdminEditor();
-      else if (sub === 'edit' && parts[2]) res = await renderAdminEditor(parts[2]);
-      else if (sub === 'fx') res = renderFxLab();
-      else if (sub === 'users') res = await renderAdminUsers();
-      else if (sub === 'music') res = await renderAdminMusic();
-      else if (sub === 'links') res = await renderAdminLinks();
-      else if (sub === 'characters') res = await renderAdminCharacters();
-      else res = await renderAdminArticles();
-    } else {
-      res = await renderMenu();
-      navKey = 'menu';
+    // 异步路由立即亮起顶部流光条；若网络耗时超过 140ms 自动浮现和纸翻页骨架屏（已缓存命中时 0ms 零闪烁）
+    let skelTimer = null;
+    const isReadMiss = parts[0] === 'read' && parts[1] && !state.articles.has(String(parts[1]));
+    const isColdPage = !isLanding && parts[0] !== 'login' && parts[0] !== 'fx' && (
+      isReadMiss ||
+      (parts[0] === 'menu' && !state.menu) ||
+      (parts[0] === 'main' && !state.menu) ||
+      (parts[0] === 'settings' && !state.menu) ||
+      (parts[0] === 'personal' && (!state.menu || !state.characters)) ||
+      (parts[0] === 'board' && !state.board) ||
+      (parts[0] === 'links' && !state.links) ||
+      parts[0] === 'games' || parts[0] === 'admin' || parts[0] === 'profile'
+    );
+    if (isColdPage) {
+      setRouteLoading(true);
+      skelTimer = setTimeout(() => {
+        if (mySeq !== routeSeq) return;
+        if (parts[0] === 'read' && parts[1]) {
+          window.scrollTo({ top: 0, behavior: 'instant' });
+          root.innerHTML = renderReaderSkeleton(findArticleHintTitle(parts[1]));
+        } else if (!root.querySelector('#jpBoot')) {
+          const labels = {
+            menu: '正在整理书架…',
+            main: '正在展开主线目录…',
+            personal: '正在推开星轨之门…',
+            settings: '正在翻阅世界观辞典…',
+            board: '正在挂起昼梦留言板…',
+            games: '正在布置午后游艺角…',
+            links: '正在擦亮邻桌杯垫…',
+            profile: '正在翻开常客手账…',
+            admin: '正在进入店长编辑室…',
+          };
+          root.innerHTML = renderPageSkeleton(labels[parts[0]] || '正在加载页面…');
+        }
+      }, 140);
+    }
+
+    try {
+      if (isLanding) {
+        res = renderLanding();
+      } else if (parts[0] === 'menu') {
+        res = await renderMenu();
+      } else if (parts[0] === 'main') {
+        res = await renderMain(parts[1]);
+      } else if (parts[0] === 'read' && parts[1]) {
+        navKey = 'main';
+        res = await renderRead(parts[1]);
+      } else if (parts[0] === 'wiki' && parts[1]) {
+        await ensureMenu();
+        if (mySeq !== routeSeq) return;
+        const target = decodeURIComponent(parts[1]);
+        const hit = findSettingByName(target);
+        if (hit) { location.hash = '#/read/' + hit.id; return; }
+        navKey = 'settings';
+        res = { html: `<div class="jp-page"><div class="jp-card"><h2>词条「${esc(target)}」暂未收录</h2><p><a class="card-more" href="#/settings">前往世界观辞典 →</a></p></div></div>` };
+      } else if (parts[0] === 'personal') {
+        res = await renderPersonal(parts[1] ? decodeURIComponent(parts[1]) : '');
+      } else if (parts[0] === 'settings') {
+        res = await renderSettings();
+      } else if (parts[0] === 'board') {
+        res = await renderBoard();
+      } else if (parts[0] === 'links') {
+        res = await renderLinks();
+      } else if (parts[0] === 'games') {
+        res = await renderGames(parts[1] || '');
+      } else if (parts[0] === 'login') {
+        navKey = '';
+        res = renderLogin();
+      } else if (parts[0] === 'profile') {
+        navKey = '';
+        if (state.mePromise) await state.mePromise;
+        if (mySeq !== routeSeq) return;
+        res = await renderProfile();
+      } else if (parts[0] === 'fx') {
+        navKey = '';
+        res = renderFxLab();
+      } else if (parts[0] === 'admin') {
+        navKey = '';
+        if (state.mePromise) await state.mePromise;
+        if (mySeq !== routeSeq) return;
+        const sub = parts[1] || '';
+        if (sub === 'new') res = await renderAdminEditor();
+        else if (sub === 'edit' && parts[2]) res = await renderAdminEditor(parts[2]);
+        else if (sub === 'fx') res = renderFxLab();
+        else if (sub === 'users') res = await renderAdminUsers();
+        else if (sub === 'music') res = await renderAdminMusic();
+        else if (sub === 'links') res = await renderAdminLinks();
+        else if (sub === 'characters') res = await renderAdminCharacters();
+        else res = await renderAdminArticles();
+      } else {
+        res = await renderMenu();
+        navKey = 'menu';
+      }
+    } finally {
+      if (skelTimer) clearTimeout(skelTimer);
+      if (mySeq === routeSeq) setRouteLoading(false);
     }
 
     if (mySeq !== routeSeq) return;
@@ -4536,6 +4673,10 @@
         </div>
         <canvas class="bg-particles" id="bgParticles"></canvas>
         <div class="bg-paper-grain"></div>
+      </div>
+
+      <div class="route-progress-bar" id="jpRouteBar" aria-hidden="true">
+        <span class="route-progress-fill"></span>
       </div>
 
       <div class="read-progress-bar" id="readProgressBar" aria-hidden="true">
@@ -4665,6 +4806,12 @@
         applyMood(m, true);
         const label = m === 'morning' ? '朝 · 晴海和纸' : (m === 'dusk' ? '夕 · 柑橘黄昏' : '夜 · 蓝调夜读');
         toast(`时光切换：${label}`);
+        return;
+      }
+      // 点击上一篇 / 下一篇或章节卡片时，0ms 立即点亮按钮加载态，彻底消除“像卡住一样”的观感
+      const navRead = e.target.closest('.rnf-btn[href^="#/read/"], .sec-tile[href^="#/read/"]');
+      if (navRead && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+        navRead.classList.add('is-loading');
       }
     });
 
@@ -4688,13 +4835,10 @@
       if (active) syncNavIndicator(active.getAttribute('data-nav'));
     });
 
-    // 先拉取真实登录状态（非阻塞过久，确保后台/我的页直接识别会话）
-    try {
-      const meRes = await apiGet('/api/me');
-      setCurrentUser(meRes && meRes.user ? meRes.user : null);
-    } catch (e) {
-      setCurrentUser(null);
-    }
+    // 不再阻塞首屏渲染：后台并行拉取登录态（仅后台/我的页按需 await），立即渲染当前视图
+    state.mePromise = apiGet('/api/me')
+      .then(meRes => { setCurrentUser(meRes && meRes.user ? meRes.user : null); })
+      .catch(() => { setCurrentUser(null); });
 
     route();
     warmupCache();
