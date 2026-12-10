@@ -1,0 +1,443 @@
+/* ============================================================================
+   白日梦咖啡馆 · 绘空事 — 节日彩蛋模式 (festival.css)
+   设计原则：
+   1. 以原有「朝 / 夕 / 夜」三种模式为基础底，不覆盖底色，仅叠加精致季节限定氛围；
+   2. 严格限定作用于 5 个页面（书架 / 主线 / 设定 / 留言板 / 友链）：
+      由 body[data-festival-scope="on"] 控制，阅读正文 / 个人章 / 游戏 / 后台零干扰；
+   3. 易于扩展更多节日，按 html[data-festival="<id>"] 独立隔离。
+   ============================================================================ */
+
+/* ---------- 顶栏「彩蛋模式」切换按钮（取代原风铃按钮，桌面与手机均可一键切换） ---------- */
+.egg-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: var(--r-pill, 999px);
+  border: 1px solid var(--line-strong);
+  background: var(--surface-solid);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  flex: none;
+  transition: transform 240ms var(--ease-spring), border-color 220ms ease, background 220ms ease, box-shadow 260ms ease, color 220ms ease;
+}
+.egg-btn[hidden] { display: none !important; }
+.egg-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.egg-btn .egg-ico {
+  width: 16px;
+  height: 16px;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  transition: transform 320ms var(--ease-spring);
+}
+.egg-btn .egg-ico svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+.egg-btn .egg-txt {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.egg-btn.is-on {
+  background: linear-gradient(135deg, rgba(186, 62, 58, 0.16), rgba(48, 108, 78, 0.16));
+  border-color: rgba(196, 84, 72, 0.55);
+  color: #b43c38;
+  box-shadow: 0 4px 14px -4px rgba(186, 62, 58, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+html[data-mood="night"] .egg-btn.is-on {
+  background: linear-gradient(135deg, rgba(214, 92, 82, 0.24), rgba(74, 154, 114, 0.24));
+  border-color: rgba(242, 186, 112, 0.56);
+  color: #ffd89b;
+  box-shadow: 0 4px 16px -4px rgba(242, 186, 112, 0.34);
+}
+.egg-btn.is-on .egg-ico {
+  animation: festTreeBob 3.2s ease-in-out infinite;
+}
+.egg-btn.is-ringing .egg-ico {
+  animation: festPop 460ms var(--ease-spring) 1;
+}
+@keyframes festTreeBob {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  50%      { transform: rotate(6deg) scale(1.08); }
+}
+@keyframes festPop {
+  0%   { transform: scale(0.75) rotate(-18deg); }
+  55%  { transform: scale(1.25) rotate(12deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+@media (max-width: 720px) {
+  .egg-btn {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+  }
+  .egg-btn .egg-txt { display: none; }
+}
+@media (max-width: 600px) {
+  .jp-header { padding: 8px 8px 0; }
+  .jp-header-inner { padding: 5px 8px; gap: 4px; }
+  .brand-seal { gap: 5px; min-width: 0; }
+  .brand-logo-wrap { width: 26px; height: 26px; border-radius: 8px; }
+  .brand-logo-wrap .logo-mark-icon { width: 18px; height: 18px; }
+  .brand-zh { font-size: 12.5px; }
+  .header-actions { gap: 4px; }
+  .mood-switch { padding: 2px; }
+  .mood-switch button { padding: 3px 5.5px; font-size: 11px; }
+  .music-trigger { width: 28px; height: 28px; padding: 0; justify-content: center; gap: 0; }
+  .music-trigger .mt-eq { display: none; }
+  .admin-chip { padding: 4px 7px; font-size: 11px; }
+  .user-chip { padding: 2px; }
+  .user-chip .uc-avatar { width: 24px; height: 24px; font-size: 11px; }
+  html[data-festival="christmas"] body[data-festival-scope="on"] .jp-card .card-head {
+    gap: 6px;
+  }
+  html[data-festival="christmas"] body[data-festival-scope="on"] .jp-card .card-head h2 {
+    white-space: nowrap;
+    font-size: 16.5px;
+    gap: 5px;
+  }
+  html[data-festival="christmas"] body[data-festival-scope="on"] .jp-card .card-head h2::before {
+    margin-right: 0;
+    font-size: 0.78em;
+  }
+  html[data-festival="christmas"] body[data-festival-scope="on"] .jp-card .card-head .ch-jp {
+    display: none;
+  }
+  html[data-festival="christmas"] body[data-festival-scope="on"] .jp-card .card-head .card-more {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+}
+
+/* ---------- 节日飘雪画布（严格仅在彩蛋开启且命中 5 个作用域页面时显现） ---------- */
+.festival-snow-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 4;
+  opacity: 0;
+  transition: opacity 420ms ease;
+}
+html[data-festival="christmas"] body[data-festival-scope="on"] .festival-snow-canvas {
+  opacity: 1;
+}
+
+/* ============================================================================
+   主题 1：圣诞节 · 汐凪冬日圣诞夜 (data-festival="christmas")
+   严格在 body[data-festival-scope="on"] 下生效，叠加于 朝 / 夕 / 夜 三态之上
+   ============================================================================ */
+html[data-festival="christmas"] {
+  --xmas-pine: #2d6a4f;
+  --xmas-berry: #b83f3c;
+  --xmas-gold: #c98f3a;
+  --xmas-snow-edge: rgba(255, 255, 255, 0.82);
+  --xmas-glow: rgba(212, 146, 58, 0.22);
+}
+html[data-mood="dusk"][data-festival="christmas"] {
+  --xmas-pine: #367054;
+  --xmas-berry: #c2493f;
+  --xmas-gold: #d4943e;
+  --xmas-snow-edge: rgba(255, 248, 236, 0.78);
+  --xmas-glow: rgba(224, 152, 68, 0.26);
+}
+html[data-mood="night"][data-festival="christmas"] {
+  --xmas-pine: #58b888;
+  --xmas-berry: #ef7870;
+  --xmas-gold: #f5c976;
+  --xmas-snow-edge: rgba(214, 236, 255, 0.34);
+  --xmas-glow: rgba(245, 201, 118, 0.24);
+}
+
+/* 1. 顶栏底缘圣诞小串灯（仅在 5 个覆盖页轻柔亮起，不挡点击） */
+.fest-garland {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: -6px;
+  height: 12px;
+  display: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 2;
+}
+.fest-garland::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 2px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(72, 128, 96, 0.45) 12%, rgba(72, 128, 96, 0.45) 88%, transparent);
+}
+.fest-bulb {
+  position: relative;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin-top: 2px;
+  background: var(--bulb-c, #f6c96e);
+  box-shadow: 0 0 8px var(--bulb-c, #f6c96e), 0 0 14px var(--bulb-c, #f6c96e);
+  animation: xmasTwinkle 2.8s ease-in-out infinite;
+  animation-delay: var(--bd, 0s);
+}
+.fest-bulb.is-red { --bulb-c: #e8635a; }
+.fest-bulb.is-gold { --bulb-c: #f6c96e; }
+.fest-bulb.is-pine { --bulb-c: #58c08e; }
+.fest-bulb.is-ice { --bulb-c: #9ed8ff; }
+
+html[data-festival="christmas"] body[data-festival-scope="on"] .fest-garland {
+  display: flex;
+}
+html[data-festival="christmas"] body[data-festival-scope="on"] .jp-header-inner {
+  position: relative;
+  border-color: color-mix(in srgb, var(--xmas-gold) 42%, var(--line-strong));
+  box-shadow: var(--shadow-md), 0 6px 24px -10px var(--xmas-glow);
+}
+
+@keyframes xmasTwinkle {
+  0%, 100% { opacity: 0.48; transform: scale(0.86); }
+  50%      { opacity: 1; transform: scale(1.18); }
+}
+
+/* 2. 背景柔和圣诞暖冬光晕（叠加在原壁纸与三态滤镜之上，不破坏底色） */
+html[data-festival="christmas"] body[data-festival-scope="on"] .bg-wash::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(52% 40% at 14% 12%, rgba(196, 72, 66, 0.08), transparent 65%),
+    radial-gradient(50% 42% at 88% 14%, rgba(56, 134, 96, 0.09), transparent 66%),
+    radial-gradient(60% 44% at 50% 96%, var(--xmas-glow), transparent 72%);
+}
+
+/* 3. 书架主页 (#/menu)：冬日橱窗 Hero + 温柔积雪缘卡片 */
+html[data-festival="christmas"] body[data-festival-scope="on"] .cafe-hero {
+  border-color: color-mix(in srgb, var(--xmas-gold) 48%, var(--line-strong));
+  box-shadow:
+    var(--shadow-md),
+    inset 0 2px 0 var(--xmas-snow-edge),
+    0 14px 36px -18px var(--xmas-glow);
+}
+html[data-festival="christmas"] body[data-festival-scope="on"] .cafe-hero::before {
+  content: "❄ MERRY CHRISTMAS · 汐凪冬日圣诞夜";
+  position: absolute;
+  top: 12px;
+  right: 18px;
+  z-index: 3;
+  padding: 3px 11px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: #fffaf0;
+  background: linear-gradient(135deg, rgba(184, 63, 60, 0.86), rgba(45, 106, 79, 0.86));
+  border: 1px solid rgba(255, 232, 186, 0.45);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
+}
+html[data-festival="christmas"] body[data-festival-scope="on"] .hero-resume-card {
+  border-color: color-mix(in srgb, var(--xmas-gold) 52%, rgba(255, 255, 255, 0.3));
+  box-shadow: 0 10px 26px -12px var(--xmas-glow), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+html[data-festival="christmas"] body[data-festival-scope="on"] .jp-card {
+  box-shadow: var(--shadow-sm), inset 0 2px 0 var(--xmas-snow-edge);
+  border-color: color-mix(in srgb, var(--xmas-pine) 24%, var(--line));
+}
+html[data-festival="christmas"] body[data-festival-scope="on"] .shelf-bento .card-head h2::before {
+  content: "❄ ";
+  color: var(--xmas-gold);
+  font-size: 0.82em;
+  opacity: 0.88;
+}
+
+/* 4. 主线故事 (#/main)：卷卡冬青红金饰边 + 温柔雪顶高光 */
+html[data-festival="christmas"] body[data-festival-scope="on"] .volume-card {
+  position: relative;
+  border-color: color-mix(in srgb, var(--xmas-gold) 36%, var(--line));
+  box-shadow: var(--shadow-sm), inset 0 2px 0 var(--xmas-snow-edge);
+}
+html[data-festival="christmas"] body[data-festival-scope="on"] .volume-card::after {
+  content: "✦ ❄";
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  color: var(--xmas-gold);
+  opacity: 0.65;
+  pointer-events: none;
+}
+html[data-festival="christmas"] body[data-festival-scope="on"] .sec-tile:hover {
+  border-color: var(--xmas-berry);
+  box-shadow: 0 10px 24px -14px rgba(184, 63, 60, 0.34);
+}
+html[data-festival="christmas"] body[data-festival-scope="on"] .stamp-read {
+  border-color: color-mix(in srgb, var(--xmas-pine) 55%, transparent);
+  color: var(--xmas-pine);
+}
+
+/* 5. 世界观辞典 (#/settings)：冬日雪花微芒 + 暖金悬停 */
+html[data-festival="christmas"] body[data-festival-scope="on"] .jp-section-head h1::after {
+  content: " ❄";
+  font-size: 0.56em;
+  vertical-align: 0.18em;
+  color: var(--xmas-gold);
+  opacity: 0.82;
+}
+html[data-festival="christmas"] body[data-festival-scope="on"] .codex-card {
+  box-shadow: var(--shadow-sm), inset 0 1.5px 0 var(--xmas-snow-edge);
+}
+html[data-festival="christmas"] body[data-festival-scope="on"] .codex-card:hover {
+  border-color: color-mix(in srgb, var(--xmas-gold) 65%, var(--line));
+}
+
+/* 6. 昼梦留言板 (#/board)：平安夜许愿明信片墙彩灯饰条 + 黑板冬日金边 */
+html[data-festival="christmas"] body[data-festival-scope="on"] .cafe-pinboard {
+  position: relative;
+  border-color: color-mix(in srgb, var(--xmas-berry) 34%, var(--line));
+  box-shadow: var(--shadow-md), inset 0 2px 0 var(--xmas-snow-edge);
+  background-image: radial-gradient(50% 18% at 50% 0%, var(--xmas-glow), transparent 70%);
+}
+html[data-festival="christmas"] body[data-festival-scope="on"] .cafe-pinboard::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 18px;
+  right: 18px;
+  height: 3px;
+  border-radius: 0 0 999px 999px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--xmas-berry) 0 14px,
+    transparent 14px 20px,
+    var(--xmas-gold) 20px 34px,
+    transparent 34px 40px,
+    var(--xmas-pine) 40px 54px,
+    transparent 54px 60px
+  );
+  opacity: 0.72;
+  pointer-events: none;
+}
+html[data-festival="christmas"] body[data-festival-scope="on"] .cafe-chalkboard {
+  border-color: color-mix(in srgb, var(--xmas-gold) 46%, rgba(255, 255, 255, 0.16));
+  box-shadow: var(--shadow-md), 0 0 0 1px rgba(245, 201, 118, 0.14);
+}
+
+/* 7. 邻桌友链 (#/links)：杯垫卡冬日暖金光晕与雪花水印 */
+html[data-festival="christmas"] body[data-festival-scope="on"] .coaster-card {
+  position: relative;
+  border-color: color-mix(in srgb, var(--xmas-gold) 32%, var(--line));
+  box-shadow: var(--shadow-sm), inset 0 2px 0 var(--xmas-snow-edge);
+}
+html[data-festival="christmas"] body[data-festival-scope="on"] .coaster-card::after {
+  content: "❄";
+  position: absolute;
+  right: 14px;
+  top: 10px;
+  font-size: 13px;
+  color: var(--xmas-gold);
+  opacity: 0.36;
+  pointer-events: none;
+  transition: opacity 220ms ease, transform 280ms var(--ease-spring);
+}
+html[data-festival="christmas"] body[data-festival-scope="on"] .coaster-card:hover {
+  border-color: var(--xmas-berry);
+  box-shadow: var(--shadow-md), 0 10px 24px -14px rgba(184, 63, 60, 0.28);
+}
+html[data-festival="christmas"] body[data-festival-scope="on"] .coaster-card:hover::after {
+  opacity: 0.85;
+  transform: rotate(35deg) scale(1.18);
+}
+
+/* 移动端适配：避免书架圣诞角标与问候语重叠 */
+@media (max-width: 640px) {
+  html[data-festival="christmas"] body[data-festival-scope="on"] .cafe-hero::before {
+    position: static;
+    display: inline-block;
+    align-self: flex-start;
+    margin-bottom: -6px;
+  }
+  .fest-garland { left: 16px; right: 16px; }
+}
+
+/* ---------- 店长后台：节日彩蛋模式推送面板 ---------- */
+.admin-fest-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.admin-fest-card {
+  position: relative;
+  text-align: left;
+  font-family: inherit;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line);
+  background: var(--surface-solid);
+  color: var(--ink);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: transform 200ms var(--ease-spring), border-color 180ms ease, box-shadow 200ms ease, background 180ms ease;
+}
+.admin-fest-card:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+}
+.admin-fest-card.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.admin-fest-card:disabled {
+  opacity: 0.56;
+  cursor: default;
+  border-style: dashed;
+}
+.afc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.afc-head strong {
+  font-family: var(--font-serif);
+  font-size: 14.5px;
+}
+.afc-badge {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--surface-hover);
+  color: var(--ink-3);
+}
+.admin-fest-card.is-selected .afc-badge {
+  background: var(--accent);
+  color: #fff;
+}
+.afc-desc {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-2);
+  line-height: 1.55;
+}

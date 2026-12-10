@@ -3157,6 +3157,9 @@
         </div>
       </div>
 
+      <!-- 节日彩蛋推送（后台一键控制前台彩蛋主题） -->
+      ${window.CafeFestival ? window.CafeFestival.renderAdminCardHtml(esc, false) : ''}
+
       <!-- 店长小黑板快速编辑 -->
       <section class="jp-card stagger" style="--i:3;margin-bottom:20px;padding:18px 20px">
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">
@@ -3214,6 +3217,9 @@
           });
         };
         bindRowOps();
+        if (window.CafeFestival) {
+          window.CafeFestival.bindAdminCard({ toast, isPreview: false, apiSend });
+        }
 
         document.querySelectorAll('#adminCatTabs .pill-tab').forEach(b => {
           b.addEventListener('click', () => {
@@ -4611,6 +4617,9 @@
     document.body.classList.toggle('is-landing', isLanding);
     document.getElementById('jpHeader').hidden = isLanding;
     document.getElementById('mobileDock').hidden = isLanding;
+    if (window.CafeFestival) {
+      window.CafeFestival.setRoute(isLanding ? '' : (parts[0] || 'menu'));
+    }
 
     // 同步「怀旧版 ↗」携带当前路由 hash（独立 classic.html），以及「店长后台」按钮高亮
     const classicChip = document.getElementById('classicChip');
@@ -4808,13 +4817,14 @@
           </nav>
 
           <div class="header-actions">
-            <button class="icon-chip furin-btn" id="furinBtn" type="button" title="摇一下风铃">
-              <svg class="furin-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
-                <path d="M12 2v3"/>
-                <path d="M7.5 11.5a4.5 4.5 0 0 1 9 0c0 2.2-1.4 3.4-4.5 3.4s-4.5-1.2-4.5-3.4Z"/>
-                <path d="M12 15v2.2"/>
-                <rect x="10.2" y="17.2" width="3.6" height="4.8" rx="0.8"/>
-              </svg>
+            <button class="egg-btn" id="eggBtn" type="button" title="切换彩蛋模式 / 普通模式" aria-pressed="true">
+              <span class="egg-ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 3l4.2 5.6h-2.1l3.6 4.8h-2.3l4.1 5.1H4.5l4.1-5.1H6.3l3.6-4.8H7.8L12 3z"/>
+                  <path d="M12 18.5V21.5"/>
+                </svg>
+              </span>
+              <span class="egg-txt">圣诞</span>
             </button>
 
             <div class="mood-switch" id="moodSwitch" role="group" aria-label="时光配色">
@@ -4910,14 +4920,8 @@
       }
     });
 
-    const furin = document.getElementById('furinBtn');
-    if (furin) {
-      furin.addEventListener('click', () => {
-        furin.classList.remove('is-ringing');
-        void furin.offsetWidth;
-        furin.classList.add('is-ringing');
-        playFurin();
-      });
+    if (window.CafeFestival) {
+      window.CafeFestival.init({ preview: false, toast });
     }
 
     initParticles();

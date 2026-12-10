@@ -950,7 +950,9 @@ export async function onRequest(context) {
 
     /* ===== 站点公开配置 ===== */
     if (method === 'GET' && path === '/config') {
-      return jsonPublic({ turnstile_site_key: env.TURNSTILE_SITE_KEY || '' }, 300);
+      const festRaw = await getSetting(env, 'festival_theme', 'christmas');
+      const festival = ['none', 'christmas'].includes(festRaw) ? festRaw : 'christmas';
+      return jsonPublic({ turnstile_site_key: env.TURNSTILE_SITE_KEY || '', festival }, 15);
     }
     if (method === 'GET' && path === '/health') {
       return json({ ok: true, time: nowStr() });
@@ -2172,6 +2174,18 @@ export async function onRequest(context) {
       await env.DB.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value')
         .bind('board_note', note).run();
       return json({ ok: true, note });
+    }
+
+    /* ===== 节日彩蛋模式推送（仅管理员可改，写入 D1 settings.festival_theme） ===== */
+    if (method === 'PUT' && path === '/admin/festival') {
+      const e = needAdmin(); if (e) return e;
+      const body = await readBody(request);
+      const theme = String(body.theme || '').trim();
+      if (!['none', 'christmas'].includes(theme)) {
+        return json({ error: '无效的节日彩蛋主题' }, 400);
+      }
+      await setSetting(env, 'festival_theme', theme);
+      return json({ ok: true, festival: theme });
     }
 
     /* ===== 清榜 / 删单条成绩（仅管理员）=====
