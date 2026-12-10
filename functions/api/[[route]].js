@@ -1889,16 +1889,37 @@ export async function onRequest(context) {
       return json({ key: key, src: '/api/music/file/' + key }, 201);
     }
     m = path.match(/^\/music\/file\/(.+)$/);
-    if (m && method === 'GET') {
+    if (m && (method === 'GET' || method === 'HEAD')) {
       if (!env.MUSIC) return json({ error: '还没绑定 R2 存储（MUSIC）' }, 500);
-      const obj = await env.MUSIC.get(m[1]);
+      const rangeHeader = request.headers.get('range');
+      const obj = rangeHeader
+        ? await env.MUSIC.get(m[1], { range: request.headers })
+        : await env.MUSIC.get(m[1]);
       if (!obj) return json({ error: '文件不存在' }, 404);
-      return new Response(obj.body, {
-        headers: {
-          'content-type': (obj.httpMetadata && obj.httpMetadata.contentType) || 'audio/mpeg',
-          'cache-control': 'public, max-age=31536000, immutable',
-        },
-      });
+      const ct = (obj.httpMetadata && obj.httpMetadata.contentType) || 'audio/mpeg';
+      const headers = {
+        'content-type': ct,
+        'accept-ranges': 'bytes',
+        'cache-control': 'public, max-age=31536000, immutable',
+      };
+      if (obj.httpEtag) headers['etag'] = obj.httpEtag;
+      const total = Number(obj.size);
+      if (rangeHeader && obj.range && Number.isFinite(total) && total > 0) {
+        let start = 0, len = total;
+        if (typeof obj.range.offset === 'number') {
+          start = obj.range.offset;
+          len = typeof obj.range.length === 'number' ? obj.range.length : (total - start);
+        } else if (typeof obj.range.suffix === 'number') {
+          len = Math.min(obj.range.suffix, total);
+          start = Math.max(0, total - len);
+        }
+        const end = Math.max(start, start + len - 1);
+        headers['content-range'] = `bytes ${start}-${end}/${total}`;
+        headers['content-length'] = String(end - start + 1);
+        return new Response(method === 'HEAD' ? null : obj.body, { status: 206, headers });
+      }
+      if (Number.isFinite(total) && total >= 0) headers['content-length'] = String(total);
+      return new Response(method === 'HEAD' ? null : obj.body, { status: 200, headers });
     }
 
     /* ===== 八音盒专辑 =====

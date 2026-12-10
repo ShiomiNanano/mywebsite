@@ -562,6 +562,7 @@ window.BoardStudio = (function () {
           x.classList.toggle('is-on', on);
           x.setAttribute('aria-pressed', String(on));
         });
+        if (window.CafeSFX) window.CafeSFX.play('cardPick');
         // 切到深色星夜信纸时贴心自动切换亮色雪白墨水，避免黑笔看不清
         if (pInfo.dark && ink === INKS[0].color) {
           ink = '#f7f4ea';
@@ -638,6 +639,7 @@ window.BoardStudio = (function () {
         draft.stamps.push({ id: curStamp, x: pt[0], y: pt[1], color: ink, rot });
         history.push('stamp');
         syncLayers();
+        if (window.CafeSFX) window.CafeSFX.play('stamp');
         return;
       }
       // draw mode
@@ -714,32 +716,27 @@ window.BoardStudio = (function () {
     const closeBtn = document.getElementById('bsCloseStudioBtn');
     if (closeBtn && onClose) closeBtn.addEventListener('click', onClose);
 
-    // 提交明信片（支持异步接口，只有服务端保存成功后才清空画布，避免误丢手绘）
+    // 提交明信片
     const submitBtn = document.getElementById('bsSubmitBtn');
-    if (submitBtn) submitBtn.addEventListener('click', async () => {
+    if (submitBtn) submitBtn.addEventListener('click', () => {
       const hasContent = draft.text.trim().length > 0 || draft.strokes.length > 0 || draft.stamps.length > 0;
       if (!hasContent) {
         onToast('请至少画一笔、盖一枚印章，或写一句留言吧');
         return;
       }
       const serialized = serializeCard(draft);
-      submitBtn.disabled = true;
-      try {
-        const res = onSubmit ? await onSubmit({ serialized, card: { ...draft } }) : true;
-        if (res === false) return;
-        draft.text = '';
-        draft.strokes = [];
-        draft.stamps = [];
-        draft.tx = 300;
-        draft.ty = 180;
-        history.length = 0;
-        if (textInput) textInput.value = '';
-        syncLayers();
-        syncTextNode();
-        setMode('draw');
-      } finally {
-        submitBtn.disabled = false;
-      }
+      if (onSubmit) onSubmit({ serialized, card: { ...draft } });
+      // 重置草稿
+      draft.text = '';
+      draft.strokes = [];
+      draft.stamps = [];
+      draft.tx = 300;
+      draft.ty = 180;
+      history.length = 0;
+      if (textInput) textInput.value = '';
+      syncLayers();
+      syncTextNode();
+      setMode('draw');
     });
   }
 

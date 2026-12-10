@@ -496,6 +496,7 @@
           if (!card || card.up || card.done || g.open.length >= 2) return;
           card.up = true;
           g.open.push(idx);
+          if (window.CafeSFX) window.CafeSFX.play('cardFlip');
           syncBoard();
           if (g.open.length < 2) return;
 
@@ -509,8 +510,14 @@
             g.matched++;
             if (matchedEl) matchedEl.textContent = String(g.matched);
             syncBoard();
-            if (g.matched === 8) finish(g);
+            if (g.matched === 8) {
+              if (window.CafeSFX) window.CafeSFX.play('win');
+              finish(g);
+            } else if (window.CafeSFX) {
+              window.CafeSFX.play('chimeOk');
+            }
           } else {
+            if (window.CafeSFX) window.CafeSFX.play('softTap');
             const cards = grid ? grid.querySelectorAll('.gp-flip-card') : [];
             [a, b].forEach(k => { if (cards[k]) cards[k].classList.add('is-wrong'); });
             await new Promise(r => setTimeout(r, 420));
@@ -832,20 +839,24 @@
             if (g.round >= 3) {
               g.lo = v; g.hi = v;
               if (logEl) logEl.innerHTML = `第 3 个：<b>${v}</b> —— 三连全中！`;
+              if (window.CafeSFX) window.CafeSFX.play('win');
               paint(v);
               finish(g);
               return;
             }
+            if (window.CafeSFX) window.CafeSFX.play('chimeOk');
             line = `第 ${g.round} 个：<b>${v}</b> 猜中！现在开始猜第 ${g.round + 1} 个数（1 ~ 100）。`;
             g.lo = 1;
             g.hi = 100;
             g.history = [{ v, hint: 'hit' }];
           } else if (v < secret) {
+            if (window.CafeSFX) window.CafeSFX.play('softTap');
             line = `第 ${g.round + 1} 个：${v} 偏小了，答案更大`;
             g.lo = Math.max(g.lo, v + 1);
             g.lastHint = 'low';
             g.history.push({ v, hint: 'low' });
           } else {
+            if (window.CafeSFX) window.CafeSFX.play('softTap');
             line = `第 ${g.round + 1} 个：${v} 偏大了，答案更小`;
             g.hi = Math.min(g.hi, v - 1);
             g.lastHint = 'high';

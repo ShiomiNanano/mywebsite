@@ -9,7 +9,6 @@
     MOOD: 'daydream-jp-mood',
     FONT: 'daydream-jp-font',
     LEAD: 'daydream-jp-lead',
-    VERT: 'daydream-jp-vert',
     READ_SET: 'daydream-read-ids',
     LAST_READ: 'daydream-last-read',
   };
@@ -29,7 +28,6 @@
     settingsCat: '全部',
     settingsQuery: '',
     curRoute: '',
-    verticalMode: false,
   };
 
   /* -------------------- 基础工具 -------------------- */
@@ -164,37 +162,12 @@
     return '晚风渐起 · 点一盏琥珀灯慢慢读吧';
   }
 
-  /* -------------------- Web Audio 日系风铃合成 -------------------- */
-  let audioCtx = null;
+  /* -------------------- 场景化咖啡馆短音效调度（委托给 cafe-sfx.js） -------------------- */
+  function playSfx(name) {
+    if (window.CafeSFX) window.CafeSFX.play(name);
+  }
   function playFurin() {
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      if (!audioCtx) audioCtx = new AC();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      const now = audioCtx.currentTime;
-      const notes = [
-        { f: 1174.66, t: 0, g: 0.085 },
-        { f: 1567.98, t: 0.14, g: 0.065 },
-        { f: 2093.00, t: 0.30, g: 0.05 },
-      ];
-      notes.forEach(n => {
-        [1, 2.756, 5.404].forEach((ratio, idx) => {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(n.f * ratio, now + n.t);
-          const amp = n.g / (idx === 0 ? 1 : idx * 2.8);
-          gain.gain.setValueAtTime(0.0001, now + n.t);
-          gain.gain.exponentialRampToValueAtTime(amp, now + n.t + 0.012);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + n.t + (idx === 0 ? 1.5 : 0.45));
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(now + n.t);
-          osc.stop(now + n.t + 1.6);
-        });
-      });
-    } catch (e) {}
+    playSfx('doorbell');
   }
 
   /* -------------------- 背景日光微尘粒子画布（零每帧样式重算 + 切页让路） -------------------- */
@@ -990,7 +963,7 @@
               </div>
             </header>
 
-            <div class="reader-prose${state.verticalMode ? ' is-vertical' : ''}" id="readerProse">
+            <div class="reader-prose" id="readerProse">
               ${article.content || ''}
             </div>
 
@@ -1020,7 +993,6 @@
       <!-- 右侧悬浮书签工具条（挂载在 #readerPortal 脱离 .jp-page 动画容器） -->
       <div class="reader-dock" role="toolbar" aria-label="阅读工具">
         <button class="rd-btn" id="rdSetBtn" type="button" title="排版与时光配色">Aa</button>
-        <button class="rd-btn${state.verticalMode ? ' is-on' : ''}" id="rdVertBtn" type="button" title="切换横排 / 日系竖排">${state.verticalMode ? '横' : '縦'}</button>
         ${tocItems.length ? '<button class="rd-btn" id="rdTocBtn" type="button" title="本章目录">目</button>' : ''}
         <button class="rd-btn" id="rdTopBtn" type="button" title="回到顶部">↑</button>
       </div>
@@ -1169,6 +1141,7 @@
           if (wikiModalTitle) wikiModalTitle.textContent = hit.title || targetName;
 
           if (Number(hit.locked)) {
+            playSfx('sealLock');
             wikiModalBody.innerHTML = `
               <div class="wiki-modal-state is-locked">
                 <span class="wms-lock-icon" aria-hidden="true">🔒</span>
@@ -1180,6 +1153,7 @@
             return;
           }
 
+          playSfx('paperPeek');
           if (wikiModalFullBtn) {
             wikiModalFullBtn.href = '#/read/' + hit.id;
             wikiModalFullBtn.hidden = false;
@@ -1227,7 +1201,10 @@
           wikiModalBody.scrollTop = 0;
 
           mProse.querySelectorAll('.rc-redact').forEach(el => {
-            el.addEventListener('click', () => el.classList.toggle('is-open'));
+            el.addEventListener('click', () => {
+              el.classList.toggle('is-open');
+              playSfx('paperPeek');
+            });
           });
           enhanceFx(mProse);
 
@@ -1287,7 +1264,10 @@
             });
           });
           prose.querySelectorAll('.rc-redact').forEach(el => {
-            el.addEventListener('click', () => el.classList.toggle('is-open'));
+            el.addEventListener('click', () => {
+              el.classList.toggle('is-open');
+              playSfx('paperPeek');
+            });
           });
           enhanceFx(prose);
           const prefetchIds = [];
@@ -1335,7 +1315,6 @@
         // 工具条交互
         const pop = document.getElementById('readerPopover');
         const setBtn = document.getElementById('rdSetBtn');
-        const vertBtn = document.getElementById('rdVertBtn');
         const tocBtn = document.getElementById('rdTocBtn');
         const tocDrawer = document.getElementById('tocDrawer');
         const tocBackdrop = document.getElementById('tocBackdrop');
@@ -1345,6 +1324,7 @@
         const toggleToc = (open) => {
           if (!tocDrawer) return;
           const next = open != null ? open : !tocDrawer.classList.contains('is-open');
+          if (next) playSfx('pageTurn');
           tocDrawer.classList.toggle('is-open', next);
           tocDrawer.setAttribute('aria-hidden', String(!next));
           if (tocBackdrop) tocBackdrop.classList.toggle('is-open', next);
@@ -1354,15 +1334,6 @@
           setBtn.addEventListener('click', () => {
             const on = pop.classList.toggle('is-open');
             setBtn.classList.toggle('is-on', on);
-          });
-        }
-        if (vertBtn && prose) {
-          vertBtn.addEventListener('click', () => {
-            state.verticalMode = !state.verticalMode;
-            prose.classList.toggle('is-vertical', state.verticalMode);
-            vertBtn.classList.toggle('is-on', state.verticalMode);
-            vertBtn.textContent = state.verticalMode ? '横' : '縦';
-            toast(state.verticalMode ? '已切换为日系文库竖排（縦書き）' : '已切换回横排阅读');
           });
         }
         if (tocBtn) tocBtn.addEventListener('click', () => toggleToc());
@@ -1696,7 +1667,8 @@
           if (!portal || !obj) return;
           modalOpen = true;
           portal.innerHTML = buildModalHtml(obj, isP);
-          playFurin();
+          const isUnlocked = !obj.locked && matchArticles(obj).length > 0;
+          playSfx(isUnlocked ? 'starlight' : 'sealLock');
 
           const bd = document.getElementById('tarotModalBackdrop');
           const closeBtn = document.getElementById('tmCloseBtn');
@@ -2030,7 +2002,7 @@
               void cardEl.offsetWidth;
               cardEl.classList.add('is-wiggle');
               setTimeout(() => {
-                closeModalFn = BS.openCardModal(item, fmtTime, playFurin);
+                closeModalFn = BS.openCardModal(item, fmtTime, () => playSfx('cardPick'));
               }, 140);
             });
           });
@@ -2045,7 +2017,7 @@
               try {
                 await apiSend('POST', '/api/board/comments', { content: serialized });
                 toast('明信片已贴上墙 ✓');
-                playFurin();
+                playSfx('stamp');
                 setStudioOpen(false);
                 const fresh = await refreshBoardBg();
                 if (fresh && Array.isArray(fresh.items) && gridEl) {
@@ -2320,7 +2292,7 @@
             if (res && res.user) {
               setCurrentUser(res.user);
               invalidateCache('menu');
-              playFurin();
+              playSfx('cafeWelcome');
               toast(`欢迎入座，${displayNameOf(res.user)} ✓`);
               location.hash = '#/profile';
             }
@@ -2806,6 +2778,11 @@
      ============================================================================ */
   function initMusicBox() {
     const audio = new Audio();
+    audio.preload = 'auto';
+    const preloader = new Audio();
+    preloader.preload = 'auto';
+    let warmedSrc = '';
+
     const drawer = document.getElementById('musicDrawer');
     const trigger = document.getElementById('musicTrigger');
     const closeBtn = document.getElementById('musicClose');
@@ -2828,12 +2805,33 @@
     let curIdx = -1;
     let shuffle = false;
     let loaded = false;
+    let buffering = false;
+    let curArtistLabel = 'Daydream Café BGM';
+    let nextWarmTimer = null;
 
     const fmtSec = sec => {
       if (!isFinite(sec) || sec < 0) return '0:00';
       const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
       return `${m}:${String(s).padStart(2, '0')}`;
     };
+
+    function warmTrack(src) {
+      if (!src || src === warmedSrc || src === audio.getAttribute('src')) return;
+      warmedSrc = src;
+      try {
+        preloader.src = src;
+        preloader.load();
+      } catch (e) {}
+    }
+
+    function scheduleNextWarm() {
+      clearTimeout(nextWarmTimer);
+      if (tracks.length < 2 || curIdx < 0) return;
+      nextWarmTimer = setTimeout(() => {
+        const nextIdx = (curIdx + 1) % tracks.length;
+        if (tracks[nextIdx] && tracks[nextIdx].src) warmTrack(tracks[nextIdx].src);
+      }, 1800);
+    }
 
     function filteredTracks() {
       if (activeAlbum === 'all') return tracks;
@@ -2846,15 +2844,22 @@
       const curTrack = tracks[curIdx];
       listEl.innerHTML = list.map(t => {
         const isCur = curTrack && curTrack.id === t.id;
-        return `<button type="button" class="md-track${isCur ? ' is-cur' : ''}" data-tid="${t.id}">
+        const isBuf = isCur && buffering;
+        return `<button type="button" class="md-track${isCur ? ' is-cur' : ''}${isBuf ? ' is-buffering' : ''}" data-tid="${t.id}">
           <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.title)}</span>
-          <span style="font-size:11px;opacity:.7;flex:none">${esc(t.artist || '')}</span>
+          ${isBuf
+            ? '<span class="md-track-buf">缓冲中</span>'
+            : `<span style="font-size:11px;opacity:.7;flex:none">${esc(t.artist || '')}</span>`}
         </button>`;
       }).join('') || '<div style="padding:14px;text-align:center;font-size:12.5px;color:var(--ink-3)">暂无曲目</div>';
 
       listEl.querySelectorAll('.md-track').forEach(btn => {
+        const tid = Number(btn.getAttribute('data-tid'));
+        btn.addEventListener('pointerenter', () => {
+          const hit = tracks.find(x => x.id === tid);
+          if (hit && hit.src) warmTrack(hit.src);
+        });
         btn.addEventListener('click', () => {
-          const tid = Number(btn.getAttribute('data-tid'));
           const i = tracks.findIndex(x => x.id === tid);
           if (i >= 0) playAt(i);
         });
@@ -2877,22 +2882,52 @@
     }
 
     function syncPlayUI() {
-      const playing = !audio.paused && !!audio.src;
-      if (vinylWrap) vinylWrap.classList.toggle('is-playing', playing);
-      if (trigger) trigger.classList.toggle('is-playing', playing);
-      if (playBtn) playBtn.textContent = playing ? '⏸' : '▶';
+      const playing = !audio.paused && !!audio.src && !buffering;
+      if (vinylWrap) {
+        vinylWrap.classList.toggle('is-playing', playing);
+        vinylWrap.classList.toggle('is-buffering', buffering);
+      }
+      if (trigger) {
+        trigger.classList.toggle('is-playing', playing);
+        trigger.classList.toggle('is-buffering', buffering);
+      }
+      if (playBtn) {
+        playBtn.classList.toggle('is-buffering', buffering);
+        playBtn.innerHTML = buffering ? '<span class="md-spin" aria-label="缓冲中"></span>' : (playing ? '⏸' : '▶');
+      }
+      if (artistEl) {
+        artistEl.classList.toggle('is-buffering', buffering);
+        artistEl.textContent = buffering ? '正在缓冲旋律…' : curArtistLabel;
+      }
+    }
+
+    function setBuffering(on) {
+      if (buffering === on) return;
+      buffering = on;
+      syncPlayUI();
+      paintList();
     }
 
     function playAt(idx) {
       if (!tracks[idx]) return;
       curIdx = idx;
       const t = tracks[idx];
-      audio.src = t.src;
-      audio.play().catch(() => {});
+      curArtistLabel = t.artist || '白日梦咖啡馆';
       if (songEl) songEl.textContent = t.title;
-      if (artistEl) artistEl.textContent = t.artist || '白日梦咖啡馆';
-      paintList();
+      if (curEl) curEl.textContent = '0:00';
+      if (durEl) durEl.textContent = '0:00';
+      if (seek) seek.value = '0';
+
+      buffering = true;
       syncPlayUI();
+      paintList();
+
+      audio.src = t.src;
+      audio.load();
+      audio.play().catch(err => {
+        if (err && err.name === 'AbortError') return;
+        setBuffering(false);
+      });
     }
 
     async function ensureLoaded() {
@@ -2908,6 +2943,7 @@
     }
 
     if (trigger && drawer) {
+      trigger.addEventListener('pointerenter', () => ensureLoaded());
       trigger.addEventListener('click', () => {
         const on = drawer.classList.toggle('is-open');
         drawer.setAttribute('aria-hidden', String(!on));
@@ -2923,8 +2959,13 @@
     if (playBtn) playBtn.addEventListener('click', () => {
       if (!tracks.length) return;
       if (curIdx < 0) playAt(0);
-      else if (audio.paused) audio.play().catch(() => {});
-      else audio.pause();
+      else if (audio.paused) {
+        if (audio.readyState < 3) setBuffering(true);
+        audio.play().catch(() => setBuffering(false));
+      } else {
+        setBuffering(false);
+        audio.pause();
+      }
     });
     if (prevBtn) prevBtn.addEventListener('click', () => {
       if (!tracks.length) return;
@@ -2939,10 +2980,19 @@
       shuffle = !shuffle;
       modeBtn.textContent = shuffle ? '随机' : '循环';
     });
+    audio.addEventListener('waiting', () => { if (!audio.paused) setBuffering(true); });
+    audio.addEventListener('stalled', () => { if (!audio.paused && audio.readyState < 3) setBuffering(true); });
+    audio.addEventListener('playing', () => { setBuffering(false); syncPlayUI(); scheduleNextWarm(); });
+    audio.addEventListener('canplay', () => { if (buffering && !audio.paused && audio.readyState >= 3) setBuffering(false); });
     audio.addEventListener('play', syncPlayUI);
-    audio.addEventListener('pause', syncPlayUI);
+    audio.addEventListener('pause', () => { setBuffering(false); syncPlayUI(); });
+    audio.addEventListener('error', () => {
+      setBuffering(false);
+      if (curIdx >= 0) toast('该曲目加载失败，请重试或切换下一首');
+    });
     audio.addEventListener('ended', () => nextBtn && nextBtn.click());
     audio.addEventListener('timeupdate', () => {
+      if (buffering && audio.currentTime > 0) setBuffering(false);
       if (curEl) curEl.textContent = fmtSec(audio.currentTime);
       if (durEl) durEl.textContent = fmtSec(audio.duration);
       if (seek && audio.duration) seek.value = String(Math.round((audio.currentTime / audio.duration) * 100));
@@ -4473,6 +4523,26 @@
           <p>石阶尽头的 <span class="t-stele">汐凪古碑</span> 静静矗立着，风里似乎夹着谁的 <span class="t-whisper">别忘了回来的路</span>；而在更深的水面之下，某种名为 <span class="t-abyss">旧日潮汐</span> 的存在，正把微光悄悄卷向 <span class="t-void">无名视界</span>。</p>
         </div>
       </section>
+
+      <div class="fx-lab-group-head">
+        <h3>咖啡馆场景短音效试听台 <span class="fx-lab-group-badge">新升级 · 15 种物理音效</span></h3>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <span style="font-size:12px;color:var(--ink-3)">纯 Web Audio 实时合成，零下载零延迟，点击任意卡片即可试听</span>
+          <button type="button" class="jp-btn is-sm" id="sfxMuteToggle">${window.CafeSFX && window.CafeSFX.isMuted() ? '🔇 音效已静音（点此开启）' : '🔊 站内音效：开启中'}</button>
+        </div>
+      </div>
+      <div class="sfx-lab-grid" id="sfxLabGrid">
+        ${((window.CafeSFX && window.CafeSFX.catalog) || []).map(it => `
+          <button type="button" class="sfx-card" data-sfx-test="${esc(it.id)}">
+            <div class="sfx-card-top">
+              <strong>${esc(it.name)}</strong>
+              <span class="sfx-wave" aria-hidden="true"><i></i><i></i><i></i></span>
+            </div>
+            <span class="sfx-scene">${esc(it.scene)}</span>
+            <p class="sfx-desc">${esc(it.desc)}</p>
+          </button>
+        `).join('')}
+      </div>
     `;
 
     return {
@@ -4492,7 +4562,30 @@
           btn.addEventListener('click', () => {
             const all = document.querySelectorAll('#fxLoreGrid .fx-host, #fxLoreSentenceBox .fx-host, #fxLabGrid .fx-host, #fxSentenceBox .fx-host');
             all.forEach((el, i) => setTimeout(() => triggerAwaken(el), i * 70));
-            playFurin();
+            playSfx('starlight');
+          });
+        }
+        const sfxGrid = document.getElementById('sfxLabGrid');
+        if (sfxGrid) {
+          sfxGrid.addEventListener('click', e => {
+            const card = e.target.closest('[data-sfx-test]');
+            if (!card) return;
+            const id = card.getAttribute('data-sfx-test');
+            if (window.CafeSFX) window.CafeSFX.play(id, true);
+            card.classList.remove('is-playing');
+            void card.offsetWidth;
+            card.classList.add('is-playing');
+            clearTimeout(card._t);
+            card._t = setTimeout(() => card.classList.remove('is-playing'), 720);
+          });
+        }
+        const muteBtn = document.getElementById('sfxMuteToggle');
+        if (muteBtn && window.CafeSFX) {
+          muteBtn.addEventListener('click', () => {
+            const muted = window.CafeSFX.toggleMute();
+            muteBtn.textContent = muted ? '🔇 音效已静音（点此开启）' : '🔊 站内音效：开启中';
+            if (!muted) window.CafeSFX.play('chimeOk', true);
+            toast(muted ? '已静音站内交互音效' : '已开启站内交互音效');
           });
         }
       },
@@ -4804,14 +4897,16 @@
       if (btn) {
         const m = btn.getAttribute('data-mood-btn');
         applyMood(m, true);
+        playSfx('mood-' + m);
         const label = m === 'morning' ? '朝 · 晴海和纸' : (m === 'dusk' ? '夕 · 柑橘黄昏' : '夜 · 蓝调夜读');
         toast(`时光切换：${label}`);
         return;
       }
-      // 点击上一篇 / 下一篇或章节卡片时，0ms 立即点亮按钮加载态，彻底消除“像卡住一样”的观感
+      // 点击上一篇 / 下一篇或章节卡片时，0ms 立即点亮按钮加载态并轻播和纸翻页声
       const navRead = e.target.closest('.rnf-btn[href^="#/read/"], .sec-tile[href^="#/read/"]');
       if (navRead && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
         navRead.classList.add('is-loading');
+        if (navRead.classList.contains('rnf-btn')) playSfx('pageTurn');
       }
     });
 

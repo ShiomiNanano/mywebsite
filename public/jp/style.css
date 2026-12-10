@@ -1747,28 +1747,36 @@ html[data-mood="night"] .qcl-item.is-prologue {
   margin: 2em 0;
 }
 
-/* 日系文库本彩蛋：竖排模式（縦書き） */
-.reader-prose.is-vertical {
-  writing-mode: vertical-rl;
-  max-height: 70vh;
-  overflow-x: auto;
-  overflow-y: hidden;
-  padding: 16px 8px 24px;
-  line-height: 2.15;
-  letter-spacing: 0.08em;
-}
-.reader-prose.is-vertical p { margin: 0 0 0 1.2em; }
-
 /* 富文本块（确保全部兼容且 .char-desc 不被截断！） */
 .reader-prose a.wiki {
   color: var(--accent);
   border-bottom: 1px dashed var(--accent);
   padding: 0 2px;
   cursor: pointer;
-  transition: background 200ms ease;
+  border-radius: 3px 3px 0 0;
+  transition: background 200ms ease, color 200ms ease;
+}
+/* 互链右上角精致微型放大镜角标：引导点击查看设定，自动跟随三态纸色，不撑高行距 */
+.reader-prose a.wiki::after {
+  content: "";
+  display: inline-block;
+  width: 0.72em;
+  height: 0.72em;
+  margin-left: 1.5px;
+  margin-right: 0.5px;
+  vertical-align: top;
+  position: relative;
+  top: 0.08em;
+  background-color: currentColor;
+  opacity: 0.78;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='7' cy='7' r='4.6'/%3E%3Cpath d='M10.6 10.6L14.2 14.2'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='7' cy='7' r='4.6'/%3E%3Cpath d='M10.6 10.6L14.2 14.2'/%3E%3C/svg%3E") center / contain no-repeat;
+  transition: transform 220ms var(--ease-spring), opacity 180ms ease;
 }
 .reader-prose a.wiki:hover { background: var(--accent-soft); }
+.reader-prose a.wiki:hover::after { opacity: 1; transform: scale(1.18) translateY(-0.5px); }
 .reader-prose a.wiki.is-missing { color: var(--ink-3); border-bottom-color: var(--ink-3); }
+.reader-prose a.wiki.is-missing::after { opacity: 0.45; }
 
 /* 互链辞典批注浮窗（纯文本速览、桌面居中卡片 / 手机底部抽屉，窗内禁止二次嵌套） */
 .wiki-modal-wrap {
@@ -2508,6 +2516,22 @@ html[data-mood="night"] .qcl-item.is-prologue {
   background: var(--surface-soft);
 }
 .vinyl-wrap { position: relative; width: 78px; height: 78px; flex: none; }
+.vinyl-wrap::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  border-top-color: var(--accent);
+  border-right-color: var(--warm);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease;
+}
+.vinyl-wrap.is-buffering::before {
+  opacity: 1;
+  animation: mdSpin 0.9s linear infinite;
+}
 .vinyl-disc {
   width: 78px; height: 78px; border-radius: 50%;
   background:
@@ -2516,6 +2540,7 @@ html[data-mood="night"] .qcl-item.is-prologue {
   box-shadow: 0 8px 18px rgba(0,0,0,0.28);
 }
 .vinyl-wrap.is-playing .vinyl-disc { animation: spinDisc 6s linear infinite; }
+.vinyl-wrap.is-buffering .vinyl-disc { animation: spinDisc 14s linear infinite; opacity: 0.92; }
 .vinyl-label {
   width: 30px; height: 30px; border-radius: 50%;
   background: linear-gradient(135deg, #fffdf8, #f2e8d6);
@@ -2551,11 +2576,13 @@ html[data-mood="night"] .qcl-item.is-prologue {
   transform: rotate(-28deg);
   transition: transform 380ms var(--ease-silk);
 }
+.vinyl-wrap.is-buffering .vinyl-arm { transform: rotate(-19deg); }
 .vinyl-wrap.is-playing .vinyl-arm { transform: rotate(-10deg); }
 
 .md-now { flex: 1; min-width: 0; }
 .md-song { font-family: var(--font-serif); font-weight: 700; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.md-artist { font-size: 12px; color: var(--ink-3); margin-bottom: 6px; }
+.md-artist { font-size: 12px; color: var(--ink-3); margin-bottom: 6px; transition: color 200ms ease; }
+.md-artist.is-buffering { color: var(--accent); animation: mdBufPulse 1.2s ease-in-out infinite; }
 .md-bar-wrap input { width: 100%; accent-color: var(--accent); cursor: pointer; }
 .md-times { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--ink-3); }
 .md-controls { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
@@ -2569,7 +2596,45 @@ html[data-mood="night"] .qcl-item.is-prologue {
   transition: transform 200ms var(--ease-spring);
 }
 .md-controls button:hover { transform: scale(1.06); border-color: var(--accent); }
-.md-controls button.is-main { background: var(--accent); color: #fff; border-color: var(--accent); padding: 5px 14px; }
+.md-controls button.is-main {
+  background: var(--accent); color: #fff; border-color: var(--accent); padding: 5px 14px;
+  min-width: 44px; display: inline-flex; align-items: center; justify-content: center;
+}
+.md-spin {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  animation: mdSpin 0.72s linear infinite;
+}
+.md-track-buf {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--accent);
+  flex: none;
+}
+.md-track-buf::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.6px solid var(--accent-glow);
+  border-top-color: var(--accent);
+  animation: mdSpin 0.72s linear infinite;
+}
+.music-trigger.is-buffering .mt-disc {
+  animation: mdSpin 1.1s linear infinite;
+  box-shadow: 0 0 0 2px var(--accent-soft), 0 0 8px var(--accent-glow);
+}
+@keyframes mdSpin { to { transform: rotate(360deg); } }
+@keyframes mdBufPulse {
+  0%, 100% { opacity: 0.65; }
+  50%      { opacity: 1; }
+}
 .md-albums {
   display: flex; gap: 6px; overflow-x: auto; padding: 10px 14px 6px;
   scrollbar-width: none;
@@ -5241,4 +5306,89 @@ html[data-mood="night"] .cc-lock-badge { background: rgba(255, 255, 255, 0.07); 
 @keyframes jpSkelFade {
   from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ============================================================================
+   17. 咖啡馆场景短音效试听台（特效与音效工坊）
+   ============================================================================ */
+.sfx-lab-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(248px, 1fr));
+  gap: 12px;
+}
+.sfx-card {
+  text-align: left;
+  font-family: inherit;
+  padding: 15px 16px;
+  border-radius: var(--r-md);
+  background: var(--surface-solid);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+  color: var(--ink);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: transform 220ms var(--ease-spring), border-color 180ms ease, box-shadow 220ms ease, background 180ms ease;
+}
+.sfx-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  box-shadow: var(--shadow-md);
+}
+.sfx-card.is-playing {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.sfx-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sfx-card-top strong {
+  font-family: var(--font-serif);
+  font-size: 14.5px;
+  color: var(--ink);
+}
+.sfx-scene {
+  font-size: 11.5px;
+  color: var(--accent);
+  font-weight: 500;
+}
+.sfx-desc {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-2);
+  line-height: 1.55;
+}
+.sfx-wave {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2.5px;
+  height: 14px;
+}
+.sfx-wave i {
+  display: block;
+  width: 2.5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--ink-3);
+  transition: background 180ms ease;
+}
+.sfx-wave i:nth-child(2) { height: 9px; }
+.sfx-wave i:nth-child(3) { height: 6px; }
+.sfx-card:hover .sfx-wave i,
+.sfx-card.is-playing .sfx-wave i {
+  background: var(--accent);
+}
+.sfx-card.is-playing .sfx-wave i {
+  animation: jpSfxBar 520ms ease-in-out infinite alternate;
+}
+.sfx-card.is-playing .sfx-wave i:nth-child(2) { animation-delay: 110ms; }
+.sfx-card.is-playing .sfx-wave i:nth-child(3) { animation-delay: 220ms; }
+@keyframes jpSfxBar {
+  from { height: 4px; }
+  to   { height: 14px; }
 }
