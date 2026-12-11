@@ -26,7 +26,9 @@
     wikiBack: null,
     pendingScroll: null,
     settingsCat: '全部',
+    settingsView: 'atlas',
     settingsQuery: '',
+    atlasCustom: undefined,
     curRoute: '',
   };
 
@@ -92,6 +94,10 @@
     if (!key || key === 'links') {
       state.links = null;
       try { sessionStorage.removeItem('jp-cache-links'); } catch (e) {}
+    }
+    if (!key || key === 'atlas') {
+      state.atlasCustom = undefined;
+      try { sessionStorage.removeItem('jp-cache-atlas'); } catch (e) {}
     }
   }
 
@@ -386,13 +392,45 @@
     });
   }
 
+  async function ensureAtlasCustom(force = false) {
+    if (!force && state.atlasCustom !== undefined) return state.atlasCustom;
+    if (!force) {
+      const cached = readSessionCache('atlas');
+      if (cached && typeof cached === 'object' && 'custom' in cached) {
+        state.atlasCustom = cached.custom || null;
+        dedupFetch('atlas', async () => {
+          try {
+            const d = await apiGet('/api/atlas');
+            state.atlasCustom = (d && d.custom) ? d.custom : null;
+            writeSessionCache('atlas', { custom: state.atlasCustom });
+          } catch (e) {}
+        });
+        return state.atlasCustom;
+      }
+    }
+    return dedupFetch('atlas', async () => {
+      try {
+        const d = await apiGet('/api/atlas');
+        state.atlasCustom = (d && d.custom) ? d.custom : null;
+        writeSessionCache('atlas', { custom: state.atlasCustom });
+      } catch (e) {
+        if (state.atlasCustom === undefined) state.atlasCustom = null;
+      }
+      return state.atlasCustom;
+    });
+  }
+
   function warmupCache() {
     const run = () => {
       ensureMenu();
       ensureCharacters();
       ensureBoard();
       ensureLinks();
+      ensureAtlasCustom();
       fetchQuote();
+      if (window.WorldAtlas && window.WorldAtlas.preloadWorld) {
+        window.WorldAtlas.preloadWorld();
+      }
     };
     if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 1200 });
     else setTimeout(run, 350);
@@ -1808,11 +1846,10 @@
   }
 
   async function renderSettings() {
-    const m = await ensureMenu();
+    const [m, atlasCustom] = await Promise.all([ensureMenu(), ensureAtlasCustom()]);
     const all = m.settings || [];
     const cats = ['全部', ...Array.from(new Set(all.map(x => x.setting_type || '其它')))];
-    const openTotal = all.filter(x => !x.locked).length;
-    const lockTotal = all.length - openTotal;
+    const showAtlas = () => state.settingsCat === '全部' && state.settingsView !== 'list' && Boolean(window.WorldAtlas);
 
     const renderCards = (animate = true) => {
       const q = state.settingsQuery.trim().toLowerCase();
@@ -1865,13 +1902,20 @@
               return `<button type="button" class="pill-tab${state.settingsCat === c ? ' is-on' : ''}" data-cat="${esc(c)}" style="--tab-c:${tabColor}">${c !== '全部' ? '<span class="cat-dot"></span>' : ''}${esc(c)} · ${cnt}</button>`;
             }).join('')}
           </div>
-          <div class="quick-search-box" style="margin:0;width:min(280px,100%)">
-            <span class="qs-icon">⌕</span>
-            <input type="search" id="codexSearchInput" value="${esc(state.settingsQuery)}" placeholder="搜索词条或关键字…">
+          <div class="codex-tools-right">
+            <div class="atlas-view-toggle" id="atlasViewToggle"${state.settingsCat !== '全部' ? ' hidden' : ''}>
+              <button type="button" data-sview="atlas" class="${state.settingsView !== 'list' ? 'is-on' : ''}">🗺 海图</button>
+              <button type="button" data-sview="list" class="${state.settingsView === 'list' ? 'is-on' : ''}">📇 列表</button>
+            </div>
+            <div class="quick-search-box" style="margin:0;width:min(250px,100%)">
+              <span class="qs-icon">⌕</span>
+              <input type="search" id="codexSearchInput" value="${esc(state.settingsQuery)}" placeholder="搜索地标、词条或人物…">
+            </div>
           </div>
         </div>
 
-        <div class="codex-grid" id="codexGrid">${renderCards()}</div>
+        <div id="worldAtlasMount"${showAtlas() ? '' : ' hidden'}></div>
+        <div class="codex-grid" id="codexGrid"${showAtlas() ? ' hidden' : ''}>${renderCards()}</div>
       </div>
     `;
 
@@ -1879,20 +1923,73 @@
       html,
       bind() {
         const grid = document.getElementById('codexGrid');
+        const atlasMount = document.getElementById('worldAtlasMount');
+        const viewToggle = document.getElementById('atlasViewToggle');
         const input = document.getElementById('codexSearchInput');
+
+        let atlasInst = null;
+        const ensureAtlasMounted = () => {
+          if (atlasInst || !atlasMount || !window.WorldAtlas) return;
+          atlasInst = window.WorldAtlas.mount(atlasMount, {
+            isPreview: false,
+            customConfig: atlasCustom || null,
+            allSettings: all,
+            getArticle,
+            playSfx,
+            articlesCache: state.articles,
+          });
+          if (atlasInst && state.settingsQuery) atlasInst.applySearch(state.settingsQuery);
+        };
+
+        const syncMode = () => {
+          const isAll = state.settingsCat === '全部';
+          const useAtlas = showAtlas();
+          if (viewToggle) viewToggle.hidden = !isAll;
+          if (atlasMount) atlasMount.hidden = !useAtlas;
+          if (grid) grid.hidden = useAtlas;
+          if (useAtlas) {
+            ensureAtlasMounted();
+            if (atlasInst) atlasInst.applySearch(state.settingsQuery);
+          } else if (grid) {
+            grid.innerHTML = renderCards(false);
+          }
+        };
+
+        syncMode();
+
         document.querySelectorAll('#codexTabs .pill-tab').forEach(btn => {
           btn.addEventListener('click', () => {
             state.settingsCat = btn.getAttribute('data-cat');
             document.querySelectorAll('#codexTabs .pill-tab').forEach(x => x.classList.toggle('is-on', x === btn));
-            if (grid) grid.innerHTML = renderCards(false);
+            syncMode();
           });
         });
+
+        if (viewToggle) {
+          viewToggle.querySelectorAll('[data-sview]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              state.settingsView = btn.getAttribute('data-sview') || 'atlas';
+              viewToggle.querySelectorAll('[data-sview]').forEach(x => x.classList.toggle('is-on', x === btn));
+              playSfx('paperPeek');
+              syncMode();
+            });
+          });
+        }
+
         if (input) {
           input.addEventListener('input', () => {
             state.settingsQuery = input.value;
-            if (grid) grid.innerHTML = renderCards(false);
+            if (showAtlas() && atlasInst) {
+              atlasInst.applySearch(state.settingsQuery);
+            } else if (grid) {
+              grid.innerHTML = renderCards(false);
+            }
           });
         }
+
+        state._cleanup = () => {
+          if (atlasInst && atlasInst.destroy) atlasInst.destroy();
+        };
       },
     };
   }
@@ -3037,6 +3134,7 @@
       { id: 'articles', href: '#/admin', jp: '原稿', zh: '文章管理' },
       { id: 'new', href: '#/admin/new', jp: '執筆', zh: '写新文章' },
       { id: 'fx', href: '#/admin/fx', jp: '字効', zh: '特效工坊 ✦' },
+      { id: 'atlas', href: '#/admin/atlas', jp: '海図', zh: '海图编排' },
       { id: 'users', href: '#/admin/users', jp: '常客', zh: '用户管理' },
       { id: 'music', href: '#/admin/music', jp: '音盒', zh: '八音盒' },
       { id: 'links', href: '#/admin/links', jp: '隣席', zh: '友链管理' },
@@ -3088,6 +3186,40 @@
     (m.personal || []).forEach(p => list.push({ ...p, category: 'personal', displayTitle: p.title }));
     (m.settings || []).forEach(s => list.push({ ...s, category: 'settings', displayTitle: s.title }));
     return list;
+  }
+
+  /* ---------- 后台 1.5：海图编排（所见即所得点图放点 + D1 云端持久化） ---------- */
+  async function renderAdminAtlas() {
+    const guard = requireAdminView();
+    if (guard) return guard;
+    const [m, atlasCustom] = await Promise.all([ensureMenu(), ensureAtlasCustom(true)]);
+    const allSettings = (m && m.settings) || [];
+    const body = `<div id="adminAtlasHost"></div>`;
+    return {
+      html: adminShell('atlas', body),
+      bind() {
+        const host = document.getElementById('adminAtlasHost');
+        if (host && window.WorldAtlas) {
+          window.WorldAtlas.mountAdminEditor(host, {
+            allSettings,
+            customConfig: atlasCustom || null,
+            toast,
+            playSfx,
+            isPreview: false,
+            async onSave(payload) {
+              const res = await apiSend('PUT', '/api/admin/atlas', { custom: payload });
+              state.atlasCustom = (res && res.custom) ? res.custom : payload;
+              writeSessionCache('atlas', { custom: state.atlasCustom });
+            },
+            async onReset() {
+              await apiSend('PUT', '/api/admin/atlas', { custom: null });
+              state.atlasCustom = null;
+              writeSessionCache('atlas', { custom: null });
+            },
+          });
+        }
+      },
+    };
   }
 
   /* ---------- 后台 1：文章管理 + 小黑板 ---------- */
@@ -4721,6 +4853,7 @@
         if (sub === 'new') res = await renderAdminEditor();
         else if (sub === 'edit' && parts[2]) res = await renderAdminEditor(parts[2]);
         else if (sub === 'fx') res = renderFxLab();
+        else if (sub === 'atlas') res = await renderAdminAtlas();
         else if (sub === 'users') res = await renderAdminUsers();
         else if (sub === 'music') res = await renderAdminMusic();
         else if (sub === 'links') res = await renderAdminLinks();
@@ -4941,6 +5074,20 @@
 
     route();
     warmupCache();
+
+    // 悬停或轻触顶部导航「设定」时，提前预热世界海图与局部地图，进页零闪烁
+    const navSettings = document.querySelector('.jp-nav [data-nav="settings"]');
+    if (navSettings) {
+      const warmAtlas = () => {
+        ensureAtlasCustom();
+        if (window.WorldAtlas) {
+          window.WorldAtlas.preloadWorld();
+          window.WorldAtlas.preloadRegions();
+        }
+      };
+      navSettings.addEventListener('pointerenter', warmAtlas, { once: true, passive: true });
+      navSettings.addEventListener('touchstart', warmAtlas, { once: true, passive: true });
+    }
   }
 
   boot();

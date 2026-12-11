@@ -954,6 +954,17 @@ export async function onRequest(context) {
       const festival = ['none', 'christmas'].includes(festRaw) ? festRaw : 'christmas';
       return jsonPublic({ turnstile_site_key: env.TURNSTILE_SITE_KEY || '', festival }, 15);
     }
+    if (method === 'GET' && path === '/atlas') {
+      const raw = await getSetting(env, 'world_atlas_custom', '');
+      let custom = null;
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) custom = parsed;
+        } catch (e) {}
+      }
+      return jsonPublic({ custom }, 15);
+    }
     if (method === 'GET' && path === '/health') {
       return json({ ok: true, time: nowStr() });
     }
@@ -2186,6 +2197,74 @@ export async function onRequest(context) {
       }
       await setSetting(env, 'festival_theme', theme);
       return json({ ok: true, festival: theme });
+    }
+
+    /* ===== 世界海图自定义编排（仅管理员可改，写入 D1 settings.world_atlas_custom） ===== */
+    if (method === 'PUT' && path === '/admin/atlas') {
+      const e = needAdmin(); if (e) return e;
+      const body = await readBody(request);
+      if (body.custom === null) {
+        await setSetting(env, 'world_atlas_custom', '');
+        return json({ ok: true, custom: null });
+      }
+      if (!body.custom || typeof body.custom !== 'object' || Array.isArray(body.custom)) {
+        return json({ error: '无效的海图配置数据' }, 400);
+      }
+      const allowedRegions = ['aurea', 'chenhai', 'veloria', 'highseas'];
+      const allowedShapes = new Set(['diamond', 'star', 'hex', 'circle', 'ring', 'flag', 'anchor']);
+      const sanitized = {};
+      for (const rid of allowedRegions) {
+        const reg = body.custom[rid];
+        if (!reg || typeof reg !== 'object') continue;
+        const outReg = {};
+        if (Array.isArray(reg.landmarks)) {
+          outReg.landmarks = reg.landmarks.slice(0, 60).map((lm, idx) => {
+            const x = Number(lm && lm.x);
+            const y = Number(lm && lm.y);
+            const shape = allowedShapes.has(lm && lm.shape) ? lm.shape : 'diamond';
+            const color = (typeof (lm && lm.color) === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(lm.color.trim()))
+              ? lm.color.trim() : '#2e749e';
+            const cleanLm = {
+              id: String((lm && lm.id) || `${rid}-pin-${idx}`).slice(0, 64),
+              name: String((lm && lm.name) || '未命名地标').trim().slice(0, 80),
+              short: String((lm && lm.short) || (lm && lm.name) || '地标').trim().slice(0, 40),
+              shape,
+              color,
+              x: Number.isFinite(x) ? Math.round(x * 100) / 100 : 0,
+              y: Number.isFinite(y) ? Math.round(y * 100) / 100 : 0,
+            };
+            if (lm && lm.articleId != null && lm.articleId !== '') {
+              cleanLm.articleId = String(lm.articleId).slice(0, 32);
+            }
+            if (lm && Array.isArray(lm.matchTitles)) {
+              cleanLm.matchTitles = lm.matchTitles.slice(0, 8).map(t => String(t).slice(0, 80));
+            }
+            if (lm && lm.fallbackId != null && Number.isFinite(Number(lm.fallbackId))) {
+              cleanLm.fallbackId = Number(lm.fallbackId);
+            }
+            if (lm && lm.footnote && typeof lm.footnote === 'object') {
+              cleanLm.footnote = {
+                subtitle: String(lm.footnote.subtitle || '').slice(0, 120),
+                summary: String(lm.footnote.summary || '').slice(0, 1000),
+                tags: Array.isArray(lm.footnote.tags)
+                  ? lm.footnote.tags.slice(0, 10).map(t => String(t).slice(0, 40))
+                  : [],
+              };
+            }
+            return cleanLm;
+          });
+        }
+        if (Array.isArray(reg.characters)) {
+          outReg.characters = reg.characters.slice(0, 60).map(c => String(c).trim().slice(0, 40)).filter(Boolean);
+        }
+        sanitized[rid] = outReg;
+      }
+      const serialized = JSON.stringify(sanitized);
+      if (serialized.length > 65536) {
+        return json({ error: '海图配置体积超过上限（64 KB）' }, 400);
+      }
+      await setSetting(env, 'world_atlas_custom', serialized);
+      return json({ ok: true, custom: sanitized });
     }
 
     /* ===== 清榜 / 删单条成绩（仅管理员）=====
