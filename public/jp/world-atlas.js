@@ -116,7 +116,7 @@
     shionagi: '/media/shionagi-atlas.jpg?v=20261212',
     aurea: '/media/aurea-atlas.jpg?v=20261212',
     veloria: '/media/veloria-atlas.jpg?v=20261212',
-    chenhai: '/media/chenhai-atlas.jpg?v=20261212',
+    chenhai: '/media/chenhai-atlas.jpg?v=20261212b',
   };
 
   /* ============================================================================
