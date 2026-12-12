@@ -240,6 +240,26 @@
         tone(ac, { t: now + i * 0.06, f, dur: 0.56, attack: 0.01, gain: 0.042, type: 'triangle', lp: 2200 });
       });
     },
+
+    // 14. 现实撕裂（索格诺 ↔ 诺斯塔伽隐藏彩蛋切换）：约 1.7 秒纯数据错乱切片 + 信号失真坠落 + 虚空残响
+    realityTear(ac, now) {
+      noise(ac, { t: now, f: 3800, fEnd: 1100, q: 2.0, dur: 0.18, attack: 0.005, gain: 0.056, filter: 'bandpass' });
+      noise(ac, { t: now + 0.28, f: 2400, fEnd: 620, q: 2.4, dur: 0.22, attack: 0.005, gain: 0.052, filter: 'bandpass' });
+      noise(ac, { t: now + 0.68, f: 3200, fEnd: 780, q: 2.8, dur: 0.2, attack: 0.004, gain: 0.046, filter: 'bandpass' });
+      noise(ac, { t: now + 1.08, f: 2100, fEnd: 900, q: 2.2, dur: 0.16, attack: 0.006, gain: 0.032, filter: 'bandpass' });
+      tone(ac, { t: now + 0.08, f: 240, fEnd: 52, dur: 0.86, attack: 0.01, gain: 0.06, type: 'sawtooth', lp: 420 });
+      tone(ac, { t: now + 0.56, f: 880, fEnd: 128, dur: 0.32, attack: 0.005, gain: 0.02, type: 'square', lp: 1200 });
+      tone(ac, { t: now + 0.78, f: 146.83, dur: 1.05, attack: 0.05, gain: 0.032, type: 'sine', lp: 620 });
+      tone(ac, { t: now + 0.88, f: 220.0, dur: 0.98, attack: 0.06, gain: 0.02, type: 'sine', lp: 780 });
+    },
+
+    // 15. 残响微颤（诺斯塔伽故障残响点点击）：冷寂晶振泛音 + 微弱磁带沙响
+    nostalgiaEcho(ac, now) {
+      const k = jitter(0.015);
+      noise(ac, { t: now, f: 2800 * k, fEnd: 1600, q: 2.5, dur: 0.075, attack: 0.004, gain: 0.028, filter: 'bandpass' });
+      tone(ac, { t: now + 0.01, f: 587.33 * k, dur: 0.52, attack: 0.008, gain: 0.036, type: 'sine', lp: 1800 });
+      tone(ac, { t: now + 0.055, f: 622.25 * k, dur: 0.46, attack: 0.012, gain: 0.02, type: 'triangle', lp: 1500 });
+    },
   };
 
   /* 试听台元数据（便于在特效与音效工坊里一键试听对比） */

@@ -1661,3 +1661,439 @@ html[data-mood="night"] .tower-beam { opacity: 0.85; }
   .ae-grid { grid-template-columns: minmax(0, 1fr); }
   .ae-stage { min-height: 0; height: 340px; }
 }
+
+/* ============================================================================
+   隐藏里世界彩蛋：《诺斯塔伽 · 残响星图》& 现实撕裂闪烁转场
+   ============================================================================ */
+
+/* 右下角星历胶囊：常态完全克制如普通落款；悬停时浮现极轻微的信号干扰微颤 */
+.atlas-era-trigger {
+  font-family: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+  position: relative;
+  user-select: none;
+  transition: color 220ms ease, border-color 220ms ease, background 220ms ease, box-shadow 220ms ease, transform 180ms ease;
+}
+.atlas-era-trigger:hover,
+.atlas-era-trigger:focus-visible {
+  outline: none;
+  color: #8f2d38;
+  border-color: rgba(164, 52, 66, 0.45);
+  box-shadow: -1.5px 0 0 rgba(196, 56, 74, 0.32), 1.5px 0 0 rgba(90, 152, 214, 0.32), 0 6px 18px -8px rgba(18, 12, 24, 0.3);
+  animation: atlasEraGlitchHover 460ms steps(2, end) 1;
+}
+[data-mood="night"] .atlas-era-trigger:hover,
+[data-mood="night"] .atlas-era-trigger:focus-visible {
+  color: #e69ba6;
+  border-color: rgba(214, 96, 114, 0.5);
+}
+@keyframes atlasEraGlitchHover {
+  0%   { transform: translate(0, 0); }
+  25%  { transform: translate(-1.5px, 0.5px) skewX(-2deg); }
+  50%  { transform: translate(1.5px, -0.5px) skewX(2deg); }
+  75%  { transform: translate(-0.8px, 0); }
+  100% { transform: translate(0, 0); }
+}
+
+/* 纯数据错乱撕裂闪烁转场遮罩（~1.7s：多段扫描线 + RGB 水平撕裂切片 + 碎块噪点闪崩与重组） */
+.atlas-glitch-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  overflow: hidden;
+}
+.atlas-glitch-veil.is-active {
+  visibility: visible;
+  animation: atlasGlitchVeilFade 1720ms linear forwards;
+}
+.atlas-stage-card.is-tearing .atlas-svg-wrap {
+  animation: atlasStageShear 1700ms steps(2, end) both;
+}
+.agv-scanlines {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(255, 255, 255, 0.09) 0px,
+    rgba(255, 255, 255, 0.09) 2px,
+    rgba(6, 8, 16, 0.24) 2px,
+    rgba(6, 8, 16, 0.24) 5px
+  );
+  opacity: 0;
+}
+.atlas-glitch-veil.is-active .agv-scanlines {
+  animation: atlasScanFlicker 1680ms steps(4, end) both;
+}
+.agv-slice {
+  position: absolute;
+  left: -6%;
+  right: -6%;
+  opacity: 0;
+  mix-blend-mode: screen;
+}
+.atlas-glitch-veil.is-active .agv-slice.is-a {
+  top: 11%;
+  height: 13%;
+  background: linear-gradient(90deg, rgba(226, 58, 84, 0.52), rgba(14, 16, 26, 0.8), rgba(88, 186, 242, 0.48));
+  animation: atlasSliceA 1660ms steps(2, end) both;
+}
+.atlas-glitch-veil.is-active .agv-slice.is-b {
+  top: 37%;
+  height: 18%;
+  background: linear-gradient(90deg, rgba(96, 188, 246, 0.42), rgba(244, 246, 252, 0.32), rgba(212, 56, 78, 0.56));
+  animation: atlasSliceB 1660ms steps(2, end) both;
+}
+.atlas-glitch-veil.is-active .agv-slice.is-c {
+  top: 63%;
+  height: 14%;
+  background: linear-gradient(90deg, rgba(196, 68, 108, 0.44), rgba(10, 12, 20, 0.84), rgba(154, 128, 232, 0.44));
+  animation: atlasSliceC 1660ms steps(2, end) both;
+}
+.atlas-glitch-veil.is-active .agv-slice.is-d {
+  top: 82%;
+  height: 9%;
+  background: linear-gradient(90deg, rgba(112, 224, 232, 0.36), rgba(16, 18, 28, 0.78), rgba(222, 72, 92, 0.46));
+  animation: atlasSliceD 1660ms steps(2, end) both;
+}
+.agv-blocks {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background-image:
+    linear-gradient(90deg, transparent 0 14%, rgba(228, 66, 92, 0.32) 14% 28%, transparent 28% 58%, rgba(92, 194, 244, 0.28) 58% 72%, transparent 72% 100%),
+    linear-gradient(90deg, transparent 0 36%, rgba(246, 248, 255, 0.28) 36% 45%, transparent 45% 79%, rgba(196, 72, 102, 0.34) 79% 91%, transparent 91% 100%);
+  background-size: 100% 34px, 100% 52px;
+  background-position: 0 18%, 0 64%;
+  background-repeat: no-repeat;
+}
+.atlas-glitch-veil.is-active .agv-blocks {
+  animation: atlasBlocksGlitch 1660ms steps(2, end) both;
+}
+.agv-blackout {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 50%, rgba(14, 16, 24, 0.92), rgba(5, 6, 10, 0.98));
+  opacity: 0;
+}
+.atlas-glitch-veil.is-active .agv-blackout {
+  animation: atlasBlackoutFlash 1700ms steps(3, end) both;
+}
+
+@keyframes atlasGlitchVeilFade {
+  0%   { opacity: 0; }
+  6%   { opacity: 1; }
+  88%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes atlasStageShear {
+  0%   { transform: none; filter: none; }
+  8%   { transform: translate(-6px, 1px) skewX(-2deg); filter: contrast(1.38) saturate(0.45); }
+  16%  { transform: translate(10px, -2px) skewX(3.5deg); filter: hue-rotate(-28deg) contrast(1.65); }
+  25%  { transform: translate(-12px, 2px) skewX(-4deg); filter: contrast(1.85) saturate(0.2); }
+  36%  { transform: translate(8px, -1px) scale(1.018); filter: brightness(0.32) contrast(1.9); }
+  46%  { transform: translate(-6px, 2px) scale(1.012); filter: brightness(0.18) contrast(2); }
+  58%  { transform: translate(9px, -2px) skewX(3deg); filter: hue-rotate(24deg) contrast(1.55) saturate(0.45); }
+  70%  { transform: translate(-6px, 1px) skewX(-2deg); filter: contrast(1.32) saturate(0.7); }
+  82%  { transform: translate(3px, 0) skewX(1deg); filter: contrast(1.14); }
+  92%  { transform: translate(-1px, 0); filter: contrast(1.04); }
+  100% { transform: none; filter: none; }
+}
+@keyframes atlasScanFlicker {
+  0%, 100% { opacity: 0; }
+  12%, 44% { opacity: 0.72; }
+  54%, 76% { opacity: 0.48; }
+  88%      { opacity: 0.16; }
+}
+@keyframes atlasSliceA {
+  0%, 100% { opacity: 0; transform: translateX(0); }
+  12% { opacity: 0.92; transform: translateX(-34px); }
+  26% { opacity: 0.58; transform: translateX(26px); }
+  46% { opacity: 0.84; transform: translateX(-22px); }
+  66% { opacity: 0.62; transform: translateX(18px); }
+  84% { opacity: 0; }
+}
+@keyframes atlasSliceB {
+  0%, 100% { opacity: 0; transform: translateX(0); }
+  16% { opacity: 0.88; transform: translateX(38px); }
+  32% { opacity: 0.72; transform: translateX(-28px); }
+  50% { opacity: 0.9; transform: translateX(24px); }
+  70% { opacity: 0.54; transform: translateX(-16px); }
+  86% { opacity: 0; }
+}
+@keyframes atlasSliceC {
+  0%, 100% { opacity: 0; transform: translateX(0); }
+  18% { opacity: 0.82; transform: translateX(-24px); }
+  38% { opacity: 0.68; transform: translateX(32px); }
+  56% { opacity: 0.76; transform: translateX(-18px); }
+  74% { opacity: 0.45; transform: translateX(12px); }
+  88% { opacity: 0; }
+}
+@keyframes atlasSliceD {
+  0%, 100% { opacity: 0; transform: translateX(0); }
+  22% { opacity: 0.76; transform: translateX(26px); }
+  48% { opacity: 0.82; transform: translateX(-30px); }
+  72% { opacity: 0.46; transform: translateX(14px); }
+  88% { opacity: 0; }
+}
+@keyframes atlasBlocksGlitch {
+  0%, 100% { opacity: 0; transform: translateX(0); }
+  18% { opacity: 0.88; transform: translateX(18px); }
+  34% { opacity: 0.65; transform: translateX(-24px); }
+  52% { opacity: 0.92; transform: translateX(12px); }
+  68% { opacity: 0.5; transform: translateX(-14px); }
+  84% { opacity: 0; }
+}
+@keyframes atlasBlackoutFlash {
+  0%, 28%   { opacity: 0; }
+  38%, 52%  { opacity: 0.84; }
+  62%       { opacity: 0.28; }
+  74%, 100% { opacity: 0; }
+}
+
+/* 诺斯塔伽里世界图层切换 */
+.nostalgia-realm-layer {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 320ms ease;
+}
+.atlas-stage-card[data-realm="nostalgia"] {
+  background: radial-gradient(ellipse at 50% 44%, #1f222c 0%, #141720 62%, #0c0e15 100%);
+  border-color: rgba(168, 174, 194, 0.24);
+  box-shadow: 0 26px 64px -26px rgba(4, 6, 12, 0.72), inset 0 1px 0 rgba(226, 232, 244, 0.08);
+}
+.atlas-stage-card[data-realm="nostalgia"] .world-overview-art,
+.atlas-stage-card[data-realm="nostalgia"] .atlas-region {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+.atlas-stage-card[data-realm="nostalgia"] .nostalgia-realm-layer {
+  opacity: 1;
+  pointer-events: auto;
+}
+.nostalgia-art-img {
+  pointer-events: none;
+}
+.nostalgia-bg-hit {
+  fill: transparent;
+  cursor: pointer;
+}
+
+/* 诺斯塔伽顶部按钮 & 右下角异变胶囊 */
+.atlas-nostalgia-btn {
+  border: 1px solid rgba(206, 118, 130, 0.42);
+  background: rgba(16, 18, 26, 0.76);
+  backdrop-filter: blur(12px);
+  color: #e6d8dc;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 6px 13px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  box-shadow: 0 8px 22px -10px rgba(0, 0, 0, 0.6);
+  transition: border-color 200ms ease, background 200ms ease, color 200ms ease, transform 180ms ease;
+}
+.atlas-nostalgia-btn:hover {
+  border-color: rgba(224, 114, 128, 0.78);
+  background: rgba(28, 22, 32, 0.9);
+  color: #fff;
+  transform: translateY(-1px);
+}
+.atlas-nostalgia-btn.is-return {
+  border-color: rgba(168, 186, 212, 0.36);
+  color: #cfd8e8;
+}
+.atlas-nostalgia-btn[hidden] { display: none; }
+
+.atlas-stage-card[data-realm="nostalgia"] .atlas-era-trigger {
+  background: rgba(16, 17, 24, 0.78);
+  border-color: rgba(204, 92, 108, 0.46);
+  color: #e2b4bc;
+  box-shadow: -1px 0 0 rgba(214, 72, 92, 0.35), 1px 0 0 rgba(108, 176, 232, 0.25);
+}
+.atlas-stage-card[data-realm="nostalgia"] .atlas-era-trigger:hover {
+  background: rgba(28, 20, 28, 0.92);
+  color: #ffe2e7;
+  border-color: rgba(226, 108, 124, 0.72);
+}
+
+/* 诺斯塔伽极淡灰烬浮尘 */
+.atlas-ash-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 420ms ease;
+}
+.atlas-stage-card[data-realm="nostalgia"] .atlas-ash-layer {
+  opacity: 1;
+}
+.atlas-ash-speck {
+  position: absolute;
+  left: var(--al, 50%);
+  bottom: -8px;
+  width: var(--as, 2.5px);
+  height: var(--as, 2.5px);
+  border-radius: 50%;
+  background: rgba(228, 226, 232, 0.56);
+  box-shadow: 0 0 6px rgba(218, 216, 228, 0.35);
+  opacity: 0;
+  animation: atlasAshDrift var(--at, 9s) linear var(--ad, 0s) infinite;
+}
+@keyframes atlasAshDrift {
+  0%   { transform: translate3d(0, 0, 0) scale(0.7); opacity: 0; }
+  14%  { opacity: 0.55; }
+  65%  { opacity: 0.36; }
+  100% { transform: translate3d(26px, -620px, 0) scale(1.1); opacity: 0; }
+}
+
+/* 诺斯塔伽 3 处极淡故障残响点 */
+.nostalgia-echo-pin {
+  cursor: pointer;
+  outline: none !important;
+}
+.nostalgia-echo-pin .ne-hit {
+  fill: transparent;
+}
+.nostalgia-echo-pin .ne-ring-outer {
+  fill: none;
+  stroke: rgba(224, 134, 146, 0.42);
+  stroke-width: 1.1;
+  stroke-dasharray: 4 3.5;
+  animation: nostalgiaEchoBreathe 3.8s ease-in-out var(--echo-delay, 0s) infinite;
+}
+.nostalgia-echo-pin .ne-ring-inner {
+  fill: rgba(18, 19, 28, 0.44);
+  stroke: rgba(224, 218, 228, 0.56);
+  stroke-width: 1;
+  transition: stroke 200ms ease, fill 200ms ease;
+}
+.nostalgia-echo-pin .ne-cross {
+  stroke: rgba(232, 180, 188, 0.65);
+  stroke-width: 0.9;
+  stroke-linecap: round;
+}
+.nostalgia-echo-pin .ne-core {
+  fill: rgba(232, 126, 140, 0.85);
+}
+.nostalgia-echo-pin .ne-label {
+  opacity: 0.62;
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+.nostalgia-echo-pin .ne-label-bg {
+  fill: rgba(16, 18, 26, 0.74);
+  stroke: rgba(210, 136, 148, 0.36);
+  stroke-width: 0.9;
+}
+.nostalgia-echo-pin .ne-label-txt {
+  fill: #e2dde4;
+  font-size: 11px;
+  font-weight: 500;
+  text-anchor: middle;
+  letter-spacing: 0.06em;
+  font-family: var(--font-serif, "Noto Serif SC", serif);
+}
+.nostalgia-echo-pin:hover .ne-ring-outer,
+.nostalgia-echo-pin.is-active .ne-ring-outer {
+  stroke: rgba(238, 118, 134, 0.88);
+  stroke-width: 1.4;
+}
+.nostalgia-echo-pin:hover .ne-ring-inner,
+.nostalgia-echo-pin.is-active .ne-ring-inner {
+  fill: rgba(34, 20, 28, 0.72);
+  stroke: #f4d6dc;
+}
+.nostalgia-echo-pin:hover .ne-label,
+.nostalgia-echo-pin.is-active .ne-label {
+  opacity: 1;
+}
+@keyframes nostalgiaEchoBreathe {
+  0%, 100% { opacity: 0.36; }
+  48%      { opacity: 0.82; }
+  52%      { opacity: 0.25; }
+  56%      { opacity: 0.76; }
+}
+
+/* 诺斯塔伽暗色灰烬故障设定抽屉 */
+.atlas-stage-card[data-realm="nostalgia"] .atlas-inspector {
+  background: rgba(16, 18, 26, 0.9);
+  border-color: rgba(204, 118, 132, 0.34);
+  color: #e4e2e8;
+  box-shadow: 0 24px 60px -16px rgba(0, 0, 0, 0.78);
+}
+.atlas-stage-card[data-realm="nostalgia"] .ai-head {
+  border-bottom-color: rgba(210, 208, 224, 0.14);
+}
+.atlas-stage-card[data-realm="nostalgia"] .ai-kicker {
+  color: #d98290;
+}
+.atlas-stage-card[data-realm="nostalgia"] .ai-title {
+  color: #f3eff5;
+}
+.atlas-stage-card[data-realm="nostalgia"] .ai-sub,
+.atlas-stage-card[data-realm="nostalgia"] .ai-prose,
+.atlas-stage-card[data-realm="nostalgia"] .ai-fn-summary,
+.atlas-stage-card[data-realm="nostalgia"] .ai-foot-hint {
+  color: #c6c4d0;
+}
+.atlas-stage-card[data-realm="nostalgia"] .ai-close-btn {
+  background: rgba(30, 32, 44, 0.85);
+  border-color: rgba(210, 208, 224, 0.22);
+  color: #d6d4e0;
+}
+.atlas-stage-card[data-realm="nostalgia"] .ai-back-inline {
+  background: rgba(204, 98, 114, 0.18);
+  color: #eba2ae;
+}
+.atlas-stage-card[data-realm="nostalgia"] .ai-footnote-box.is-nostalgia-box {
+  background: rgba(26, 28, 38, 0.72);
+  border-color: rgba(204, 118, 132, 0.26);
+}
+.ai-echo-quote {
+  margin: 0 0 10px;
+  padding: 6px 10px;
+  border-left: 2px solid rgba(216, 114, 130, 0.62);
+  font-family: var(--font-serif, "Noto Serif SC", serif);
+  font-size: 13px;
+  line-height: 1.7;
+  color: #f0dce0;
+  background: rgba(216, 114, 130, 0.08);
+  border-radius: 0 8px 8px 0;
+}
+.atlas-stage-card[data-realm="nostalgia"] .ai-sub-title {
+  color: #9e9cae;
+}
+.atlas-stage-card[data-realm="nostalgia"] .ai-pin-chip.is-nostalgia-chip {
+  background: rgba(28, 30, 42, 0.82);
+  border-color: rgba(204, 118, 132, 0.28);
+  color: #e4dce4;
+}
+.atlas-stage-card[data-realm="nostalgia"] .ai-pin-chip.is-nostalgia-chip:hover,
+.atlas-stage-card[data-realm="nostalgia"] .ai-pin-chip.is-nostalgia-chip.is-active {
+  border-color: rgba(226, 118, 134, 0.74);
+  background: rgba(46, 26, 36, 0.9);
+  color: #fff;
+}
+.atlas-stage-card[data-realm="nostalgia"] .ai-fn-tags span {
+  background: rgba(216, 114, 130, 0.14);
+  color: #e4b6be;
+}
+.atlas-stage-card[data-realm="nostalgia"] .ai-foot {
+  border-top-color: rgba(210, 208, 224, 0.14);
+  background: rgba(14, 16, 24, 0.72);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atlas-ash-speck,
+  .nostalgia-echo-pin .ne-ring-outer { animation: none !important; }
+}

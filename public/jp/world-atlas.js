@@ -110,13 +110,14 @@
     }
   }
 
-  /* 全套日系手绘水彩海图资源（L1 世界总览 + L2 三大国 + L2.5 汐凪双屿，风格 100% 统一） */
+  /* 全套日系手绘水彩海图资源（L1 世界总览 + L2 三大国 + L2.5 汐凪双屿 + 隐藏里世界诺斯塔伽） */
   const DEFAULT_ART_URLS = {
     world: '/media/world-overview-atlas.jpg?v=20261212',
     shionagi: '/media/shionagi-atlas.jpg?v=20261212',
     aurea: '/media/aurea-atlas.jpg?v=20261212',
     veloria: '/media/veloria-atlas.jpg?v=20261212',
     chenhai: '/media/chenhai-atlas.jpg?v=20261212b',
+    nostalgia: '/media/nostalgia-atlas.jpg?v=20261212c',
   };
 
   /* ============================================================================
@@ -322,12 +323,16 @@
     const playSfx = ctx.playSfx || function () {};
     const stateCache = ctx.articlesCache || new Map();
 
+    let realm = 'sognor'; // 'sognor' | 'nostalgia'
+    let tearing = false;
+    let tearTimers = [];
     let zoomLevel = 'world';
     let zoomRegionId = null;
     let selectedItem = null;
     let curViewBox = DATA.WORLD_VIEWBOX.slice();
     let tweenRaf = 0;
     let loadSeq = 0;
+    const NOSTALGIA = DATA.NOSTALGIA_REALM || null;
 
     function getRegion(id) {
       return regions.find(r => r.id === id) || null;
@@ -391,8 +396,26 @@
         `;
       }).join('');
 
+      const nostalgiaEchoSvg = NOSTALGIA ? (NOSTALGIA.echoes || []).map((ec, idx) => {
+        const lbl = ec.short || ec.name;
+        const lblW = Math.max(lbl.length * 11 + 18, 72);
+        return `
+          <g class="nostalgia-echo-pin" data-echo-id="${escHtml(ec.id)}" role="button" tabindex="0" aria-label="残响坐标：${escHtml(ec.name)}" transform="translate(${Number(ec.x).toFixed(1)} ${Number(ec.y).toFixed(1)})" style="--echo-delay:${(idx * 0.85).toFixed(2)}s">
+            <circle class="ne-hit" cx="0" cy="0" r="24"/>
+            <circle class="ne-ring-outer" cx="0" cy="0" r="16"/>
+            <circle class="ne-ring-inner" cx="0" cy="0" r="8.5"/>
+            <path class="ne-cross" d="M -5 0 L 5 0 M 0 -5 L 0 5"/>
+            <circle class="ne-core" cx="0" cy="0" r="2.6"/>
+            <g class="ne-label">
+              <rect class="ne-label-bg" x="${(-lblW / 2).toFixed(1)}" y="19" width="${lblW.toFixed(1)}" height="21" rx="10.5"/>
+              <text class="ne-label-txt" x="0" y="33.2">${escHtml(lbl)}</text>
+            </g>
+          </g>
+        `;
+      }).join('') : '';
+
       const worldPar = (window.innerWidth > 980) ? 'xMidYMid slice' : 'xMidYMid meet';
-      const arts = Object.assign({}, DEFAULT_ART_URLS, ctx.artUrls || {});
+      const arts = resolveArtUrls(ctx.artUrls);
       return `
         <svg class="atlas-svg" id="atlasSvg" viewBox="${DATA.WORLD_VIEWBOX.join(' ')}" preserveAspectRatio="${worldPar}" aria-label="索格诺世界海图">
           <defs>
@@ -445,18 +468,34 @@
           <!-- L1/L2公海 手绘水彩世界海图底画（含手绘流畅海岸线、水彩海色、航线、左下相连维洛利亚与指南针） -->
           <image class="world-overview-art region-art-img" href="${escHtml(arts.world)}" x="0" y="0" width="1600" height="900" preserveAspectRatio="xMidYMid slice"/>
           ${regionsSvg}
+          <!-- 隐藏里世界：《诺斯塔伽 · 残响星图》（默认完全隐藏，仅点击右下角星历胶囊撕裂切入后显现） -->
+          <g class="nostalgia-realm-layer" aria-hidden="true">
+            <image class="nostalgia-art-img" data-art-key="nostalgia" ${imgHrefAttr(arts.nostalgia, true)} x="0" y="0" width="1600" height="900" preserveAspectRatio="xMidYMid slice"/>
+            <rect class="nostalgia-bg-hit" data-nostalgia-lore="1" x="0" y="0" width="1600" height="900"/>
+            ${nostalgiaEchoSvg}
+          </g>
         </svg>
       `;
     }
 
+    const ashSpecksHtml = Array.from({ length: 18 }, (_, i) => {
+      const left = ((i * 37 + 11) % 94) + 3;
+      const delay = ((i * 0.73) % 7.2).toFixed(2);
+      const dur = (7.5 + (i % 5) * 1.9).toFixed(2);
+      const sz = (2 + (i % 3) * 1.1).toFixed(1);
+      return `<i class="atlas-ash-speck" style="--al:${left}%;--ad:${delay}s;--at:${dur}s;--as:${sz}px"></i>`;
+    }).join('');
+
     container.innerHTML = `
       <div class="world-atlas-shell">
-        <div class="atlas-stage-card" id="atlasStage" data-zoom-mode="world" data-zoom-region="world">
+        <div class="atlas-stage-card" id="atlasStage" data-realm="sognor" data-zoom-mode="world" data-zoom-region="world">
           <div class="atlas-topbar">
             <div class="atlas-top-btns">
               <button type="button" class="atlas-reopen-btn" id="atlasReopenBtn" hidden>📖 展开设定</button>
               <button type="button" class="atlas-back-btn" id="atlasStepBackBtn" hidden>← 公海群岛</button>
               <button type="button" class="atlas-back-btn" id="atlasResetBtn" hidden>← 世界海图</button>
+              <button type="button" class="atlas-nostalgia-btn" id="atlasNostalgiaLoreBtn" hidden>◈ 诺斯塔伽残档</button>
+              <button type="button" class="atlas-nostalgia-btn is-return" id="atlasReturnSognorBtn" hidden>↺ 返回索格诺</button>
             </div>
           </div>
 
@@ -466,9 +505,23 @@
             ${renderSvgHtml()}
           </div>
 
+          <!-- 诺斯塔伽专属灰烬浮尘层（平时隐藏） -->
+          <div class="atlas-ash-layer" aria-hidden="true">${ashSpecksHtml}</div>
+
+          <!-- 纯数据错乱撕裂转场层（点击星历胶囊触发，无文字，模拟信号崩溃与重组） -->
+          <div class="atlas-glitch-veil" id="atlasGlitchVeil" aria-hidden="true">
+            <div class="agv-scanlines"></div>
+            <div class="agv-slice is-a"></div>
+            <div class="agv-slice is-b"></div>
+            <div class="agv-slice is-c"></div>
+            <div class="agv-slice is-d"></div>
+            <div class="agv-blocks"></div>
+            <div class="agv-blackout"></div>
+          </div>
+
           <div class="atlas-legend-bar">
             <span></span>
-            <div class="atlas-legend-pill">星历 230 年 · 索格诺海域</div>
+            <button type="button" class="atlas-legend-pill atlas-era-trigger" id="atlasEraBtn" aria-label="星历 230 年 · 索格诺海域">星历 230 年 · 索格诺海域</button>
           </div>
 
           <!-- 按需滑出的右侧和纸设定抽屉（L1 全宽总览时隐藏，仅点击地域/图钉/人物后优雅浮现） -->
@@ -499,6 +552,10 @@
     const reopenBtn = container.querySelector('#atlasReopenBtn');
     const stepBackBtn = container.querySelector('#atlasStepBackBtn');
     const resetBtn = container.querySelector('#atlasResetBtn');
+    const nostalgiaLoreBtn = container.querySelector('#atlasNostalgiaLoreBtn');
+    const returnSognorBtn = container.querySelector('#atlasReturnSognorBtn');
+    const eraBtn = container.querySelector('#atlasEraBtn');
+    const glitchVeil = container.querySelector('#atlasGlitchVeil');
     const searchHitsEl = container.querySelector('#atlasSearchHits');
 
     const aiKicker = container.querySelector('#aiKicker');
@@ -515,7 +572,13 @@
       if (!inspectorEl) return;
       inspectorEl.classList.toggle('is-open', !!open);
       inspectorEl.setAttribute('aria-hidden', String(!open));
-      if (reopenBtn) reopenBtn.hidden = !!open || zoomLevel === 'world';
+      if (reopenBtn) reopenBtn.hidden = !!open || realm === 'nostalgia' || zoomLevel === 'world';
+    }
+
+    function setActiveEchoVisual(echoId) {
+      container.querySelectorAll('.nostalgia-echo-pin').forEach(el => {
+        el.classList.toggle('is-active', Boolean(echoId) && el.getAttribute('data-echo-id') === echoId);
+      });
     }
 
     function setActivePinVisual(pinId) {
@@ -859,6 +922,170 @@
       showRegionInspector(reg, true);
     }
 
+    function renderNostalgiaEchoListHtml(activeEchoId) {
+      if (!NOSTALGIA || !NOSTALGIA.echoes) return '';
+      return `
+        <div class="ai-sub-section">
+          <div class="ai-sub-title">
+            <span>残响坐标（点击定位或查阅）</span>
+            <span>${NOSTALGIA.echoes.length} 处</span>
+          </div>
+          <div class="ai-pin-chips">
+            ${NOSTALGIA.echoes.map(ec => `
+              <button type="button" class="ai-pin-chip is-nostalgia-chip${activeEchoId === ec.id ? ' is-active' : ''}" data-open-echo="${escHtml(ec.id)}">
+                <span class="ai-pin-sym">◈</span>
+                <span>${escHtml(ec.name)}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    async function showNostalgiaOverviewInspector() {
+      if (!NOSTALGIA) return;
+      const seq = ++loadSeq;
+      selectedItem = { type: 'nostalgia-lore', id: 'nostalgia' };
+      setActivePinVisual(null);
+      setActiveEchoVisual(null);
+      setInspectorOpen(true);
+
+      const artMeta = matchArticle(allSettings, NOSTALGIA);
+      aiKicker.textContent = NOSTALGIA.badge;
+      aiTitle.textContent = NOSTALGIA.name;
+      aiSub.textContent = NOSTALGIA.tagline;
+      aiBackBtn.hidden = true;
+
+      const echoList = renderNostalgiaEchoListHtml(null);
+      if (artMeta && !Number(artMeta.locked)) {
+        aiFoot.hidden = false;
+        aiFootHint.textContent = '已抹除世界的残存记录';
+        aiFullLink.href = '#/read/' + artMeta.id;
+        aiFullLink.textContent = '完整档案 →';
+        aiBody.innerHTML = `<div class="ai-prose" id="aiProseSlot"><p style="color:var(--ink-3)">正在解码残存信号…</p></div>${echoList}`;
+        const full = await loadArticleProse(artMeta);
+        if (seq !== loadSeq) return;
+        const slot = container.querySelector('#aiProseSlot');
+        if (slot && full && full.content) {
+          const clean = sanitizeAtlasProse(full.content);
+          slot.innerHTML = clean.html;
+        }
+      } else {
+        aiFoot.hidden = true;
+        aiBody.innerHTML = `<div class="ai-footnote-box"><p style="margin:0">诺斯塔伽 · 已毁灭，原因不详，暂未发现幸存者。</p></div>${echoList}`;
+      }
+    }
+
+    function showNostalgiaEchoInspector(echo) {
+      if (!echo || !NOSTALGIA) return;
+      ++loadSeq;
+      selectedItem = { type: 'nostalgia-echo', id: echo.id };
+      setActivePinVisual(null);
+      setActiveEchoVisual(echo.id);
+      setInspectorOpen(true);
+      playSfx('nostalgiaEcho');
+
+      const artMeta = matchArticle(allSettings, NOSTALGIA);
+      aiKicker.textContent = 'NOSTALGIA · 故障残响';
+      aiTitle.textContent = echo.name;
+      aiSub.textContent = echo.subtitle || '';
+      aiBackBtn.hidden = false;
+      aiBackBtn.textContent = '← 诺斯塔伽总档';
+      aiBackBtn.dataset.backTarget = 'nostalgia:overview';
+
+      if (artMeta && !Number(artMeta.locked)) {
+        aiFoot.hidden = false;
+        aiFootHint.textContent = '关联主词条：诺斯塔伽';
+        aiFullLink.href = '#/read/' + artMeta.id;
+        aiFullLink.textContent = '阅读《诺斯塔伽》→';
+      } else {
+        aiFoot.hidden = true;
+      }
+
+      const tagsHtml = (echo.tags || []).map(t => `<span>${escHtml(t)}</span>`).join('');
+      const quoteHtml = echo.quote ? `<blockquote class="ai-echo-quote">${escHtml(echo.quote)}</blockquote>` : '';
+      aiBody.innerHTML = `
+        <div class="ai-footnote-box is-nostalgia-box">
+          ${quoteHtml}
+          <p class="ai-fn-summary">${escHtml(echo.summary || '')}</p>
+          ${tagsHtml ? `<div class="ai-fn-tags">${tagsHtml}</div>` : ''}
+        </div>
+        ${renderNostalgiaEchoListHtml(echo.id)}
+      `;
+    }
+
+    function switchRealm(targetRealm) {
+      if (tearing || targetRealm === realm || !NOSTALGIA) return;
+      tearing = true;
+      tearTimers.forEach(t => clearTimeout(t));
+      tearTimers = [];
+
+      const entering = targetRealm === 'nostalgia';
+      if (entering) hydrateArtKey('nostalgia', true);
+      playSfx('realityTear');
+
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      const applyState = () => {
+        realm = targetRealm;
+        cancelAnimationFrame(tweenRaf);
+        zoomLevel = 'world';
+        zoomRegionId = null;
+        selectedItem = null;
+        setActivePinVisual(null);
+        setActiveEchoVisual(null);
+        setInspectorOpen(false);
+        container.querySelectorAll('.atlas-region').forEach(g => g.classList.remove('is-focused'));
+
+        const svg = container.querySelector('#atlasSvg');
+        curViewBox = DATA.WORLD_VIEWBOX.slice();
+        if (svg) {
+          svg.setAttribute('preserveAspectRatio', window.innerWidth > 980 ? 'xMidYMid slice' : 'xMidYMid meet');
+          svg.setAttribute('viewBox', curViewBox.map(v => v.toFixed(2)).join(' '));
+        }
+
+        stageEl.setAttribute('data-realm', realm);
+        stageEl.setAttribute('data-zoom-mode', 'world');
+        stageEl.setAttribute('data-zoom-region', entering ? 'nostalgia' : 'world');
+
+        resetBtn.hidden = true;
+        stepBackBtn.hidden = true;
+        if (reopenBtn) reopenBtn.hidden = true;
+        if (nostalgiaLoreBtn) nostalgiaLoreBtn.hidden = !entering;
+        if (returnSognorBtn) returnSognorBtn.hidden = !entering;
+        if (searchHitsEl) searchHitsEl.innerHTML = '';
+
+        const nostLayer = container.querySelector('.nostalgia-realm-layer');
+        if (nostLayer) nostLayer.setAttribute('aria-hidden', String(!entering));
+
+        if (eraBtn) {
+          eraBtn.textContent = entering ? NOSTALGIA.eraLabel : '星历 230 年 · 索格诺海域';
+          eraBtn.setAttribute('aria-label', eraBtn.textContent);
+        }
+      };
+
+      if (reduced) {
+        applyState();
+        tearing = false;
+        return;
+      }
+
+      stageEl.classList.remove('is-tearing');
+      void stageEl.offsetWidth;
+      stageEl.classList.add('is-tearing');
+      if (glitchVeil) glitchVeil.classList.add('is-active');
+
+      tearTimers.push(setTimeout(() => {
+        applyState();
+      }, 780));
+
+      tearTimers.push(setTimeout(() => {
+        stageEl.classList.remove('is-tearing');
+        if (glitchVeil) glitchVeil.classList.remove('is-active');
+        tearing = false;
+      }, 1720));
+    }
+
     function resetToWorld() {
       zoomLevel = 'world';
       zoomRegionId = null;
@@ -931,6 +1158,25 @@
     }
 
     container.addEventListener('click', e => {
+      if (realm === 'nostalgia') {
+        const echoPin = e.target.closest('[data-echo-id], [data-open-echo]');
+        if (echoPin && NOSTALGIA) {
+          e.stopPropagation();
+          const eid = echoPin.getAttribute('data-echo-id') || echoPin.getAttribute('data-open-echo');
+          const hit = (NOSTALGIA.echoes || []).find(x => x.id === eid);
+          if (hit) showNostalgiaEchoInspector(hit);
+          return;
+        }
+        const loreBg = e.target.closest('[data-nostalgia-lore]');
+        if (loreBg) {
+          e.stopPropagation();
+          playSfx('nostalgiaEcho');
+          showNostalgiaOverviewInspector();
+          return;
+        }
+        return;
+      }
+
       const pin = e.target.closest('.atlas-pin');
       if (pin) {
         e.stopPropagation();
@@ -987,10 +1233,29 @@
 
     resetBtn.addEventListener('click', resetToWorld);
     stepBackBtn.addEventListener('click', () => zoomToRegion('highseas'));
+    if (nostalgiaLoreBtn) {
+      nostalgiaLoreBtn.addEventListener('click', () => {
+        playSfx('nostalgiaEcho');
+        showNostalgiaOverviewInspector();
+      });
+    }
+    if (returnSognorBtn) {
+      returnSognorBtn.addEventListener('click', () => switchRealm('sognor'));
+    }
+    if (eraBtn) {
+      const warmNostalgia = () => hydrateArtKey('nostalgia', false);
+      eraBtn.addEventListener('pointerenter', warmNostalgia, { once: true, passive: true });
+      eraBtn.addEventListener('focus', warmNostalgia, { once: true, passive: true });
+      eraBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        switchRealm(realm === 'nostalgia' ? 'sognor' : 'nostalgia');
+      });
+    }
     if (aiCloseBtn) aiCloseBtn.addEventListener('click', () => setInspectorOpen(false));
     if (reopenBtn) reopenBtn.addEventListener('click', () => setInspectorOpen(true));
     aiBackBtn.addEventListener('click', () => {
       const target = aiBackBtn.dataset.backTarget || 'world';
+      if (target === 'nostalgia:overview') { showNostalgiaOverviewInspector(); return; }
       if (target === 'highseas') { zoomToRegion('highseas'); return; }
       if (target === 'shionagi') { zoomToShionagi(); return; }
       if (target.startsWith('region:')) {
@@ -1002,6 +1267,11 @@
 
     const onKey = (e) => {
       if (e.key !== 'Escape') return;
+      if (realm === 'nostalgia') {
+        if (inspectorEl && inspectorEl.classList.contains('is-open')) setInspectorOpen(false);
+        else switchRealm('sognor');
+        return;
+      }
       if (zoomLevel === 'shionagi') zoomToRegion('highseas');
       else if (zoomLevel !== 'world') resetToWorld();
     };
@@ -1052,6 +1322,7 @@
       resetToWorld,
       destroy() {
         destroyed = true;
+        tearTimers.forEach(t => clearTimeout(t));
         cancelAnimationFrame(tweenRaf);
         document.removeEventListener('keydown', onKey);
       },

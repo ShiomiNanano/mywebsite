@@ -491,6 +491,53 @@
     try { localStorage.removeItem(LS_PREVIEW_CUSTOM); } catch (e) {}
   }
 
+  /* 隐藏里世界：《诺斯塔伽 · 残响星图》（点击右下角星历胶囊触发现实撕裂后呈现） */
+  const NOSTALGIA_REALM = {
+    id: 'nostalgia',
+    name: '诺斯塔伽',
+    en: 'NOSTALGIA · 已抹除的世界',
+    badge: '信号丢失 · 五级恒星文明残骸',
+    tagline: '围绕双恒星公转的故土，如今只剩被橡皮擦淡的灰烬与虚空回响。',
+    eraLabel: '信号丢失 · 诺斯塔伽 · 返回现世',
+    matchTitles: ['诺斯塔伽', '诺斯塔伽｜Nostalgia'],
+    fallbackId: 35,
+    echoes: [
+      {
+        id: 'nostalgia-tower',
+        name: '恒星能量传导塔 · 残骸',
+        short: '能量传导塔',
+        x: 800,
+        y: 468,
+        subtitle: '诺斯塔伽技术巅峰 · 塔尖已化作空白',
+        quote: '「塔尖先消失了，然后塔身一节一节地变淡、变透明、变成什么都没有。」',
+        summary: '倾注全世界科研人员毕生心血建成的恒星级能量传导巨塔，曾将双恒星的炽烈光辉化作整颗星球的脉搏。在天幕骤然漆黑的那一秒，它没有倾倒，而是像画纸上的线条一样被人从上至下悄然擦去。',
+        tags: ['恒星能量传导', '抹除中心', '序章残响'],
+      },
+      {
+        id: 'nostalgia-lab',
+        name: '前沿科研所 · 遗址',
+        short: '前沿科研所',
+        x: 464,
+        y: 385,
+        subtitle: '西蒙娜 · 伊尔诺 · 索伦 · 佐拉 · ■■■■',
+        quote: '「这就是你说的雪？」「……对。这就是雪。」',
+        summary: '围绕两颗太阳公转、正常气温永不低于 0℃ 的星球上，唯独这处崩裂的观测露台边缘残留着一小片不肯融化的银白微霜——那是伊尔诺用粒子冷凝器，为一位来自异乡的朋友造出的唯一一场人造雪。',
+        tags: ['科研前沿小组', '唯一一场雪', '微光植物余脉'],
+      },
+      {
+        id: 'nostalgia-rift',
+        name: '弹射舱 · 空间撕裂点',
+        short: '空间撕裂点',
+        x: 1014,
+        y: 720,
+        subtitle: '全种类信号屏蔽余晖 · 最后一道缝隙',
+        quote: '「……你要记得……」',
+        summary: '诺斯塔伽最后的信号屏蔽技术在这里燃尽微光，将仅容一人的圆形弹射舱从正在闭合的黑暗中抛出——穿过无法描述的边界，坠向星海巨鲸与另一片从未见过的蔚蓝沙滩。',
+        tags: ['全种类信号屏蔽', '圆形弹射舱', '星海彼端'],
+      },
+    ],
+  };
+
   window.WorldAtlasData = {
     WORLD_VIEWBOX,
     PIN_SHAPES,
@@ -498,6 +545,7 @@
     DEFAULT_REGIONS,
     SEA_ROUTES,
     HIGHSEAS_ISLANDS,
+    NOSTALGIA_REALM,
     getEffectiveRegions,
     extractCustomPayload,
     savePreviewCustom,
