@@ -29,6 +29,7 @@
     settingsView: 'atlas',
     settingsQuery: '',
     atlasCustom: undefined,
+    calendarCustom: undefined,
     curRoute: '',
   };
 
@@ -98,6 +99,10 @@
     if (!key || key === 'atlas') {
       state.atlasCustom = undefined;
       try { sessionStorage.removeItem('jp-cache-atlas'); } catch (e) {}
+    }
+    if (!key || key === 'calendar') {
+      state.calendarCustom = undefined;
+      try { sessionStorage.removeItem('jp-cache-calendar'); } catch (e) {}
     }
   }
 
@@ -420,6 +425,34 @@
     });
   }
 
+  async function ensureCalendarCustom(force = false) {
+    if (!force && state.calendarCustom !== undefined) return state.calendarCustom;
+    if (!force) {
+      const cached = readSessionCache('calendar');
+      if (cached && typeof cached === 'object' && 'custom' in cached) {
+        state.calendarCustom = cached.custom || null;
+        dedupFetch('calendar', async () => {
+          try {
+            const d = await apiGet('/api/calendar');
+            state.calendarCustom = (d && d.custom) ? d.custom : null;
+            writeSessionCache('calendar', { custom: state.calendarCustom });
+          } catch (e) {}
+        });
+        return state.calendarCustom;
+      }
+    }
+    return dedupFetch('calendar', async () => {
+      try {
+        const d = await apiGet('/api/calendar');
+        state.calendarCustom = (d && d.custom) ? d.custom : null;
+        writeSessionCache('calendar', { custom: state.calendarCustom });
+      } catch (e) {
+        if (state.calendarCustom === undefined) state.calendarCustom = null;
+      }
+      return state.calendarCustom;
+    });
+  }
+
   function warmupCache() {
     const run = () => {
       ensureMenu();
@@ -427,6 +460,7 @@
       ensureBoard();
       ensureLinks();
       ensureAtlasCustom();
+      ensureCalendarCustom();
       fetchQuote();
       if (window.WorldAtlas && window.WorldAtlas.preloadWorld) {
         window.WorldAtlas.preloadWorld();
@@ -680,12 +714,11 @@
      视图 2：书架主页（日系休闲杂志双栏 + 实时设定快搜 + 书签续读）
      ============================================================================ */
   async function renderMenu() {
-    // 只等待核心书架目录（已缓存时 0ms），黑板和今日一句绝不阻塞切页，后台静默更新
-    const [m, chars] = await Promise.all([
+    // 等待核心书架目录与星历云端配置（已缓存时 0ms），今日一句后台静默更新不阻塞切页
+    const [m, calCustom] = await Promise.all([
       ensureMenu(),
-      ensureCharacters(),
+      ensureCalendarCustom(),
     ]);
-    const board = state.board || readSessionCache('board') || { note: '今日海风微甜，点一杯热拿铁坐一会儿吧。', items: [] };
     const quote = state.quote;
     const allMainSecs = [];
     (m.main || []).forEach(ch => (ch.sections || []).forEach(s => allMainSecs.push({ ...s, chapter_no: ch.chapter_no, chapter_title: ch.chapter_title })));
@@ -773,67 +806,34 @@
             </div>
           </section>
 
-          <!-- 右栏：世界观快搜 + 角色绘卷 + 咖啡馆黑板 -->
-          <div class="shelf-side">
-            <section class="jp-card stagger" style="--i:2">
-              <div class="card-head">
-                <h2>世界观辞典 <span class="ch-jp">CODEX</span></h2>
-                <a class="card-more" href="#/settings">共 ${(m.settings || []).length} 篇 →</a>
-              </div>
-              <div class="quick-search-box">
-                <span class="qs-icon">⌕</span>
-                <input type="search" id="shelfCodexSearch" placeholder="按词条名快速检索人物、地点、组织…">
-              </div>
-              <div class="codex-tags-preview" id="shelfCodexChips">
-                ${[...(m.settings || [])].sort((a, b) => Number(!!a.locked) - Number(!!b.locked)).slice(0, 3).map(s => s.locked
-                  ? `<span class="codex-chip is-locked" title="剧透锁定">🔒 ${esc(s.title)}</span>`
-                  : `<a class="codex-chip" href="#/read/${s.id}">${esc(s.title)}</a>`
-                ).join('')}
-              </div>
-            </section>
-
-            <section class="jp-card stagger" style="--i:3">
-              <div class="card-head">
-                <h2>个人章绘卷 <span class="ch-jp">CHARACTERS</span></h2>
-                <a class="card-more" href="#/personal">查看全部 →</a>
-              </div>
-              <div class="char-mini-strip">
-                ${(chars || []).slice(0, 6).map(c => `
-                  <a class="cms-card" href="${c.locked ? '#/personal' : '#/personal/' + encodeURIComponent(c.slug)}" style="--c-accent:${esc(c.accent || '#32749a')}">
-                    <span class="cms-avatar">${esc(c.initial || (c.name || '夢')[0])}</span>
-                    <span class="cms-name">${esc(c.name)}</span>
-                    <span class="cms-sub">${c.locked ? '筹备中' : '查看目录'}</span>
-                  </a>
-                `).join('') || '<span style="font-size:13px;color:var(--ink-3)">角色绘卷整理中…</span>'}
-              </div>
-            </section>
-
-            <section class="jp-card stagger" style="--i:4">
-              <div class="card-head">
-                <h2>咖啡馆黑板 <span class="ch-jp">BOARD</span></h2>
-                <a class="card-more" href="#/board">贴张明信片 →</a>
-              </div>
-              <div class="chalk-preview">
-                <div class="cp-head">TODAY'S NOTE · 店长小黑板</div>
-                <div id="shelfBoardNote">${esc((board && board.note) || '今日海风微甜，点一杯热拿铁坐一会儿吧。')}</div>
-              </div>
-            </section>
-          </div>
+          <!-- 右栏：《星历》无格线和纸手账月历（与左栏主线故事和谐对页） -->
+          <section class="jp-card star-cal-card stagger" id="starCalendarMount" style="--i:2"></section>
         </div>
       </div>
     `;
+
+    const calArticles = [
+      ...allMainSecs.map(s => ({ id: s.id, title: s.section_title || s.title, cat: '主线' })),
+      ...(m.settings || []).map(s => ({ id: s.id, title: s.title, cat: '设定' })),
+    ];
 
     return {
       html,
       bind() {
         const qBox = document.getElementById('heroQuote');
         const qFrom = document.getElementById('heroQuoteFrom');
-        const boardNoteEl = document.getElementById('shelfBoardNote');
+        const calHost = document.getElementById('starCalendarMount');
 
-        // 后台静默同步最新黑板文案与今日一句，不阻塞切页
-        refreshBoardBg().then(b => {
-          if (boardNoteEl && b && b.note) boardNoteEl.textContent = b.note;
-        });
+        let calInst = null;
+        if (calHost && window.StarCalendar) {
+          calInst = window.StarCalendar.mount(calHost, {
+            isPreview: false,
+            customData: calCustom || null,
+            allArticles: calArticles,
+            playSfx,
+          });
+        }
+
         if (!quoteFetchedOnce) {
           fetchQuote(true).then(q => {
             if (qBox && q && q.text) qBox.textContent = `「${q.text}」`;
@@ -841,21 +841,9 @@
           });
         }
 
-        const search = document.getElementById('shelfCodexSearch');
-        const chips = document.getElementById('shelfCodexChips');
-        if (search && chips) {
-          const defaultList = [...(m.settings || [])].sort((a, b) => Number(!!a.locked) - Number(!!b.locked)).slice(0, 3);
-          search.addEventListener('input', () => {
-            const q = search.value.trim().toLowerCase();
-            const list = q
-              ? (m.settings || []).filter(s => String(s.title || '').toLowerCase().includes(q) || String(s.setting_type || '').toLowerCase().includes(q)).slice(0, 6)
-              : defaultList;
-            chips.innerHTML = list.map(s => s.locked
-              ? `<span class="codex-chip is-locked">🔒 ${esc(s.title)}</span>`
-              : `<a class="codex-chip" href="#/read/${s.id}">${esc(s.title)}</a>`
-            ).join('') || '<span style="font-size:12.5px;color:var(--ink-3)">未找到匹配词条</span>';
-          });
-        }
+        state._cleanup = () => {
+          if (calInst && calInst.destroy) calInst.destroy();
+        };
       },
     };
   }
@@ -3135,6 +3123,7 @@
       { id: 'new', href: '#/admin/new', jp: '執筆', zh: '写新文章' },
       { id: 'fx', href: '#/admin/fx', jp: '字効', zh: '特效工坊 ✦' },
       { id: 'atlas', href: '#/admin/atlas', jp: '海図', zh: '海图编排' },
+      { id: 'calendar', href: '#/admin/calendar', jp: '星歴', zh: '星历编排' },
       { id: 'users', href: '#/admin/users', jp: '常客', zh: '用户管理' },
       { id: 'music', href: '#/admin/music', jp: '音盒', zh: '八音盒' },
       { id: 'links', href: '#/admin/links', jp: '隣席', zh: '友链管理' },
@@ -3218,6 +3207,51 @@
             },
           });
         }
+      },
+    };
+  }
+
+  /* ---------- 后台 1.6：星历编排（所见即所得日期印章标记 + D1 云端持久化） ---------- */
+  async function renderAdminCalendar() {
+    const guard = requireAdminView();
+    if (guard) return guard;
+    const [m, calCustom] = await Promise.all([ensureMenu(), ensureCalendarCustom(true)]);
+    const allMainSecs = [];
+    ((m && m.main) || []).forEach(ch => (ch.sections || []).forEach(s => {
+      allMainSecs.push({ id: s.id, title: s.section_title || s.title, cat: '主线' });
+    }));
+    const allArticles = [
+      ...allMainSecs,
+      ...((m && m.settings) || []).map(s => ({ id: s.id, title: s.title, cat: '设定' })),
+    ];
+    const body = `<div id="adminCalendarHost"></div>`;
+    return {
+      html: adminShell('calendar', body),
+      bind() {
+        const host = document.getElementById('adminCalendarHost');
+        let edInst = null;
+        if (host && window.StarCalendar && window.StarCalendar.mountAdminEditor) {
+          edInst = window.StarCalendar.mountAdminEditor(host, {
+            allArticles,
+            customData: calCustom || null,
+            toast,
+            playSfx,
+            isPreview: false,
+            async onSave(payload) {
+              const res = await apiSend('PUT', '/api/admin/calendar', { custom: payload });
+              state.calendarCustom = (res && res.custom) ? res.custom : payload;
+              writeSessionCache('calendar', { custom: state.calendarCustom });
+            },
+            async onReset() {
+              await apiSend('PUT', '/api/admin/calendar', { custom: null });
+              state.calendarCustom = null;
+              writeSessionCache('calendar', { custom: null });
+            },
+          });
+        }
+        state._cleanup = () => {
+          if (edInst && edInst.destroy) edInst.destroy();
+        };
       },
     };
   }
@@ -4854,6 +4888,7 @@
         else if (sub === 'edit' && parts[2]) res = await renderAdminEditor(parts[2]);
         else if (sub === 'fx') res = renderFxLab();
         else if (sub === 'atlas') res = await renderAdminAtlas();
+        else if (sub === 'calendar') res = await renderAdminCalendar();
         else if (sub === 'users') res = await renderAdminUsers();
         else if (sub === 'music') res = await renderAdminMusic();
         else if (sub === 'links') res = await renderAdminLinks();

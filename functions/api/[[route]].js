@@ -965,6 +965,17 @@ export async function onRequest(context) {
       }
       return jsonPublic({ custom }, 15);
     }
+    if (method === 'GET' && path === '/calendar') {
+      const raw = await getSetting(env, 'star_calendar_custom', '');
+      let custom = null;
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) custom = parsed;
+        } catch (e) {}
+      }
+      return jsonPublic({ custom }, 15);
+    }
     if (method === 'GET' && path === '/health') {
       return json({ ok: true, time: nowStr() });
     }
@@ -2264,6 +2275,59 @@ export async function onRequest(context) {
         return json({ error: '海图配置体积超过上限（64 KB）' }, 400);
       }
       await setSetting(env, 'world_atlas_custom', serialized);
+      return json({ ok: true, custom: sanitized });
+    }
+
+    /* ===== 星历自定义编排（仅管理员可改，写入 D1 settings.star_calendar_custom） ===== */
+    if (method === 'PUT' && path === '/admin/calendar') {
+      const e = needAdmin(); if (e) return e;
+      const body = await readBody(request);
+      if (body.custom === null) {
+        await setSetting(env, 'star_calendar_custom', '');
+        return json({ ok: true, custom: null });
+      }
+      if (!body.custom || typeof body.custom !== 'object' || Array.isArray(body.custom)) {
+        return json({ error: '无效的星历配置数据' }, 400);
+      }
+      const allowedTypes = new Set(['fest', 'story', 'birthday', 'setting', 'other', 'doubt', 'memo']);
+      const allowedStamps = new Set(['lantern', 'cake', 'quill', 'star', 'sakura', 'wave', 'coffee', 'seal', 'none']);
+      const cleanEntry = (it) => {
+        if (!it || typeof it !== 'object') return null;
+        const type = allowedTypes.has(it.type) ? it.type : 'story';
+        const stamp = allowedStamps.has(it.stamp) ? it.stamp : undefined;
+        const title = it.title ? String(it.title).trim().slice(0, 24) : '';
+        const text = String(it.text || '').trim().slice(0, 600);
+        if (!title && !text) return null;
+        const out = { type, text: text || title };
+        if (title) out.title = title;
+        if (stamp) out.stamp = stamp;
+        if (it.articleId != null && Number.isFinite(Number(it.articleId)) && Number(it.articleId) > 0) {
+          out.articleId = Math.round(Number(it.articleId));
+          if (it.linkLabel) out.linkLabel = String(it.linkLabel).trim().slice(0, 64);
+        }
+        return out;
+      };
+      const cleanBucket = (src, keyRe, maxKeys) => {
+        const out = {};
+        if (!src || typeof src !== 'object' || Array.isArray(src)) return out;
+        let count = 0;
+        for (const k of Object.keys(src)) {
+          if (count >= maxKeys) break;
+          if (!keyRe.test(k) || !Array.isArray(src[k])) continue;
+          const arr = src[k].slice(0, 12).map(cleanEntry).filter(Boolean);
+          if (arr.length) { out[k] = arr; count++; }
+        }
+        return out;
+      };
+      const sanitized = {
+        notes: cleanBucket(body.custom.notes, /^\d{1,4}-\d{1,2}-\d{1,2}$/, 400),
+        yearly: cleanBucket(body.custom.yearly, /^\d{1,2}-\d{1,2}$/, 200),
+      };
+      const serialized = JSON.stringify(sanitized);
+      if (serialized.length > 65536) {
+        return json({ error: '星历配置体积超过上限（64 KB）' }, 400);
+      }
+      await setSetting(env, 'star_calendar_custom', serialized);
       return json({ ok: true, custom: sanitized });
     }
 
