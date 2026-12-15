@@ -266,6 +266,9 @@ let clashState = null;
 let GAME_MODE = 'classic';
 let TEA_CHAR = null;
 let TEA_LAST_TALK_R = -9;
+let TEA_TYPE_TIMER = 0;
+
+const HOURGLASS_SVG = '<svg class="dc-hg-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2.2h8M4 13.8h8M4.8 2.2v2.2c0 1.4 1.4 2.6 3.2 3.6 1.8-1 3.2-2.2 3.2-3.6V2.2M4.8 13.8v-2.2c0-1.4 1.4-2.6 3.2-3.6 1.8 1 3.2 2.2 3.2 3.6v2.2"/><path d="M6.4 12.2h3.2" stroke-width="1.3"/></svg>';
 
 function isTeaMatch() {
   return !!(g && g._mode === 'tea' && g._char);
@@ -1216,17 +1219,40 @@ function paintClashPill() {
 }
 
 /* ===================== 角色茶桌 · 选座大厅与对手台词（严格独立） ===================== */
+function stopTeaType() {
+  if (TEA_TYPE_TIMER) { clearInterval(TEA_TYPE_TIMER); TEA_TYPE_TIMER = 0; }
+}
+
 function showTeaLine(char, kind, isSig) {
   const box = $('teaDialogue'), txt = $('teaDialogueText');
   if (!box || !txt || !window.TeaTable || !char) return;
   const line = TeaTable.pickLine(char, kind);
   if (!line) return;
-  txt.textContent = '「' + line + '」';
-  box.classList.remove('is-pop', 'is-sig');
+  stopTeaType();
+  const full = '「' + line + '」';
+  box.classList.remove('is-pop', 'is-sig', 'is-typing');
   void box.offsetWidth;
   box.classList.add('is-pop');
   if (isSig) box.classList.add('is-sig');
   if (g) TEA_LAST_TALK_R = g.round || 0;
+
+  /* 轻快打字机渐显（约 22ms/字），让常驻气泡每次说话都自带视线牵引力 */
+  const chars = Array.from(full);
+  if (chars.length <= 2) {
+    txt.textContent = full;
+    return;
+  }
+  let idx = 1;
+  txt.textContent = chars[0];
+  box.classList.add('is-typing');
+  TEA_TYPE_TIMER = setInterval(() => {
+    idx = Math.min(chars.length, idx + 1);
+    txt.textContent = chars.slice(0, idx).join('');
+    if (idx >= chars.length) {
+      stopTeaType();
+      box.classList.remove('is-typing');
+    }
+  }, 22);
 }
 
 function paintModeUi() {
@@ -1297,6 +1323,7 @@ function paintTeaOppBar() {
 function openTeaSalon() {
   if (!window.TeaTable) return;
   TeaTable.bgm.stop();
+  stopTeaType();
   clearPlayTimers();
   clearFx();
   clashState = null;
@@ -1377,6 +1404,7 @@ function setGameMode(nextMode) {
     openTeaSalon();
   } else {
     if (window.TeaTable) TeaTable.bgm.stop();
+    stopTeaType();
     TEA_CHAR = null;
     if ($('teaSalon')) $('teaSalon').hidden = true;
     if ($('gameShell')) $('gameShell').hidden = false;
@@ -1427,16 +1455,15 @@ function render() {
   }
   setHTML('oppBacks', g.ai.hand.map(backHtml).join(''));
 
-  /* 2. 中央回合与补牌倒计时胶囊 */
+  /* 2. 中央回合与漏斗补牌倒计时胶囊 */
   const dealLeft = Math.max(0, g.dealUntil - r + 1);
   const dealLow = dealLeft > 0 && dealLeft <= 5;
   if ($('roundCountBadge')) $('roundCountBadge').textContent = '第 ' + r + ' 回合';
   setHTML('mid',
     '<span class="dc-stat-chip">第 <b>' + r + '</b> 回合</span>'
-    + '<span class="dc-stat-chip">牌堆 <b>' + g.deck.length + '</b> 张</span>'
     + (dealLeft > 0
-      ? '<span class="dc-stat-chip deal' + (dealLow ? ' low' : '') + '">补牌剩 <b>' + dealLeft + '</b> 回合</span>'
-      : '<span class="dc-stat-chip deal off">已停止补牌</span>')
+      ? '<span class="dc-stat-chip deal' + (dealLow ? ' low' : '') + '" title="剩余补牌回合">' + HOURGLASS_SVG + '<b>' + dealLeft + '</b></span>'
+      : '<span class="dc-stat-chip deal off" title="已停止补牌">' + HOURGLASS_SVG + '<b>0</b></span>')
   );
 
   /* 3. 中央对决卡槽（翻牌与结算期间由 playPair 直接平滑操控节点，不重复拆建 DOM） */
@@ -1569,7 +1596,14 @@ function render() {
     }
     t.textContent = g.winner === 'me' ? '你赢了' : g.winner === 'ai' ? '惜败一局' : '握手言和';
     t.className = g.winner === 'me' ? 'win' : g.winner === 'ai' ? 'lose' : 'tie';
-    rs.textContent = g.reason + ' · 共 ' + g.round + ' 回合';
+    if (tea && g.winner === 'me') {
+      rs.textContent = '';
+      rs.hidden = true;
+    } else {
+      rs.hidden = false;
+      const cleanReason = tea ? String(g.reason || '').replace(/\bAI\b/g, g._char.name) : g.reason;
+      rs.textContent = cleanReason + ' · 共 ' + g.round + ' 回合';
+    }
     if (tea) {
       if (teaQuoteEl) {
         const ql = TeaTable.pickLine(g._char, g.winner === 'me' ? 'defeat' : 'victory');
@@ -1661,6 +1695,7 @@ function onPick(id) {
 function start() {
   clearPlayTimers();
   clearFx();
+  stopTeaType();
   clashState = null;
   if (GAME_MODE === 'tea') {
     if (!window.TeaTable || !TEA_CHAR) { openTeaSalon(); return; }
@@ -1859,12 +1894,12 @@ function playPair() {
         const vfxDur = paintSkillFx(res.sk);
         const holdMs = vfxDur > 0 ? Math.max(900, vfxDur - 140) : 780;
 
-        /* 角色茶桌：触发本命彩卡或关键胜负时给出轻量台词气泡 */
+        /* 角色茶桌：触发本命彩卡或每回合分出胜负时亮起顶部大号对话气泡（带打字机与光晕脉冲） */
         if (isTeaMatch()) {
           const sigFired = (res.sk || []).some((x) => x.side === 'ai' && x.type === g._char.suit);
           if (sigFired) {
             showTeaLine(g._char, 'sig', true);
-          } else if ((res.result === 'ai' || res.result === 'me') && (g.round === 1 || (g.round - TEA_LAST_TALK_R) >= 2 || (res.loot && res.loot.length >= 2))) {
+          } else if (res.result === 'ai' || res.result === 'me') {
             showTeaLine(g._char, res.result === 'ai' ? 'winRound' : 'loseRound', false);
           }
         }
@@ -1969,7 +2004,7 @@ function buildMatchTxt(g2) {
     kv('被盯上的局', g2.haunt ? '是（连胜彩蛋）' : '否'),
     kv('随机种子', String(g2.seed)),
     kv('结果', win),
-    kv('结束原因', g2.reason || '-'),
+    kv('结束原因', isTea ? String(g2.reason || '-').replace(/\bAI\b/g, g2._char.name) : (g2.reason || '-')),
     kv('回合数', String(rows.length) + ' 回合已结算'),
     kv('段位分', deltaTxt),
     kv('终局手牌', '我方 ' + meSp + ' 特殊 + 空白　对方 ' + aiSp + ' 特殊 + 空白　牌堆 ' + g2.deck.length + ' 张'),

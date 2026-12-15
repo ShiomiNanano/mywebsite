@@ -3444,31 +3444,103 @@ html.hard .dc-char-style {
 }
 .dc-char-sig b { color: var(--warm); font-weight: 700; }
 
+.dc-hg-ico {
+  width: 13px;
+  height: 13px;
+  display: inline-block;
+  vertical-align: -2px;
+  margin-right: 3px;
+  opacity: 0.88;
+}
+
 .dc-char-bubble {
   position: relative;
-  padding: 4px 10px;
-  border-radius: 4px 12px 12px 12px;
-  background: var(--surface-soft);
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--c-acc, var(--warm));
+  padding: 7px 14px;
+  border-radius: 6px 14px 14px 14px;
+  background: linear-gradient(135deg, var(--surface-solid) 60%, color-mix(in srgb, var(--c-acc, var(--warm)) 9%, var(--surface-solid)));
+  border: 1.4px solid color-mix(in srgb, var(--c-acc, var(--warm)) 52%, var(--line-strong));
+  border-left: 4px solid var(--c-acc, var(--warm));
+  box-shadow: 0 6px 18px -8px color-mix(in srgb, var(--c-acc, var(--warm)) 34%, rgba(24, 38, 54, 0.2));
   font-family: var(--font-serif);
-  font-size: 12.2px;
-  line-height: 1.45;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.52;
   color: var(--ink);
-  transition: border-color 240ms ease, background-color 240ms ease, box-shadow 240ms ease;
+  overflow: visible;
+  transition: border-color 260ms ease, background-color 260ms ease, box-shadow 260ms ease;
+}
+.dc-char-bubble::before {
+  content: "";
+  position: absolute;
+  top: 11px;
+  left: -9px;
+  width: 0;
+  height: 0;
+  border-top: 5.5px solid transparent;
+  border-bottom: 5.5px solid transparent;
+  border-right: 7px solid var(--c-acc, var(--warm));
+}
+.dc-char-bubble::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: linear-gradient(108deg, transparent 28%, color-mix(in srgb, var(--c-acc, var(--warm)) 26%, rgba(255, 255, 255, 0.72)) 50%, transparent 72%);
+  background-size: 240% 100%;
+  background-position: 120% 0;
+  opacity: 0;
+  pointer-events: none;
 }
 .dc-char-bubble.is-pop {
-  animation: teaBubblePop 340ms var(--ease-silk) both;
+  animation: teaBubblePop 900ms var(--ease-silk) both;
+}
+.dc-char-bubble.is-pop::after {
+  animation: teaBubbleSheen 820ms var(--ease-silk) both;
+}
+.dc-char-bubble.is-typing .dc-char-bubble-txt::after {
+  content: "▍";
+  display: inline-block;
+  margin-left: 2px;
+  font-size: 0.85em;
+  color: var(--c-acc, var(--warm));
+  animation: teaCaretBlink 520ms steps(2) infinite;
 }
 .dc-char-bubble.is-sig {
-  border-color: color-mix(in srgb, var(--c-acc, var(--warm)) 60%, var(--line));
-  border-left-width: 3px;
-  background: color-mix(in srgb, var(--c-acc, var(--warm)) 11%, var(--surface-solid));
-  box-shadow: 0 4px 16px -8px var(--c-acc, var(--warm));
+  border-color: var(--c-acc, var(--warm));
+  border-left-width: 4.5px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--c-acc, var(--warm)) 14%, var(--surface-solid)), color-mix(in srgb, var(--c-acc, var(--warm)) 6%, var(--surface-solid)));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-acc, var(--warm)) 22%, transparent), 0 8px 24px -6px color-mix(in srgb, var(--c-acc, var(--warm)) 52%, transparent);
+}
+html[data-mood="night"] .dc-char-bubble {
+  background: linear-gradient(135deg, rgba(25, 35, 54, 0.96), color-mix(in srgb, var(--c-acc, var(--warm)) 16%, rgba(22, 31, 48, 0.95)));
+  box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.58), 0 0 0 1px color-mix(in srgb, var(--c-acc, var(--warm)) 24%, transparent);
+}
+html.hard .dc-char-bubble {
+  background: linear-gradient(135deg, rgba(36, 20, 34, 0.96), rgba(54, 20, 30, 0.94));
+  border-color: rgba(232, 96, 94, 0.72);
+  box-shadow: 0 8px 26px -8px rgba(0, 0, 0, 0.72), 0 0 18px -6px rgba(224, 78, 78, 0.42);
 }
 @keyframes teaBubblePop {
-  0% { opacity: 0.35; transform: translateY(4px); }
-  100% { opacity: 1; transform: translateY(0); }
+  0% {
+    transform: translateY(3px) scale(0.985);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--c-acc, var(--warm)) 58%, transparent);
+  }
+  32% {
+    transform: translateY(-1px) scale(1.012);
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--c-acc, var(--warm)) 24%, transparent), 0 8px 22px -6px color-mix(in srgb, var(--c-acc, var(--warm)) 44%, transparent);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes teaBubbleSheen {
+  0% { opacity: 0; background-position: 120% 0; }
+  30% { opacity: 0.85; }
+  100% { opacity: 0; background-position: -120% 0; }
+}
+@keyframes teaCaretBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.15; }
 }
 
 .dc-tea-opp-actions {
@@ -3656,7 +3728,8 @@ html.hard .dc-char-style {
   .dc-char-medallion svg { width: 26px; height: 26px; }
   .dc-char-name-row { padding-right: 0; }
   .dc-char-name-row strong { font-size: 14.5px; }
-  .dc-char-bubble { font-size: 11.8px; padding: 5px 9px; margin-top: 2px; }
+  .dc-char-bubble { font-size: 13.5px; padding: 6px 11px; margin-top: 3px; }
+  .dc-char-bubble::before { display: none; }
   .dc-tea-opp-actions {
     display: flex;
     justify-content: flex-end;
