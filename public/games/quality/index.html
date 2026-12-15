@@ -8,7 +8,7 @@
 <link rel="icon" href="/media/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="preload" as="image" href="/media/logo-mask.png" fetchpriority="high">
 <script src="/jp/theme-boot.js?v=20261209"></script>
-<link rel="stylesheet" href="./style.css?v=20261215">
+<link rel="stylesheet" href="./style.css?v=20261215b">
 </head>
 <body>
 
@@ -49,6 +49,10 @@
           <span class="dc-brand-en">DREAM CARD · v8.3</span>
         </div>
       </div>
+      <div class="dc-mode-switch" id="modeSwitch" role="tablist" aria-label="对局模式">
+        <button type="button" class="dc-mode-tab is-active" id="modeClassicBtn" data-mode="classic" role="tab" aria-selected="true">经典段位</button>
+        <button type="button" class="dc-mode-tab" id="modeTeaBtn" data-mode="tea" role="tab" aria-selected="false">角色茶桌</button>
+      </div>
     </div>
 
     <div class="dc-top-right">
@@ -81,13 +85,20 @@
         </select>
       </label>
 
-      <!-- 七段位和纸烫金牌匾（点击打开段位风云榜与战绩） -->
+      <!-- 七段位和纸烫金牌匾（经典模式可见） -->
       <button type="button" id="rankPlaque" class="dc-rank-plaque" data-tier="0" title="查看段位风云榜与战绩">
         <span class="dc-rank-main">
           <span class="dc-sync-dot" id="rankSyncDot" aria-hidden="true"></span>
           <strong id="rankName">浅眠初客</strong>
         </span>
         <span class="dc-rank-sub" id="rankScore">0 分</span>
+      </button>
+
+      <!-- 角色茶桌独立茶印牌匾（角色茶桌模式可见，点击返回星愿茶话厅） -->
+      <button type="button" id="teaPlaque" class="dc-tea-plaque" hidden title="返回星愿茶话厅与茶印一览">
+        <span class="dc-tea-seal-dot" id="teaPlaqueIcon" aria-hidden="true"></span>
+        <strong id="teaPlaqueTitle">星愿茶话厅</strong>
+        <span class="dc-rank-sub" id="teaPlaqueCount">茶印 0/7</span>
       </button>
 
       <!-- 规则与彩卡图鉴 -->
@@ -110,8 +121,11 @@
   </div>
 </header>
 
+<!-- 角色茶桌 · 茶客选座大厅（严格独立于经典段位，选座后展开下方牌桌） -->
+<section class="dc-tea-salon" id="teaSalon" hidden aria-label="角色茶桌选座大厅"></section>
+
 <!-- 主工作区：桌面双栏（左和纸战报卷轴 + 右宽阔和纸牌桌） -->
-<main class="dc-shell">
+<main class="dc-shell" id="gameShell">
   <!-- 左侧：和纸战报卷轴 -->
   <aside class="dc-chronicle" id="chroniclePanel" aria-label="本局战报">
     <div class="dc-chronicle-head">
@@ -144,6 +158,29 @@
 
     <!-- 1. 对手手牌与已知记牌区 -->
     <div class="dc-zone dc-opp-zone" id="oppZone">
+      <!-- 角色茶桌专属：对坐茶客铭牌、专属BGM与换座入口（经典模式隐藏） -->
+      <div class="dc-tea-opp-bar" id="teaOppBar" hidden>
+        <div class="dc-tea-opp-left">
+          <div class="dc-char-medallion" id="teaCharMedallion" aria-hidden="true"></div>
+          <div class="dc-char-meta">
+            <div class="dc-char-name-row">
+              <strong id="teaCharName">—</strong>
+              <span class="dc-char-sig" id="teaCharSig"></span>
+            </div>
+            <div class="dc-char-bubble" id="teaDialogue" aria-live="polite">
+              <span class="dc-char-bubble-txt" id="teaDialogueText"></span>
+            </div>
+          </div>
+        </div>
+        <div class="dc-tea-opp-actions">
+          <button type="button" class="dc-tea-bgm-btn" id="teaBgmBtn" hidden title="切换角色专属音乐" aria-label="切换角色专属音乐">
+            <span class="dc-bgm-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="dc-bgm-name" id="teaBgmName">专属曲</span>
+          </button>
+          <button type="button" class="dc-tea-seat-btn" id="teaChangeSeatBtn" title="返回星愿茶话厅更换角色">换位茶客</button>
+        </div>
+      </div>
+
       <div class="dc-zone-head">
         <div class="dc-opp-info">
           <span class="dc-zone-badge" id="oppBadge">对手</span>
@@ -386,10 +423,13 @@
     <h2 id="ovTitle">—</h2>
     <p id="ovReason" class="ov-reason"></p>
     <p id="ovRank" class="ov-rank"></p>
+    <div id="ovTeaSeal" class="ov-tea-seal" hidden></div>
+    <p id="ovTeaQuote" class="ov-tea-quote" hidden></p>
     <p id="ovOmen" class="ov-omen"></p>
     <div id="ovRadar" class="ov-dims" hidden></div>
     <div class="ov-btns">
       <button type="button" class="dc-btn-ghost" id="ovExport">导出复盘</button>
+      <button type="button" class="dc-btn-ghost" id="ovChangeSeat" hidden>换位茶客</button>
       <button type="button" class="dc-btn-primary" id="ovAgain">再来一局</button>
     </div>
   </div>
@@ -417,9 +457,10 @@
   </div>
 </div>
 
-<script src="./engine.js?v=20261215"></script>
-<script src="./card-art.js?v=20261215"></script>
-<script src="./vfx.js?v=20261215"></script>
-<script src="./game.js?v=20261215"></script>
+<script src="./engine.js?v=20261215b"></script>
+<script src="./card-art.js?v=20261215b"></script>
+<script src="./vfx.js?v=20261215b"></script>
+<script src="./tea-table.js?v=20261215b"></script>
+<script src="./game.js?v=20261215b"></script>
 </body>
 </html>

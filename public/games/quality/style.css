@@ -2885,6 +2885,708 @@ html.hard .vfx-scroll {
 .log-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 .log-btns .dc-btn-primary { flex: 1 1 140px; }
 
+/* ---------- 角色茶桌 · 模式切换、茶客大厅、对话气泡与茶印 ---------- */
+html.is-tea-mode .dc-dev-pill[for="diff"] { display: none !important; }
+
+.dc-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  gap: 2px;
+  height: 36px;
+  margin-left: 6px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  box-shadow: inset 0 1px 2px rgba(24, 34, 46, 0.05);
+}
+.dc-mode-tab {
+  position: relative;
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 180ms ease, background-color 200ms var(--ease-silk), box-shadow 200ms var(--ease-silk);
+}
+.dc-mode-tab:hover { color: var(--ink); }
+.dc-mode-tab.is-active {
+  background: var(--surface-solid);
+  color: var(--ink);
+  font-weight: 700;
+  box-shadow: 0 2px 8px -3px rgba(24, 38, 54, 0.22), 0 0 0 1px var(--line);
+}
+html[data-mood="night"] .dc-mode-tab.is-active,
+html.hard .dc-mode-tab.is-active {
+  background: rgba(255, 255, 255, 0.11);
+  color: var(--ink);
+  box-shadow: 0 2px 10px -2px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--line-strong);
+}
+
+/* 顶栏角色茶桌独立茶印牌匾 */
+.dc-tea-plaque {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid var(--warm);
+  background: linear-gradient(180deg, var(--surface-solid), var(--warm-soft));
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 180ms var(--ease-spring), box-shadow 200ms ease, border-color 180ms ease;
+}
+.dc-tea-plaque:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
+.dc-tea-plaque strong {
+  font-family: var(--font-serif);
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+.dc-tea-seal-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  border: 1.2px solid var(--line-strong);
+  background: var(--surface-solid);
+  flex: 0 0 auto;
+}
+.dc-tea-seal-dot svg { width: 14px; height: 14px; display: block; }
+html.hard .dc-tea-plaque {
+  border-color: var(--hanko);
+  background: linear-gradient(180deg, rgba(32, 20, 32, 0.94), rgba(140, 34, 42, 0.24));
+}
+
+/* ---------- 角色茶桌 · 选座大厅 ---------- */
+.dc-tea-salon {
+  max-width: 1260px;
+  margin: 18px auto 0;
+  padding: 0 16px 28px;
+  animation: tsFadeIn 320ms var(--ease-silk) both;
+}
+@keyframes tsFadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.ts-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  padding: 20px 24px;
+  margin-bottom: 18px;
+  border-radius: 22px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+}
+.ts-kicker {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  color: var(--warm);
+  margin-bottom: 4px;
+}
+.ts-head-left h2 {
+  margin: 0 0 5px;
+  font-family: var(--font-serif);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+}
+.ts-head-left p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.ts-head-left b { color: var(--ink); }
+
+.ts-head-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+.ts-seal-rack {
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.ts-rack-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+.ts-rack-meta b {
+  font-family: var(--font-serif);
+  color: var(--ink);
+  font-size: 12.5px;
+}
+.ts-pips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ts-pip {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--line-strong);
+  background: var(--surface-solid);
+  opacity: 0.56;
+  transition: transform 180ms var(--ease-spring), border-color 180ms ease, opacity 180ms ease;
+}
+.ts-pip svg { width: 16px; height: 16px; display: block; }
+.ts-pip.is-sealed {
+  opacity: 1;
+  color: #fffdf8 !important;
+  border-style: solid;
+  border-color: var(--c-acc, var(--hanko));
+  background: var(--c-acc, var(--hanko));
+  box-shadow: 0 3px 10px -4px var(--c-acc, var(--hanko));
+}
+.ts-pip.is-sealed svg { color: #fffdf8 !important; }
+.ts-pip.is-boss {
+  margin-left: 4px;
+  border-radius: 999px;
+}
+.ts-pip.is-boss.is-locked {
+  background: rgba(20, 18, 28, 0.10);
+  opacity: 0.42;
+}
+.ts-dev-tools {
+  display: none;
+  align-items: center;
+  gap: 10px;
+}
+html.dev-mode .ts-dev-tools { display: inline-flex; }
+
+/* 8 角色塔罗和纸茶客网格 */
+.ts-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+@media (max-width: 1080px) {
+  .ts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .ts-grid { grid-template-columns: 1fr; }
+}
+
+.ts-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 16px 14px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 220ms var(--ease-spring), border-color 200ms ease, box-shadow 220ms ease, background-color 200ms ease;
+}
+.ts-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--c-acc, var(--warm)), transparent);
+  opacity: 0.72;
+}
+button.ts-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--c-acc, var(--accent));
+  background: var(--surface-hover);
+  box-shadow: var(--shadow-md);
+}
+button.ts-card:active { transform: translateY(-1px) scale(0.99); }
+.ts-card.is-active {
+  border-color: var(--c-acc, var(--accent));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-acc, var(--accent)) 22%, transparent), var(--shadow-md);
+}
+
+.ts-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ts-arcana {
+  font-family: var(--font-serif);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: var(--ink-3);
+}
+.ts-seal-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-family: var(--font-serif);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--ink-3);
+  border: 1px dashed var(--line-strong);
+  background: var(--surface-soft);
+}
+.ts-seal-badge svg { width: 13px; height: 13px; display: block; }
+.ts-seal-badge.on {
+  color: var(--hanko);
+  border-style: solid;
+  border-color: var(--hanko);
+  background: var(--hanko-soft);
+}
+.ts-seal-badge.is-lock {
+  color: var(--ink-3);
+  border-style: solid;
+}
+
+.ts-portrait-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ts-medallion {
+  width: 58px;
+  height: 58px;
+  border-radius: 16px;
+  flex: 0 0 58px;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 42%, var(--surface-solid), var(--surface-soft));
+  border: 1.3px solid color-mix(in srgb, var(--c-acc, var(--warm)) 45%, var(--line));
+  box-shadow: inset 0 0 0 3px var(--surface-solid), var(--shadow-sm);
+}
+.ts-medallion svg { width: 44px; height: 44px; display: block; }
+.ts-id-block {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ts-id-block h3 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+}
+.ts-role-sub {
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+.ts-stars {
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  color: var(--warm);
+  line-height: 1.2;
+}
+.ts-star-dim { opacity: 0.25; }
+
+.ts-style-pill {
+  align-self: flex-start;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--c-acc, var(--accent));
+  background: color-mix(in srgb, var(--c-acc, var(--accent)) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c-acc, var(--accent)) 28%, transparent);
+}
+html[data-mood="night"] .ts-style-pill {
+  color: color-mix(in srgb, var(--c-acc, var(--accent)) 65%, #ffffff);
+  background: color-mix(in srgb, var(--c-acc, var(--accent)) 18%, transparent);
+}
+
+.ts-quote {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--ink-2);
+  flex: 1 1 auto;
+}
+
+.ts-sig-box {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 7px 9px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  border: 1px dashed var(--line-strong);
+  font-size: 11px;
+}
+.ts-sig-lbl {
+  color: var(--ink-3);
+  font-weight: 600;
+}
+.ts-sig-skill {
+  color: var(--ink-2);
+  font-family: var(--font-serif);
+  margin-left: auto;
+  font-size: 11px;
+}
+
+.ts-bgm-tag {
+  font-size: 11px;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+  padding: 3px 9px;
+  border-radius: 999px;
+  align-self: flex-start;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ts-card.is-boss .ts-bgm-tag {
+  color: #f0b8b5;
+  background: rgba(212, 82, 82, 0.16);
+  border-color: rgba(232, 114, 114, 0.34);
+}
+.ts-card.is-boss .ts-medallion.is-locked {
+  color: #dce4f4;
+  opacity: 0.82;
+}
+.ts-eclipse-note {
+  font-size: 11px;
+  font-weight: 600;
+  color: #e47470;
+  padding: 5px 9px;
+  border-radius: 10px;
+  background: rgba(196, 56, 62, 0.14);
+  border: 1px solid rgba(224, 92, 92, 0.32);
+}
+
+.ts-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 11.5px;
+}
+.ts-record { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.ts-cta {
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.04em;
+  transition: transform 180ms ease;
+}
+button.ts-card:hover .ts-cta { transform: translateX(2px); }
+.ts-cta.is-disabled { color: var(--ink-3); font-weight: 500; }
+
+/* 第 8 位隐藏终战卡片（封印态 & 解锁日蚀态） */
+.ts-card.is-boss {
+  background: linear-gradient(165deg, rgba(22, 17, 29, 0.94), rgba(12, 10, 18, 0.96));
+  border-color: rgba(214, 86, 86, 0.38);
+  color: #eee8ea;
+}
+.ts-card.is-boss .ts-id-block h3 { color: #f6eff2; }
+.ts-card.is-boss .ts-role-sub,
+.ts-card.is-boss .ts-quote,
+.ts-card.is-boss .ts-record { color: #b9a8b2; }
+.ts-card.is-boss .ts-arcana { color: #9c8894; }
+.ts-card.is-boss .ts-medallion {
+  background: radial-gradient(circle at 50% 42%, #24192b, #0e0a14);
+  border-color: rgba(220, 92, 90, 0.5);
+  box-shadow: inset 0 0 0 3px #140f1b, 0 4px 16px rgba(0, 0, 0, 0.45);
+  color: #edf2fa;
+}
+.ts-card.is-boss .ts-sig-box {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(238, 198, 204, 0.22);
+}
+.ts-card.is-boss .ts-sig-lbl,
+.ts-card.is-boss .ts-sig-skill { color: #cbb9c2; }
+.ts-card.is-boss .ts-card-foot { border-top-color: rgba(238, 198, 204, 0.14); }
+.ts-card.is-boss .ts-cta { color: #ef7c76; }
+.ts-card.is-boss.is-locked {
+  cursor: default;
+  border-style: dashed;
+  border-color: rgba(164, 152, 178, 0.34);
+  opacity: 0.92;
+}
+.ts-lock-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.7;
+  color: #a495a3;
+  flex: 1 1 auto;
+}
+.ts-lock-bar {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.ts-lock-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #b85c6e, #e8a46e);
+}
+
+/* ---------- 牌桌内：对坐茶客铭牌与轻量台词气泡 ---------- */
+.dc-tea-opp-bar {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px dashed var(--line-strong);
+}
+.dc-tea-opp-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.dc-char-medallion {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  flex: 0 0 42px;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 40%, var(--surface-solid), var(--surface-soft));
+  border: 1.4px solid color-mix(in srgb, var(--c-acc, var(--warm)) 52%, var(--line));
+  box-shadow: inset 0 0 0 2px var(--surface-solid), var(--shadow-sm);
+}
+.dc-char-medallion svg { width: 32px; height: 32px; display: block; }
+.dc-tea-opp-bar.is-boss .dc-char-medallion {
+  background: radial-gradient(circle at 50% 40%, #26182c, #0e0914);
+  box-shadow: inset 0 0 0 2px #140d1a, 0 0 14px rgba(212, 74, 72, 0.32);
+}
+
+.dc-char-meta {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.dc-char-name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+.dc-char-name-row strong {
+  font-family: var(--font-serif);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+}
+.dc-char-style {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: var(--c-acc, var(--accent));
+  background: color-mix(in srgb, var(--c-acc, var(--accent)) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c-acc, var(--accent)) 28%, transparent);
+}
+html[data-mood="night"] .dc-char-style,
+html.hard .dc-char-style {
+  color: color-mix(in srgb, var(--c-acc, var(--accent)) 68%, #ffffff);
+  background: color-mix(in srgb, var(--c-acc, var(--accent)) 20%, transparent);
+}
+.dc-char-sig {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--ink-2);
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+}
+.dc-char-sig b { color: var(--warm); font-weight: 700; }
+
+.dc-char-bubble {
+  position: relative;
+  padding: 4px 10px;
+  border-radius: 4px 12px 12px 12px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--c-acc, var(--warm));
+  font-family: var(--font-serif);
+  font-size: 12.2px;
+  line-height: 1.45;
+  color: var(--ink);
+  transition: border-color 240ms ease, background-color 240ms ease, box-shadow 240ms ease;
+}
+.dc-char-bubble.is-pop {
+  animation: teaBubblePop 340ms var(--ease-silk) both;
+}
+.dc-char-bubble.is-sig {
+  border-color: color-mix(in srgb, var(--c-acc, var(--warm)) 60%, var(--line));
+  border-left-width: 3px;
+  background: color-mix(in srgb, var(--c-acc, var(--warm)) 11%, var(--surface-solid));
+  box-shadow: 0 4px 16px -8px var(--c-acc, var(--warm));
+}
+@keyframes teaBubblePop {
+  0% { opacity: 0.35; transform: translateY(4px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+.dc-tea-opp-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+.dc-tea-bgm-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  max-width: 168px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--c-acc, var(--accent)) 42%, var(--line));
+  background: color-mix(in srgb, var(--c-acc, var(--accent)) 10%, var(--surface-solid));
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 180ms ease, opacity 180ms ease, transform 160ms var(--ease-spring);
+}
+.dc-tea-bgm-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+.dc-tea-bgm-btn.is-muted { opacity: 0.62; }
+.dc-bgm-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dc-bgm-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 11px;
+  flex: 0 0 auto;
+}
+.dc-bgm-bars i {
+  display: block;
+  width: 2px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--c-acc, var(--accent));
+}
+.dc-tea-bgm-btn.is-playing .dc-bgm-bars i:nth-child(1) { animation: dcBgmBar 760ms ease-in-out infinite; }
+.dc-tea-bgm-btn.is-playing .dc-bgm-bars i:nth-child(2) { animation: dcBgmBar 620ms ease-in-out 180ms infinite; }
+.dc-tea-bgm-btn.is-playing .dc-bgm-bars i:nth-child(3) { animation: dcBgmBar 840ms ease-in-out 90ms infinite; }
+@keyframes dcBgmBar {
+  0%, 100% { height: 3px; }
+  50% { height: 11px; }
+}
+
+.dc-tea-seat-btn {
+  flex: 0 0 auto;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-solid);
+  color: var(--ink-2);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 180ms ease, color 180ms ease, transform 160ms var(--ease-spring);
+}
+.dc-tea-seat-btn:hover {
+  border-color: var(--accent);
+  color: var(--ink);
+  transform: translateY(-1px);
+}
+
+/* 结算弹窗里的角色结语与茶印获得印章 */
+.ov-tea-seal {
+  margin: 10px 0 6px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1.4px solid var(--hanko);
+  background: var(--hanko-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  animation: teaSealStamp 440ms var(--ease-spring) both;
+}
+.ov-result-seal.is-logo svg { width: 24px; height: 24px; display: block; }
+.ov-tea-seal strong {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-family: var(--font-serif);
+  font-size: 14px;
+  color: var(--hanko);
+  letter-spacing: 0.06em;
+}
+.ov-tea-seal strong svg { width: 16px; height: 16px; display: inline-block; vertical-align: middle; }
+.ov-tea-seal span {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+@keyframes teaSealStamp {
+  0% { opacity: 0; transform: scale(1.16) rotate(-2deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+.ov-tea-quote {
+  margin: 8px 0 4px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  font-family: var(--font-serif);
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--ink);
+}
+
 /* ---------- 响应式断点（平板与手机端） ---------- */
 @media (max-width: 980px) {
   .dc-shell {
@@ -2902,25 +3604,38 @@ html.hard .vfx-scroll {
     flex-wrap: wrap;
     justify-content: flex-start;
   }
-  .dc-top-left { flex: 0 0 auto; order: 1; }
-  .dc-top-right { display: contents; }
+  .dc-top-left, .dc-top-right { display: contents; }
+  .dc-back-btn, .dc-brand { order: 1; }
   .dc-back-btn span, .dc-btn-lbl, .dc-brand-en { display: none; }
   .dc-back-btn, .dc-tool-btn { width: 32px; height: 32px; padding: 0; flex: 0 0 32px; }
   .dc-tool-btn { order: 2; }
   .dc-first-tool { margin-left: auto; }
   .dc-brand-mark { width: 22px; height: 17px; }
   .dc-brand-text h1 { font-size: 16px; letter-spacing: 0.12em; }
-  /* 窄屏仅两行：第一行标题+四枚圆键，第二行段位牌匾（本地预览附测试AI） */
-  .dc-rank-plaque {
+  /* 窄屏清爽两行：Row 1 标题+圆键，Row 2 模式切换+段位/茶印牌匾 */
+  .dc-mode-switch {
+    order: 9;
+    margin-left: 0;
+    height: 30px;
+    padding: 2px;
+    flex: 0 0 auto;
+  }
+  .dc-mode-tab {
+    height: 24px;
+    padding: 0 9px;
+    font-size: 11.5px;
+  }
+  .dc-rank-plaque, .dc-tea-plaque {
     order: 10;
-    flex: 1 1 55%;
+    flex: 1 1 130px;
     justify-content: center;
     height: 30px;
-    padding: 0 10px;
-    gap: 6px;
+    padding: 0 9px;
+    gap: 5px;
   }
-  .dc-rank-main strong { font-size: 12px; }
-  .dc-rank-sub { font-size: 10.5px; padding-left: 6px; }
+  .dc-rank-main strong, .dc-tea-plaque strong { font-size: 12px; }
+  .dc-rank-sub { font-size: 10.5px; padding-left: 5px; }
+  .dc-tea-seal-dot { width: 17px; height: 17px; font-size: 10px; }
   .dc-dev-pill {
     order: 11;
     flex: 0 0 auto;
@@ -2930,6 +3645,25 @@ html.hard .vfx-scroll {
     white-space: nowrap;
   }
   .dc-dev-pill select { font-size: 11px; }
+
+  .dc-tea-salon { padding: 0 10px 22px; margin-top: 10px; }
+  .ts-header { padding: 15px 14px; gap: 12px; }
+  .ts-head-left h2 { font-size: 19px; }
+  .ts-head-right { align-items: stretch; width: 100%; }
+  .ts-pips { justify-content: space-between; }
+  .dc-tea-opp-bar { gap: 8px; padding-bottom: 8px; margin-bottom: 8px; display: block; }
+  .dc-char-medallion { width: 36px; height: 36px; flex-basis: 36px; border-radius: 10px; }
+  .dc-char-medallion svg { width: 26px; height: 26px; }
+  .dc-char-name-row { padding-right: 0; }
+  .dc-char-name-row strong { font-size: 14.5px; }
+  .dc-char-bubble { font-size: 11.8px; padding: 5px 9px; margin-top: 2px; }
+  .dc-tea-opp-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 7px;
+  }
+  .dc-tea-bgm-btn { height: 26px; padding: 0 9px; font-size: 11px; max-width: 170px; }
+  .dc-tea-seat-btn { position: static; height: 26px; padding: 0 9px; font-size: 11px; }
 
   .dc-shell { padding: 0 10px; margin-top: 8px; }
   .dc-zone { padding: 10px 11px; border-radius: 16px; }

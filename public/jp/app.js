@@ -30,6 +30,7 @@
     settingsQuery: '',
     atlasCustom: undefined,
     calendarCustom: undefined,
+    teaTableCustom: undefined,
     curRoute: '',
   };
 
@@ -103,6 +104,10 @@
     if (!key || key === 'calendar') {
       state.calendarCustom = undefined;
       try { sessionStorage.removeItem('jp-cache-calendar'); } catch (e) {}
+    }
+    if (!key || key === 'tea') {
+      state.teaTableCustom = undefined;
+      try { sessionStorage.removeItem('jp-cache-tea'); } catch (e) {}
     }
   }
 
@@ -450,6 +455,20 @@
         if (state.calendarCustom === undefined) state.calendarCustom = null;
       }
       return state.calendarCustom;
+    });
+  }
+
+  async function ensureTeaTableCustom(force = false) {
+    if (!force && state.teaTableCustom !== undefined) return state.teaTableCustom;
+    return dedupFetch('tea-table', async () => {
+      try {
+        const d = await apiGet('/api/tea-table');
+        state.teaTableCustom = (d && d.custom) ? d.custom : null;
+        writeSessionCache('tea', { custom: state.teaTableCustom });
+      } catch (e) {
+        if (state.teaTableCustom === undefined) state.teaTableCustom = null;
+      }
+      return state.teaTableCustom;
     });
   }
 
@@ -3124,6 +3143,7 @@
       { id: 'fx', href: '#/admin/fx', jp: '字効', zh: '特效工坊 ✦' },
       { id: 'atlas', href: '#/admin/atlas', jp: '海図', zh: '海图编排' },
       { id: 'calendar', href: '#/admin/calendar', jp: '星歴', zh: '星历编排' },
+      { id: 'tea', href: '#/admin/tea', jp: '茶卓', zh: '星愿茶桌' },
       { id: 'users', href: '#/admin/users', jp: '常客', zh: '用户管理' },
       { id: 'music', href: '#/admin/music', jp: '音盒', zh: '八音盒' },
       { id: 'links', href: '#/admin/links', jp: '隣席', zh: '友链管理' },
@@ -3246,6 +3266,48 @@
               await apiSend('PUT', '/api/admin/calendar', { custom: null });
               state.calendarCustom = null;
               writeSessionCache('calendar', { custom: null });
+            },
+          });
+        }
+        state._cleanup = () => {
+          if (edInst && edInst.destroy) edInst.destroy();
+        };
+      },
+    };
+  }
+
+  /* ---------- 后台 1.7：星愿茶话厅编排（角色专属音乐、卡片描述与台词 + D1 云端持久化） ---------- */
+  async function renderAdminTeaTable() {
+    const guard = requireAdminView();
+    if (guard) return guard;
+    const [musicRaw, teaCustom] = await Promise.all([
+      apiGet('/api/music').catch(() => []),
+      ensureTeaTableCustom(true),
+    ]);
+    const musicList = Array.isArray(musicRaw) ? musicRaw : [];
+    const body = `<div id="adminTeaHost"></div>`;
+    return {
+      html: adminShell('tea', body),
+      bind() {
+        const host = document.getElementById('adminTeaHost');
+        let edInst = null;
+        if (host && window.TeaTableAdmin && window.TeaTableAdmin.mount) {
+          edInst = window.TeaTableAdmin.mount(host, {
+            musicList,
+            customConfig: teaCustom || null,
+            toast,
+            playSfx,
+            isPreview: false,
+            previewSalonUrl: '/games/quality/?mode=tea',
+            async onSave(payload) {
+              const res = await apiSend('PUT', '/api/admin/tea-table', { custom: payload });
+              state.teaTableCustom = (res && res.custom) ? res.custom : (payload || null);
+              writeSessionCache('tea', { custom: state.teaTableCustom });
+            },
+            async onReset() {
+              await apiSend('PUT', '/api/admin/tea-table', { custom: null });
+              state.teaTableCustom = null;
+              writeSessionCache('tea', { custom: null });
             },
           });
         }
@@ -4889,6 +4951,7 @@
         else if (sub === 'fx') res = renderFxLab();
         else if (sub === 'atlas') res = await renderAdminAtlas();
         else if (sub === 'calendar') res = await renderAdminCalendar();
+        else if (sub === 'tea') res = await renderAdminTeaTable();
         else if (sub === 'users') res = await renderAdminUsers();
         else if (sub === 'music') res = await renderAdminMusic();
         else if (sub === 'links') res = await renderAdminLinks();

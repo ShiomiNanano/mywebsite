@@ -140,22 +140,23 @@ function simOutcome(g, selfHand, oppHand, mine, theirs) {
   sSpec = Math.min(sSpec, CONF.cap); oSpec = Math.min(oSpec, CONF.cap);
   sPl = Math.min(sPl, sSpec); oPl = Math.min(oPl, oSpec);
 
-  return { res, sSpec, oSpec, sPl, oPl, sPts, oPts, sC, oC, deal, kill };
+  return { res, sSpec, oSpec, sPl, oPl, sPts, oPts, sC, oC, deal, kill, rawS, rawO, sP, oP, umb, sealedSelf, sealedOpp, sKeep, oKeep, sD, oD, cutS, cutO };
 }
 
-function nmValue(o, R) {
+function nmValue(o, R, nmv) {
   if (o.kill === 'self') return 1e4;
   if (o.kill === 'opp') return -1e4;
   if (o.oSpec === 0) return 1e4;
   if (o.sSpec === 0) return -1e4;
+  const W = nmv || NMV;
   const wd = (R + 1) <= o.deal;
-  let v = NMV.card * (o.sSpec - o.oSpec) + NMV.play * (o.sPl - o.oPl) + NMV.pts * (o.sPts - o.oPts) + NMV.col * (o.sC - o.oC);
+  let v = W.card * (o.sSpec - o.oSpec) + W.play * (o.sPl - o.oPl) + W.pts * (o.sPts - o.oPts) + W.col * (o.sC - o.oC);
   if (o.oPl === 0) v += (wd ? 2 : 400);
   if (o.sPl === 0) v -= (wd ? 4 : 400);
   return v;
 }
 
-function shadowPick(g, side, cfg) {
+function shadowPick(g, side, cfg, profile) {
   const R = g.round;
   const self = side === 'me' ? g.me : g.ai;
   const opp = side === 'me' ? g.ai : g.me;
@@ -203,7 +204,12 @@ function shadowPick(g, side, cfg) {
   for (const p of cand) {
     const myPlay = [self.hand[p[0]], self.hand[p[1]]];
     let v = 0;
-    for (const d of dist) v += d.w * nmValue(simOutcome(g, self.hand, d.hand, myPlay, d.play), R);
+    for (const d of dist) {
+      const sim = simOutcome(g, self.hand, d.hand, myPlay, d.play);
+      let sc = nmValue(sim, R, profile && profile.nmv);
+      if (profile && profile.styleBonus) sc += profile.styleBonus(sim, myPlay, d.play, self.hand, g, R);
+      v += d.w * sc;
+    }
     vals.push([p, v]);
     if (v > bv) { bv = v; best = p; }
   }
@@ -225,6 +231,10 @@ function shadowPick(g, side, cfg) {
 }
 
 function pickPairs(g, side, difficulty) {
+  if (side === 'ai' && g && g._mode === 'tea' && g._char) {
+    const p = shadowPick(g, side, g._char.aiCfg, g._char);
+    if (p && p.length) return p;
+  }
   const cfg = LEVEL[difficulty] || LEVEL.normal;
   const me = side === 'me' ? g.me : g.ai;
   const idx = playIdx(me.hand, g.round);
@@ -253,6 +263,18 @@ const $ = (id) => document.getElementById(id);
 let g = null, sel = [], phase = 'ready', STARTED = false, msg = '';
 let playTimers = [];
 let clashState = null;
+let GAME_MODE = 'classic';
+let TEA_CHAR = null;
+let TEA_LAST_TALK_R = -9;
+
+function isTeaMatch() {
+  return !!(g && g._mode === 'tea' && g._char);
+}
+function isNightmareActive() {
+  if (!g || g._pvp) return false;
+  if (g._mode === 'tea') return !!(g._char && g._char.eclipse);
+  return aiLevel() === 'nightmare';
+}
 
 function clearPlayTimers() {
   while (playTimers.length) clearTimeout(playTimers.shift());
@@ -504,13 +526,13 @@ function sfx(name, kind) {
 }
 
 let omenIntroTimer = 0;
-function playOmenIntro(isHaunt) {
+function playOmenIntro(isHaunt, customKicker, customTitle) {
   const el = $('omenIntro');
   if (!el) return;
   clearTimeout(omenIntroTimer);
   const k = $('omenIntroKicker'), t = $('omenIntroTitle');
-  if (k) k.textContent = isHaunt ? 'OMEN · REWARD ×2' : 'NIGHTMARE · UNOBSERVABLE';
-  if (t) t.textContent = isHaunt ? '它盯上你了 · 本局胜分 ×2' : '噩梦 · 观测已遮蔽';
+  if (k) k.textContent = customKicker || (isHaunt ? 'OMEN · REWARD ×2' : 'NIGHTMARE · UNOBSERVABLE');
+  if (t) t.textContent = customTitle || (isHaunt ? '它盯上你了 · 本局胜分 ×2' : '噩梦 · 观测已遮蔽');
   el.classList.remove('on');
   void el.offsetWidth;
   el.classList.add('on');
@@ -1171,7 +1193,7 @@ function paintClashPill() {
   const pill = $('clashPill');
   if (!pill) return;
   if (!clashState) {
-    const isNm = g && !g._pvp && aiLevel() === 'nightmare';
+    const isNm = isNightmareActive();
     const sym = isNm ? '◈' : '✦';
     pill.className = 'dc-clash-pill';
     pill.innerHTML = phase === 'deal'
@@ -1193,10 +1215,180 @@ function paintClashPill() {
     + '<span class="dc-clash-verdict ' + st.res + '">' + verdict + '</span>';
 }
 
+/* ===================== 角色茶桌 · 选座大厅与对手台词（严格独立） ===================== */
+function showTeaLine(char, kind, isSig) {
+  const box = $('teaDialogue'), txt = $('teaDialogueText');
+  if (!box || !txt || !window.TeaTable || !char) return;
+  const line = TeaTable.pickLine(char, kind);
+  if (!line) return;
+  txt.textContent = '「' + line + '」';
+  box.classList.remove('is-pop', 'is-sig');
+  void box.offsetWidth;
+  box.classList.add('is-pop');
+  if (isSig) box.classList.add('is-sig');
+  if (g) TEA_LAST_TALK_R = g.round || 0;
+}
+
+function paintModeUi() {
+  const teaOn = GAME_MODE === 'tea';
+  const cBtn = $('modeClassicBtn'), tBtn = $('modeTeaBtn');
+  if (cBtn) { cBtn.classList.toggle('is-active', !teaOn); cBtn.setAttribute('aria-selected', !teaOn ? 'true' : 'false'); }
+  if (tBtn) { tBtn.classList.toggle('is-active', teaOn); tBtn.setAttribute('aria-selected', teaOn ? 'true' : 'false'); }
+  if ($('rankPlaque')) $('rankPlaque').hidden = teaOn;
+  if ($('teaPlaque')) $('teaPlaque').hidden = !teaOn;
+  document.documentElement.classList.toggle('is-tea-mode', teaOn);
+  paintTeaPlaque();
+}
+
+function paintTeaPlaque() {
+  if (!window.TeaTable) return;
+  const st = TeaTable.loadStore();
+  const reg = TeaTable.regularSealCount(st);
+  const bossDone = TeaTable.recordOf(st, 'NanaNo').sealed;
+  const titleEl = $('teaPlaqueTitle'), cntEl = $('teaPlaqueCount'), icoEl = $('teaPlaqueIcon');
+  if (titleEl) titleEl.textContent = TEA_CHAR ? TEA_CHAR.name : '星愿茶话厅';
+  if (cntEl) cntEl.textContent = bossDone ? '全印 8/8' : ('茶印 ' + reg + '/7');
+  if (icoEl && window.CardArt) {
+    const suit = TEA_CHAR ? TEA_CHAR.suit : '☕️';
+    const key = TEA_CHAR ? TEA_CHAR.suitKey : 'coffee';
+    icoEl.className = 'dc-tea-seal-dot s-' + key;
+    const h = CardArt.miniIconSvg(suit);
+    if (icoEl._html !== h) { icoEl.innerHTML = h; icoEl._html = h; }
+  }
+}
+
+function paintTeaBgmBtn(st) {
+  const btn = $('teaBgmBtn'), nameEl = $('teaBgmName');
+  if (!btn || !window.TeaTable) return;
+  const info = st || TeaTable.bgm.state();
+  const show = isTeaMatch() && info.hasBgm;
+  btn.hidden = !show;
+  if (!show) return;
+  btn.classList.toggle('is-playing', !!info.playing);
+  btn.classList.toggle('is-muted', !!info.muted);
+  if (nameEl) nameEl.textContent = info.muted ? '已静音' : (info.title || '专属曲');
+  btn.title = info.muted ? '点击播放角色专属音乐：' + (info.title || '') : '正在播放：' + (info.title || '') + '（点击暂停）';
+}
+
+function paintTeaOppBar() {
+  const bar = $('teaOppBar');
+  if (!bar) return;
+  const tea = isTeaMatch();
+  bar.hidden = !tea;
+  if (!tea) return;
+  const c = g._char;
+  bar.style.setProperty('--c-acc', c.accent);
+  bar.classList.toggle('is-boss', !!c.eclipse);
+  const med = $('teaCharMedallion');
+  if (med) {
+    med.className = 'dc-char-medallion s-' + c.suitKey;
+    const svg = window.CardArt ? CardArt.cardEmblemSvg(c.suit, '彩') : '';
+    if (med._html !== svg) { med.innerHTML = svg; med._html = svg; }
+  }
+  if ($('teaCharName')) $('teaCharName').textContent = c.name;
+  const sig = $('teaCharSig');
+  if (sig && window.CardArt) {
+    const h = '<span>本命</span>' + CardArt.miniIconSvg(c.suit) + '<b>彩3</b>';
+    if (sig._html !== h) { sig.innerHTML = h; sig._html = h; }
+  }
+  paintTeaBgmBtn();
+}
+
+function openTeaSalon() {
+  if (!window.TeaTable) return;
+  TeaTable.bgm.stop();
+  clearPlayTimers();
+  clearFx();
+  clashState = null;
+  STARTED = false;
+  TEA_CHAR = null;
+  if ($('ov')) $('ov').classList.remove('on');
+  document.documentElement.classList.remove('hard');
+  const metaTc = document.querySelector('meta[name="theme-color"]');
+  if (metaTc) metaTc.setAttribute('content', currentMood().tc);
+  const salon = $('teaSalon'), shell = $('gameShell');
+  if (shell) shell.hidden = true;
+  if (salon) {
+    salon.hidden = false;
+    salon.innerHTML = TeaTable.renderSalonHtml({ activeId: '' });
+    salon.querySelectorAll('button.ts-card[data-char]').forEach((btn) => {
+      btn.addEventListener('click', () => seatTeaChar(btn.getAttribute('data-char')));
+    });
+    const devUnlockBtn = $('teaDevUnlockBtn');
+    if (devUnlockBtn) {
+      devUnlockBtn.addEventListener('click', () => {
+        TeaTable.setDevUnlock(!TeaTable.getDevUnlock());
+        openTeaSalon();
+      });
+    }
+    const devResetBtn = $('teaDevResetBtn');
+    if (devResetBtn) {
+      devResetBtn.addEventListener('click', () => {
+        TeaTable.resetStore();
+        TeaTable.setDevUnlock(false);
+        paintTeaPlaque();
+        openTeaSalon();
+      });
+    }
+  }
+  paintTeaPlaque();
+}
+
+function seatTeaChar(charId) {
+  if (!window.TeaTable || !TeaTable.isUnlocked(charId)) return;
+  TEA_CHAR = TeaTable.getChar(charId);
+  GAME_MODE = 'tea';
+  paintModeUi();
+  if ($('teaSalon')) $('teaSalon').hidden = true;
+  if ($('gameShell')) $('gameShell').hidden = false;
+  sfx('pick');
+  TeaTable.bgm.playForChar(TEA_CHAR);
+  start();
+}
+
+function syncModeUrl(mode) {
+  try {
+    const u = new URL(location.href);
+    if (mode === 'tea') u.searchParams.set('mode', 'tea');
+    else { u.searchParams.delete('mode'); u.searchParams.delete('char'); }
+    history.replaceState(null, '', u.pathname + u.search + u.hash);
+  } catch (e) {}
+}
+
+function setGameMode(nextMode) {
+  if (nextMode !== 'classic' && nextMode !== 'tea') return;
+  if (nextMode === GAME_MODE) {
+    if (nextMode === 'tea' && $('teaSalon') && $('teaSalon').hidden) openTeaSalon();
+    return;
+  }
+  if (GAME_MODE === 'classic' && STARTED && g && !g.over && !g._pvp) {
+    const cut = lossDeduction(matchScore(g));
+    if (!window.confirm('当前经典段位局尚未打完，切去角色茶桌会按中途离场扣 ' + cut + ' 分。确定切换吗？')) return;
+    RANK.rating = Math.max(0, RANK.rating - cut);
+    RANK.losses++; RANK.streak = 0;
+    saveRank(RANK); paintRank();
+    pushAbandon();
+  }
+  GAME_MODE = nextMode;
+  syncModeUrl(nextMode);
+  paintModeUi();
+  sfx('pick');
+  if (nextMode === 'tea') {
+    openTeaSalon();
+  } else {
+    if (window.TeaTable) TeaTable.bgm.stop();
+    TEA_CHAR = null;
+    if ($('teaSalon')) $('teaSalon').hidden = true;
+    if ($('gameShell')) $('gameShell').hidden = false;
+    start();
+  }
+}
+
 function render() {
   if (!g) return;
   const r = g.round;
-  const isNm = !g._pvp && aiLevel() === 'nightmare';
+  const tea = isTeaMatch();
+  const isNm = isNightmareActive();
   document.documentElement.classList.toggle('hard', isNm);
   const metaTc = document.querySelector('meta[name="theme-color"]');
   if (metaTc) metaTc.setAttribute('content', isNm ? '#0b0910' : currentMood().tc);
@@ -1206,16 +1398,23 @@ function render() {
     if (s.textContent !== (isNm ? '蝕' : '記')) s.textContent = isNm ? '蝕' : '記';
   });
 
-  /* 1. 对手信息与已知记牌（噩梦难度下彻底遮蔽已知牌，仅显示「— 不可观测 —」） */
+  paintTeaOppBar();
+
+  /* 1. 对手信息与已知记牌（噩梦/终幕日蚀下彻底遮蔽已知牌，仅显示「— 不可观测 —」） */
   if (!g._pvp) {
     const aiSpec = specOf(g.ai.hand);
     const aiCold = aiSpec.filter((c) => !isPlayable(c, r)).length;
     const badge = $('oppBadge');
     if (badge) {
-      badge.textContent = isNm ? (g.haunt ? '噩梦降临 · ×2' : '噩梦') : '对手';
+      if (tea) {
+        badge.textContent = isNm ? '茶客(?)' : '茶客';
+      } else {
+        badge.textContent = isNm ? (g.haunt ? '噩梦降临 · ×2' : '噩梦') : '对手';
+      }
       badge.classList.toggle('is-nightmare', isNm);
     }
-    $('oppLbl').textContent = (isNm ? '' : '对手 · ') + '手牌 ' + g.ai.hand.length + ' 张'
+    const oppPrefix = tea ? (g._char.name + ' · ') : (isNm ? '' : '对手 · ');
+    $('oppLbl').textContent = oppPrefix + '手牌 ' + g.ai.hand.length + ' 张'
       + (!isNm && aiCold ? '（' + aiCold + ' 张冷却中）' : '');
     if (isNm) {
       setHTML('oppKnown', '<span class="dc-known-obscured">— 不可观测 —</span>');
@@ -1341,19 +1540,65 @@ function render() {
   const ov = $('ov');
   if (phase === 'over') {
     const t = $('ovTitle'), rs = $('ovReason'), seal = $('ovSeal');
+    const teaQuoteEl = $('ovTeaQuote'), teaSealEl = $('ovTeaSeal'), chSeatBtn = $('ovChangeSeat');
+    if (chSeatBtn) chSeatBtn.hidden = !tea;
     if (!g._ranked) {
       g._ranked = true;
-      applyRank(g.winner);
+      if (tea) {
+        g._teaRes = TeaTable.recordResult(g._char.id, g.winner);
+        paintTeaPlaque();
+        const box = $('ovRank');
+        const rec = g._teaRes.rec;
+        if (box) {
+          box.textContent = '角色茶桌 · vs ' + g._char.name + '（累计 ' + rec.wins + ' 胜 ' + rec.losses + ' 负 · 不影响经典段位）';
+        }
+        showTeaLine(g._char, g.winner === 'me' ? 'defeat' : 'victory', g.winner === 'me');
+      } else {
+        applyRank(g.winner);
+      }
       sfx(g.winner === 'me' ? 'win' : g.winner === 'ai' ? 'lose' : 'tie');
     }
-    if (seal) seal.textContent = g.winner === 'me' ? '勝' : g.winner === 'ai' ? '負' : '和';
+    if (seal) {
+      if (tea && g.winner === 'me' && window.CardArt) {
+        seal.className = 'ov-result-seal is-logo s-' + g._char.suitKey;
+        seal.innerHTML = CardArt.miniIconSvg(g._char.suit);
+      } else {
+        seal.className = 'ov-result-seal';
+        seal.textContent = g.winner === 'me' ? '勝' : g.winner === 'ai' ? '負' : '和';
+      }
+    }
     t.textContent = g.winner === 'me' ? '你赢了' : g.winner === 'ai' ? '惜败一局' : '握手言和';
     t.className = g.winner === 'me' ? 'win' : g.winner === 'ai' ? 'lose' : 'tie';
     rs.textContent = g.reason + ' · 共 ' + g.round + ' 回合';
-    const om = $('ovOmen');
-    if (om) {
-      om.textContent = RANK.omen ? '……有什么东西正朝这边过来。下一局，它不会留手。' : '';
-      om.className = 'ov-omen' + (RANK.omen ? ' on' : '');
+    if (tea) {
+      if (teaQuoteEl) {
+        const ql = TeaTable.pickLine(g._char, g.winner === 'me' ? 'defeat' : 'victory');
+        teaQuoteEl.textContent = g._char.name + '：「' + ql + '」';
+        teaQuoteEl.hidden = !ql;
+      }
+      if (teaSealEl) {
+        const tr = g._teaRes || {};
+        const sealIco = window.CardArt ? CardArt.miniIconSvg(g._char.suit) : '';
+        if (tr.bossJustUnlocked) {
+          teaSealEl.innerHTML = '<strong>' + sealIco + ' 获得「' + escT(g._char.name) + '」茶印！</strong><span>✦ 七印齐聚 · 终幕秘座「神秘鲸鱼女子」已于星愿茶话厅显现！</span>';
+          teaSealEl.hidden = false;
+        } else if (tr.isFirstSeal) {
+          teaSealEl.innerHTML = '<strong>' + sealIco + ' 首次获胜！获得「' + escT(g._char.name) + '」茶印</strong><span>咖啡馆茶印 ' + tr.regularSeals + ' / 7</span>';
+          teaSealEl.hidden = false;
+        } else {
+          teaSealEl.hidden = true;
+        }
+      }
+      const om = $('ovOmen');
+      if (om) { om.textContent = ''; om.className = 'ov-omen'; }
+    } else {
+      if (teaQuoteEl) teaQuoteEl.hidden = true;
+      if (teaSealEl) teaSealEl.hidden = true;
+      const om = $('ovOmen');
+      if (om) {
+        om.textContent = RANK.omen ? '……有什么东西正朝这边过来。下一局，它不会留手。' : '';
+        om.className = 'ov-omen' + (RANK.omen ? ' on' : '');
+      }
     }
     const radar = $('ovRadar');
     if (radar && !g._pvp && g.hist && g.hist.length) {
@@ -1417,6 +1662,24 @@ function start() {
   clearPlayTimers();
   clearFx();
   clashState = null;
+  if (GAME_MODE === 'tea') {
+    if (!window.TeaTable || !TEA_CHAR) { openTeaSalon(); return; }
+    g = newGame(Date.now() & 0x7fffffff);
+    g._mode = 'tea';
+    g._char = TEA_CHAR;
+    g.level = TEA_CHAR.eclipse ? 'nightmare' : ('tea:' + TEA_CHAR.id);
+    closeLog();
+    sel = []; phase = 'select'; msg = '';
+    TEA_LAST_TALK_R = -9;
+    nextRound(g);
+    TeaTable.ensureSignatureCard(g, TEA_CHAR.suit);
+    phase = g.over ? 'over' : 'ready';
+    STARTED = false;
+    paintTeaPlaque();
+    render();
+    showTeaLine(TEA_CHAR, 'open', false);
+    return;
+  }
   const haunt = !!RANK.omen;
   RANK.omen = 0;
   saveRank(RANK);
@@ -1437,8 +1700,12 @@ function start() {
 function primary() {
   if (phase === 'ready') {
     phase = 'select'; STARTED = true; sel = [];
-    if (!g._pvp && aiLevel() === 'nightmare') playOmenIntro(!!g.haunt);
-    else sfx('deal');
+    if (isNightmareActive()) {
+      if (isTeaMatch()) playOmenIntro(false, 'ECLIPSE · UNOBSERVABLE', g._char.name + ' · 观测已遮蔽');
+      else playOmenIntro(!!g.haunt);
+    } else {
+      sfx('deal');
+    }
     render();
     return;
   }
@@ -1592,6 +1859,16 @@ function playPair() {
         const vfxDur = paintSkillFx(res.sk);
         const holdMs = vfxDur > 0 ? Math.max(900, vfxDur - 140) : 780;
 
+        /* 角色茶桌：触发本命彩卡或关键胜负时给出轻量台词气泡 */
+        if (isTeaMatch()) {
+          const sigFired = (res.sk || []).some((x) => x.side === 'ai' && x.type === g._char.suit);
+          if (sigFired) {
+            showTeaLine(g._char, 'sig', true);
+          } else if ((res.result === 'ai' || res.result === 'me') && (g.round === 1 || (g.round - TEA_LAST_TALK_R) >= 2 || (res.loot && res.loot.length >= 2))) {
+            showTeaLine(g._char, res.result === 'ai' ? 'winRound' : 'loseRound', false);
+          }
+        }
+
         /* 第 4 拍：柔和收牌（直接切原槽位 class，零重建） */
         playTimers.push(setTimeout(() => {
           if (res.result === 'me') {
@@ -1631,6 +1908,7 @@ function playPair() {
 }
 
 function doRestart() {
+  if (isTeaMatch()) { start(); return; }
   if (RANK.omen) { RANK.omen = 0; RANK.streak = 0; saveRank(RANK); paintRank(); }
   if (STARTED && g && !g.over) {
     const cut = lossDeduction(matchScore(g));
@@ -1673,7 +1951,8 @@ function buildMatchTxt(g2) {
   const resTxt = (r) => (r === 'me' ? '我方' : r === 'ai' ? '对方' : '平局');
   const after = typeof g2.rankAfter === 'number' ? g2.rankAfter : RANK.rating;
   const before = typeof g2.rankBefore === 'number' ? g2.rankBefore : after - (g2.rankDelta || 0);
-  const deltaTxt = before + ' → ' + after + '（' + (after >= before ? '+' : '') + (after - before) + '）';
+  const isTea = g2._mode === 'tea' && g2._char;
+  const deltaTxt = isTea ? '不计入经典段位' : (before + ' → ' + after + '（' + (after >= before ? '+' : '') + (after - before) + '）');
   const meSp = specOf(g2.me.hand).length, aiSp = specOf(g2.ai.hand).length;
 
   const L = [
@@ -1684,8 +1963,9 @@ function buildMatchTxt(g2) {
     kv('导出时间', stampNow()),
     kv('对局用时', durTxt(Date.now() - (g2.t0 || Date.now()))),
     kv('规则版本', DOC_VER),
-    kv('AI 难度', LEVEL_NAME[g2.level] || g2.level || '-'),
-    kv('段位', (g2.tierBefore || '-') + '（' + before + ' 分）'),
+    kv('对局模式', isTea ? ('星愿茶话厅 · ' + g2._char.name) : '经典段位'),
+    kv('AI 难度', isTea ? (g2._char.name + ' 专属牌风') : (LEVEL_NAME[g2.level] || g2.level || '-')),
+    kv('段位', isTea ? '角色茶桌独立记录' : ((g2.tierBefore || '-') + '（' + before + ' 分）')),
     kv('被盯上的局', g2.haunt ? '是（连胜彩蛋）' : '否'),
     kv('随机种子', String(g2.seed)),
     kv('结果', win),
@@ -1776,7 +2056,13 @@ document.querySelectorAll('[data-close]').forEach((btn) => {
 $('primary').onclick = primary;
 $('restart').onclick = doRestart;
 $('ovAgain').onclick = start;
-if ($('diff')) $('diff').onchange = start;
+if ($('modeClassicBtn')) $('modeClassicBtn').onclick = () => setGameMode('classic');
+if ($('modeTeaBtn')) $('modeTeaBtn').onclick = () => setGameMode('tea');
+if ($('teaPlaque')) $('teaPlaque').onclick = () => { if (GAME_MODE === 'tea') openTeaSalon(); };
+if ($('teaChangeSeatBtn')) $('teaChangeSeatBtn').onclick = openTeaSalon;
+if ($('teaBgmBtn')) $('teaBgmBtn').onclick = () => { if (window.TeaTable) TeaTable.bgm.toggle(); };
+if ($('ovChangeSeat')) $('ovChangeSeat').onclick = openTeaSalon;
+if ($('diff')) $('diff').onchange = () => { if (GAME_MODE === 'classic') start(); };
 if ($('moodBtn')) $('moodBtn').onclick = cycleMood;
 if ($('rulesOpenBtn')) $('rulesOpenBtn').onclick = () => $('rulesModal').classList.add('on');
 if ($('rankPlaque')) $('rankPlaque').onclick = () => {
@@ -1801,10 +2087,11 @@ if ($('resetRank')) $('resetRank').onclick = () => {
   start();
 };
 
-/* 返回游艺角（稳定直达主站游艺角页） */
+/* 返回游艺角（预览回预览游艺角，正式站回 /#/games） */
 if ($('backBtn')) {
   $('backBtn').addEventListener('click', () => {
-    window.location.href = '/#/games';
+    const inPrev = (location.pathname || '').indexOf('/.preview/') >= 0;
+    window.location.href = inPrev ? '/.preview/jp-redesign/#/games' : '/#/games';
   });
 }
 
@@ -1837,12 +2124,13 @@ if ($('sfxBtn')) {
   };
 }
 
-/* 离开惩罚（仅单机已开局未结束） */
+/* 离开惩罚（仅经典段位已开局未结束；角色茶桌完全豁免） */
 window.addEventListener('beforeunload', (e) => {
-  if (STARTED && g && !g.over && !g._pvp) { e.preventDefault(); e.returnValue = ''; return ''; }
+  if (STARTED && g && !g.over && !g._pvp && g._mode !== 'tea') { e.preventDefault(); e.returnValue = ''; return ''; }
 });
 window.addEventListener('pagehide', () => {
-  if (STARTED && g && !g.over && !g._pvp) {
+  if (window.TeaTable) TeaTable.bgm.stop();
+  if (STARTED && g && !g.over && !g._pvp && g._mode !== 'tea') {
     try {
       RANK.rating = Math.max(0, RANK.rating - lossDeduction(matchScore(g)));
       RANK.losses++; RANK.streak = 0; saveRank(RANK); pushAbandon();
@@ -1856,6 +2144,7 @@ if (/^(localhost|127\.0\.0\.1|::1)$/.test(location.hostname || '')) {
   window.__qcFx = (list) => paintSkillFx(Array.isArray(list) ? list : [list]);
   window.__qcFxPlay = paintSkillFx;
   window.__qcFxList = Object.keys(SKILL).map((t) => ({ type: t, name: SKILL[t] }));
+  window.__qcGetState = () => g;
   const devFx = $('devFxSel');
   if (devFx) {
     devFx.addEventListener('change', () => {
@@ -1869,11 +2158,45 @@ if (/^(localhost|127\.0\.0\.1|::1)$/.test(location.hostname || '')) {
   }
 }
 
-/* 启动初始化 */
+/* 启动初始化（支持 ?mode=tea 直达星愿茶话厅，默认无参仍进经典段位） */
 applyMood(currentMood().id);
 paintCodex();
-if (RANK.omen) { RANK.omen = 0; RANK.streak = 0; saveRank(RANK); }
-start();
+if (window.TeaTable) {
+  TeaTable.bgm.onChange(paintTeaBgmBtn);
+  TeaTable.initCustom(() => {
+    if (GAME_MODE === 'tea') {
+      if ($('teaSalon') && !$('teaSalon').hidden) {
+        openTeaSalon();
+      } else if (TEA_CHAR) {
+        TeaTable.bgm.playForChar(TEA_CHAR);
+        paintTeaOppBar();
+      }
+    }
+  });
+}
+(function bootGame() {
+  let initMode = 'classic';
+  let initChar = '';
+  try {
+    const sp = new URLSearchParams(location.search);
+    if (sp.get('mode') === 'tea' && window.TeaTable) {
+      initMode = 'tea';
+      initChar = sp.get('char') || '';
+    }
+  } catch (e) {}
+  GAME_MODE = initMode;
+  paintModeUi();
+  if (initMode === 'tea') {
+    if (initChar && TeaTable.isUnlocked(initChar)) {
+      seatTeaChar(initChar);
+    } else {
+      openTeaSalon();
+    }
+  } else {
+    if (RANK.omen) { RANK.omen = 0; RANK.streak = 0; saveRank(RANK); }
+    start();
+  }
+})();
 paintSync();
 loadRemoteRank();
 

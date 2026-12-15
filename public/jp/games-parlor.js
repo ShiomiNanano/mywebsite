@@ -211,26 +211,29 @@
         </div>
 
         <div class="games-layout">
-          <!-- 主推游戏：幻梦牌 · Dream Card（同页平滑进出，点牌桌左上角返回直接回到本页） -->
-          <a class="game-hero-card stagger" style="--i:0" href="/games/quality/">
-            <div class="gh-deck" aria-hidden="true">
+          <!-- 主推游戏：幻梦牌 · Dream Card（双入口直达：经典段位 / 星愿茶话厅） -->
+          <article class="game-hero-card is-dual stagger" style="--i:0">
+            <a class="gh-deck" href="/games/quality/" aria-label="进入幻梦牌经典段位">
               <span class="gh-card-back c1"></span>
               <span class="gh-card-back c2"></span>
-            </div>
+            </a>
             <div class="gh-body">
               <div class="gh-badges">
                 <span class="gh-featured-tag">★ 咖啡馆主推</span>
                 <span class="gh-sub-tag">和纸塔罗牌桌</span>
-                <span class="gh-sub-tag">七段位 AI · 噩梦日蚀</span>
+                <span class="gh-sub-tag">经典段位 · 星愿茶话厅</span>
               </div>
-              <h2 class="gh-title">幻梦牌 <span class="gh-en">Dream Card</span></h2>
+              <h2 class="gh-title"><a href="/games/quality/">幻梦牌 <span class="gh-en">Dream Card</span></a></h2>
               <p class="gh-desc">
-                专属于白日梦咖啡馆的原创双人心理博弈卡牌。八种角色塔罗纹章、朝夕夜和纸牌桌与专属彩卡融合演出，随时挑战七段位 AI 冲榜与不可观测的噩梦日蚀。
+                专属于白日梦咖啡馆的原创双人心理博弈卡牌。可挑战七段位 AI 冲榜与噩梦日蚀，也可步入「星愿茶话厅」与小说中的 8 位茶客对坐切磋、收集专属角色茶印。
               </p>
             </div>
-            <span class="gh-cta">进入牌桌 →</span>
+            <div class="gh-actions">
+              <a class="gh-cta is-classic" href="/games/quality/">经典段位 →</a>
+              <a class="gh-cta is-tea" href="/games/quality/?mode=tea">✦ 星愿茶话厅 →</a>
+            </div>
             ${tierBoardHtml(rankTops, esc)}
-          </a>
+          </article>
 
           <!-- 下方两列轻休闲小游戏：直接站内平滑进出 -->
           <div class="games-sub-grid">

@@ -4,7 +4,53 @@
    严格使用站内 CSS 变量，完美适配「朝 / 夕 / 夜」三套主题。
    ============================================================================ */
 
-/* ---------- 游艺角主页：主推卡段位榜 + 轻游戏杯垫卡 ---------- */
+/* ---------- 游艺角主页：主推卡双入口按钮 + 段位榜 + 轻游戏杯垫卡 ---------- */
+.game-hero-card.is-dual:hover .gh-cta {
+  transform: none;
+  filter: none;
+}
+.gh-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 162px;
+}
+.gh-actions .gh-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  padding: 11px 20px;
+  font-size: 14px;
+}
+.gh-actions .gh-cta:hover {
+  transform: translateY(-2px) scale(1.02);
+  filter: brightness(1.05);
+}
+.gh-actions .gh-cta.is-tea {
+  background: var(--surface-solid);
+  color: var(--accent);
+  border: 1.4px solid var(--accent);
+  box-shadow: var(--shadow-sm);
+}
+.gh-actions .gh-cta.is-tea:hover {
+  background: var(--accent);
+  color: #fffdf8;
+  filter: none;
+}
+@media (max-width: 780px) {
+  .gh-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+  }
+  .gh-actions .gh-cta {
+    padding: 11px 12px;
+    font-size: 13.5px;
+  }
+}
+
 .gp-hero-wrap {
   display: flex;
   flex-direction: column;

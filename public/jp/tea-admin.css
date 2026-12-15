@@ -1,0 +1,326 @@
+/* ============================================================================
+   店长后台 · 星愿茶话厅编排样式 (tea-admin.css)
+   与主站朝/夕/夜三套和纸时光色板完全共用 CSS 变量
+   ============================================================================ */
+.ta-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ta-top-bar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  padding: 20px 22px;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+}
+.ta-kicker {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  color: var(--warm);
+  margin-bottom: 4px;
+}
+.ta-top-bar h2 {
+  margin: 0 0 5px;
+  font-family: var(--font-serif);
+  font-size: 21px;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+.ta-top-bar p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.ta-studio-grid {
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .ta-studio-grid { grid-template-columns: 1fr; }
+}
+
+.ta-char-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+}
+@media (max-width: 900px) {
+  .ta-char-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ta-char-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: var(--surface-soft);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 180ms ease, background-color 180ms ease, transform 160ms ease;
+}
+.ta-char-btn:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-solid);
+}
+.ta-char-btn.is-on {
+  background: var(--surface-solid);
+  border-color: var(--c-acc, var(--accent));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-acc, var(--accent)) 18%, transparent);
+}
+.ta-char-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  flex: 0 0 34px;
+  display: grid;
+  place-items: center;
+  color: var(--c-acc, var(--accent));
+  background: color-mix(in srgb, var(--c-acc, var(--accent)) 12%, var(--surface-solid));
+  border: 1px solid color-mix(in srgb, var(--c-acc, var(--accent)) 30%, transparent);
+}
+.ta-ico { width: 18px; height: 18px; display: block; }
+.ta-char-info {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.ta-char-info strong {
+  font-family: var(--font-serif);
+  font-size: 14px;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ta-char-info small {
+  font-size: 11px;
+  color: var(--ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ta-char-badges {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  flex: 0 0 auto;
+}
+.ta-mini-tag {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.ta-mini-tag.is-bgm {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.ta-mini-tag.is-txt {
+  color: var(--warm);
+  background: var(--warm-soft);
+}
+
+.ta-editor-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ta-editor-pane {
+  padding: 20px 22px;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.ta-pane-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px dashed var(--line-strong);
+}
+.ta-pane-char {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ta-pane-ico {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  color: var(--c-acc, var(--accent));
+  background: color-mix(in srgb, var(--c-acc, var(--accent)) 14%, var(--surface-solid));
+  border: 1.4px solid color-mix(in srgb, var(--c-acc, var(--accent)) 42%, transparent);
+}
+.ta-pane-ico .ta-ico { width: 24px; height: 24px; }
+.ta-pane-char h3 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 19px;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+.ta-pane-sub {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.ta-pane-head-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ta-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ta-sec-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.ta-sec-title h4 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 15px;
+  color: var(--ink);
+}
+.ta-sec-title span {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.ta-bgm-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 640px) {
+  .ta-bgm-grid { grid-template-columns: 1fr; }
+}
+.ta-bgm-url-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.ta-bgm-url-row .ta-input { flex: 1 1 240px; }
+.ta-audition-btn.is-playing {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.ta-lines-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 780px) {
+  .ta-lines-grid { grid-template-columns: 1fr; }
+}
+
+.ta-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.ta-field label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.ta-field-head {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.ta-field-hint {
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.ta-input, .ta-select, .ta-textarea {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-solid);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.55;
+  outline: none;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+.ta-textarea { resize: vertical; min-height: 66px; }
+.ta-input:focus, .ta-select:focus, .ta-textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.ta-save-bar {
+  position: sticky;
+  bottom: 12px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 18px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(12px);
+}
+.ta-dirty-pill {
+  font-size: 12.5px;
+  color: var(--matcha, #467d59);
+  font-weight: 600;
+}
+.ta-dirty-pill.is-dirty { color: var(--warm); }
+.ta-save-btns {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

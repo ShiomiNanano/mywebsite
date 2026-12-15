@@ -976,6 +976,17 @@ export async function onRequest(context) {
       }
       return jsonPublic({ custom }, 15);
     }
+    if (method === 'GET' && path === '/tea-table') {
+      const raw = await getSetting(env, 'tea_table_custom', '');
+      let custom = null;
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) custom = parsed;
+        } catch (e) {}
+      }
+      return jsonPublic({ custom }, 15);
+    }
     if (method === 'GET' && path === '/health') {
       return json({ ok: true, time: nowStr() });
     }
@@ -2329,6 +2340,66 @@ export async function onRequest(context) {
       }
       await setSetting(env, 'star_calendar_custom', serialized);
       return json({ ok: true, custom: sanitized });
+    }
+
+    /* ===== 星愿茶话厅（角色茶桌）自定义编排（仅管理员可改，写入 D1 settings.tea_table_custom） ===== */
+    if (method === 'PUT' && path === '/admin/tea-table') {
+      const e = needAdmin(); if (e) return e;
+      const body = await readBody(request);
+      if (body.custom === null) {
+        await setSetting(env, 'tea_table_custom', '');
+        return json({ ok: true, custom: null });
+      }
+      if (!body.custom || typeof body.custom !== 'object' || Array.isArray(body.custom)) {
+        return json({ error: '无效的角色茶桌配置数据' }, 400);
+      }
+      const allowedChars = new Set(['yuu', 'Aoba', 'Inori', 'Noah', 'Kaede', 'Akine', 'Lutsuki', 'NanaNo']);
+      const multiSlots = ['open', 'sig', 'winRound', 'loseRound'];
+      const singleSlots = ['victory', 'defeat'];
+      const sanitized = {};
+      for (const id of Object.keys(body.custom)) {
+        if (!allowedChars.has(id)) continue;
+        const src = body.custom[id];
+        if (!src || typeof src !== 'object' || Array.isArray(src)) continue;
+        const entry = {};
+        if (typeof src.bgm === 'string' && src.bgm.trim()) {
+          const bgmUrl = src.bgm.trim().slice(0, 512);
+          if (!/^(https:\/\/|\/)/.test(bgmUrl)) {
+            return json({ error: '音频链接需为站内路径（/api/…）或 https:// 直链' }, 400);
+          }
+          entry.bgm = bgmUrl;
+          if (typeof src.bgmTitle === 'string' && src.bgmTitle.trim()) {
+            entry.bgmTitle = src.bgmTitle.trim().slice(0, 80);
+          }
+        }
+        if (typeof src.quote === 'string' && src.quote.trim()) {
+          entry.quote = src.quote.trim().slice(0, 240);
+        }
+        if (src.lines && typeof src.lines === 'object' && !Array.isArray(src.lines)) {
+          const lines = {};
+          for (const k of multiSlots) {
+            const v = src.lines[k];
+            const arr = Array.isArray(v)
+              ? v.map((x) => String(x || '').trim().slice(0, 140)).filter(Boolean).slice(0, 8)
+              : (typeof v === 'string' ? v.split(/\r?\n/).map((x) => x.trim().slice(0, 140)).filter(Boolean).slice(0, 8) : []);
+            if (arr.length) lines[k] = arr;
+          }
+          for (const k of singleSlots) {
+            const v = src.lines[k];
+            if (typeof v === 'string' && v.trim()) {
+              lines[k] = v.trim().slice(0, 180);
+            }
+          }
+          if (Object.keys(lines).length) entry.lines = lines;
+        }
+        if (Object.keys(entry).length) sanitized[id] = entry;
+      }
+      const serialized = Object.keys(sanitized).length ? JSON.stringify(sanitized) : '';
+      if (serialized.length > 65536) {
+        return json({ error: '角色茶桌配置体积超过上限（64 KB）' }, 400);
+      }
+      await setSetting(env, 'tea_table_custom', serialized);
+      return json({ ok: true, custom: Object.keys(sanitized).length ? sanitized : null });
     }
 
     /* ===== 清榜 / 删单条成绩（仅管理员）=====
