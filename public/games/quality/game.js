@@ -231,6 +231,28 @@ function shadowPick(g, side, cfg, profile) {
 }
 
 function pickPairs(g, side, difficulty, ctx) {
+  if (side === 'ai' && g && g._mode === 'rogue' && g._rogue) {
+    const rDiff = g._rogue.enemyAi || 'easy';
+    const rCfg = LEVEL[rDiff] || LEVEL.easy;
+    const meR = g.ai;
+    const idxR = playIdx(meR.hand, g.round);
+    const pairsR = pairsOf(idxR);
+    if (!pairsR.length) return [];
+    if (rCfg.mode === 'shadow') {
+      const p = shadowPick(g, side, rCfg);
+      if (p && p.length) return p;
+    }
+    const sumR = (p) => meR.hand[p[0]].pts + meR.hand[p[1]].pts;
+    if (rCfg.mode === 'easy') {
+      if (g.airy() < 0.5) {
+        let b = pairsR[0], bv = 1e9;
+        for (const p of pairsR) { const v = sumR(p); if (v < bv) { bv = v; b = p; } }
+        return b;
+      }
+      return pairsR[Math.floor(g.airy() * pairsR.length)];
+    }
+    return pairsR.slice().sort((a, b) => sumR(b) - sumR(a))[0];
+  }
   if (side === 'ai' && g && g._mode === 'tea' && g._char) {
     if (g._char.omniscient && window.TeaTable && TeaTable.omniscientPick && ctx && ctx.playerPlay) {
       const op = TeaTable.omniscientPick(g, g._char, ctx.playerPlay, ctx.playerFullHand);
@@ -277,10 +299,40 @@ const HOURGLASS_SVG = '<svg class="dc-hg-ico" viewBox="0 0 16 16" fill="none" st
 function isTeaMatch() {
   return !!(g && g._mode === 'tea' && g._char);
 }
+function isRogueMatch() {
+  return !!(g && g._mode === 'rogue' && g._rogue && window.RogueEngine);
+}
 function isNightmareActive() {
   if (!g || g._pvp) return false;
+  if (g._mode === 'rogue') return !!(g._rogue && g._rogue.isBoss);
   if (g._mode === 'tea') return !!(g._char && g._char.eclipse);
   return aiLevel() === 'nightmare';
+}
+
+/* 引擎分流桥：仅肉鸽战局走 RogueEngine（64张牌池+祝福），经典与茶话厅 100% 原样走 engine.js */
+function engResolveRound(g2, mine, theirs) {
+  return (g2 && g2._mode === 'rogue' && window.RogueEngine) ? RogueEngine.resolveRound(g2, mine, theirs) : resolveRound(g2, mine, theirs);
+}
+function engAfterRound(g2, res) {
+  return (g2 && g2._mode === 'rogue' && window.RogueEngine) ? RogueEngine.afterRound(g2, res) : afterRound(g2, res);
+}
+function engNextRound(g2) {
+  return (g2 && g2._mode === 'rogue' && window.RogueEngine) ? RogueEngine.nextRound(g2) : nextRound(g2);
+}
+function engApplyDiscard(g2, side, cards) {
+  return (g2 && g2._mode === 'rogue' && window.RogueEngine) ? RogueEngine.applyDiscard(g2, side, cards) : applyDiscard(g2, side, cards);
+}
+function engTailCheck(g2) {
+  return (g2 && g2._mode === 'rogue' && window.RogueEngine) ? RogueEngine.tailCheck(g2) : tailCheck(g2);
+}
+function engDiscardNeed(g2) {
+  return (g2 && g2._mode === 'rogue' && window.RogueEngine) ? RogueEngine.discardNeed(g2) : discardNeed(g2);
+}
+function engDiscardWhy(g2) {
+  return (g2 && g2._mode === 'rogue' && window.RogueEngine) ? RogueEngine.discardWhy(g2) : discardWhy(g2);
+}
+function engHandCap(g2) {
+  return (g2 && g2._mode === 'rogue' && window.RogueEngine) ? RogueEngine.handCapOf(g2, 'me') : CONF.cap;
 }
 
 function clearPlayTimers() {
@@ -474,7 +526,7 @@ function sfxLazyLoadSamples() {
   if (SFX_SAMPLE.scriptLoaded || window.QC_SFX) return;
   SFX_SAMPLE.scriptLoaded = true;
   const s = document.createElement('script');
-  s.src = './sfx-data.js?v=20261215';
+  s.src = '/games/quality/sfx-data.js';
   s.async = true;
   s.onload = () => { if (SFX.ctx) sfxPreload(); };
   document.body.appendChild(s);
@@ -891,11 +943,11 @@ function paintTacticalBar() {
     return;
   }
   if (phase === 'discard') {
-    const dn = discardNeed(g), dw = discardWhy(g);
+    const dn = engDiscardNeed(g), dw = engDiscardWhy(g);
     bar.classList.add('is-warn');
     left.innerHTML = dw === 'moon'
       ? '<b>🌙 对方的月亮强制弃置</b>：请挑选 <b>' + dn + '</b> 张特殊牌回牌堆（已预选点数最低）'
-      : '<b>手牌超出 9 张上限</b>：请挑选 <b>' + dn + '</b> 张特殊牌回牌堆（已预选点数最低）';
+      : '<b>手牌超出 ' + engHandCap(g) + ' 张上限</b>：请挑选 <b>' + dn + '</b> 张特殊牌回牌堆（已预选点数最低）';
     right.innerHTML = '<span class="dc-tac-badge is-danger">已选 ' + sel.length + ' / ' + dn + '</span>';
     return;
   }
@@ -938,16 +990,36 @@ function paintTacticalBar() {
   let estPts = raw;
   const tags = [];
   const cdMap = new Map();
+  const rMods = isRogueMatch() ? g._rogue.mods : null;
+
+  if (rMods) {
+    if (R === 1 && rMods.firstRoundBonus > 0) {
+      estPts += rMods.firstRoundBonus;
+      tags.push('<span class="dc-tac-badge is-glow">⚡ 先声夺人 +' + rMods.firstRoundBonus + '</span>');
+    }
+    if (rMods.blankBonus > 0 && picked.some((c) => c.blank)) {
+      estPts += rMods.blankBonus;
+      tags.push('<span class="dc-tac-badge is-glow">🌸 留白生花 +' + rMods.blankBonus + '</span>');
+    }
+    if (rMods.goldFastCd && picked.some((c) => !c.blank && c.q === '金')) {
+      picked.forEach((c) => { if (!c.blank && c.q === '金') cdMap.set(c, 0); });
+      tags.push('<span class="dc-tac-badge is-glow">❄️ 金卡零冷却</span>');
+    }
+  }
 
   for (const c of picked) {
     const pc = partnerOf(picked, c);
     if (!isCai(c) || !pc) continue;
     if (c.type === '🐋') {
-      const mCd = Math.max(1, 2 + (isCai(pc) ? 2 : pc.q === '金' ? 1 : -1));
+      const mCd = Math.max(1, 2 + (isCai(pc) ? 2 : pc.q === '金' ? 1 : -1) - (rMods ? rMods.caiFastCd : 0));
       cdMap.set(c, mCd);
       tags.push('<span class="dc-tac-badge">🐋 封印 · 自身冷却 ' + mCd + '</span>');
     } else if (c.type === '☘️') {
-      if (isCai(pc)) { estPts += 1; cdMap.set(c, 3); tags.push('<span class="dc-tac-badge">☘️ 彩卡搭档 +1 点（冷却 3）</span>'); }
+      if (isCai(pc)) {
+        const clCd = Math.max(1, 3 - (rMods ? rMods.caiFastCd : 0));
+        estPts += 1; cdMap.set(c, clCd);
+        tags.push('<span class="dc-tac-badge">☘️ 彩卡搭档 +1 点（冷却 ' + clCd + '）</span>');
+      }
       else tags.push('<span class="dc-tac-badge is-muted">☘️ 非彩搭档（不加点）</span>');
     } else if (c.type === '༄') {
       if (!isCai(pc)) {
@@ -957,10 +1029,11 @@ function paintTacticalBar() {
         tags.push('<span class="dc-tac-badge is-muted">༄ 彩卡搭档（不削点）</span>');
       }
     } else if (c.type === '☕️') {
-      if (!isCai(pc)) tags.push('<span class="dc-tac-badge">☕️ 败局保底回手</span>');
+      if (!isCai(pc) || (rMods && rMods.coffeeAnyKeep)) tags.push('<span class="dc-tac-badge">☕️ 败局保底回手</span>');
       else tags.push('<span class="dc-tac-badge is-muted">☕️ 彩卡搭档（不回手）</span>');
     } else if (c.type === '☀️') {
-      tags.push('<span class="dc-tac-badge">☀️ 抽 1 张</span>');
+      const drawN = 1 + (rMods ? rMods.sunExtraDraw : 0);
+      tags.push('<span class="dc-tac-badge">☀️ 抽 ' + drawN + ' 张</span>');
     } else if (c.type === '🌙') {
       tags.push('<span class="dc-tac-badge">🌙 令对方弃 1 张</span>');
     } else if (c.type === '🌈') {
@@ -984,7 +1057,8 @@ function paintTacticalBar() {
     for (const c of g.me.hand) {
       if (c.blank) continue;
       if (picked.indexOf(c) >= 0) {
-        const L = cdMap.has(c) ? cdMap.get(c) : c.cdL;
+        let L = cdMap.has(c) ? cdMap.get(c) : c.cdL;
+        if (!cdMap.has(c) && rMods && rMods.caiFastCd && isCai(c)) L = Math.max(1, L - rMods.caiFastCd);
         if (L === 0) nextPlayable++;
       } else {
         if (c.cdUntil === undefined || (R + 1) > c.cdUntil) nextPlayable++;
@@ -1140,7 +1214,7 @@ function aiLevel() {
 }
 
 function autoLowest(g2) {
-  const need = discardNeed(g2);
+  const need = engDiscardNeed(g2);
   if (need <= 0) return [];
   return g2.me.hand.map((c, i) => i)
     .filter((i) => !g2.me.hand[i].blank)
@@ -1261,13 +1335,111 @@ function showTeaLine(char, kind, isSig) {
 
 function paintModeUi() {
   const teaOn = GAME_MODE === 'tea';
-  const cBtn = $('modeClassicBtn'), tBtn = $('modeTeaBtn');
-  if (cBtn) { cBtn.classList.toggle('is-active', !teaOn); cBtn.setAttribute('aria-selected', !teaOn ? 'true' : 'false'); }
+  const rogueOn = GAME_MODE === 'rogue';
+  const classicOn = !teaOn && !rogueOn;
+  const cBtn = $('modeClassicBtn'), tBtn = $('modeTeaBtn'), rBtn = $('modeRogueBtn');
+  if (cBtn) { cBtn.classList.toggle('is-active', classicOn); cBtn.setAttribute('aria-selected', classicOn ? 'true' : 'false'); }
   if (tBtn) { tBtn.classList.toggle('is-active', teaOn); tBtn.setAttribute('aria-selected', teaOn ? 'true' : 'false'); }
-  if ($('rankPlaque')) $('rankPlaque').hidden = teaOn;
+  if (rBtn) { rBtn.classList.toggle('is-active', rogueOn); rBtn.setAttribute('aria-selected', rogueOn ? 'true' : 'false'); }
+  if ($('rankPlaque')) $('rankPlaque').hidden = !classicOn;
   if ($('teaPlaque')) $('teaPlaque').hidden = !teaOn;
+  if ($('roguePlaque')) $('roguePlaque').hidden = !rogueOn;
   document.documentElement.classList.toggle('is-tea-mode', teaOn);
+  document.documentElement.classList.toggle('is-rogue-mode', rogueOn);
   paintTeaPlaque();
+  paintRoguePlaque();
+}
+
+function paintRoguePlaque(run) {
+  if (!window.RogueMode) return;
+  const r = run || RogueMode.loadSave();
+  const tEl = $('roguePlaqueTitle'), sEl = $('roguePlaqueSub');
+  const dotEl = document.querySelector('#roguePlaque .dc-rogue-dot');
+  if (r && r.act) {
+    const node = RogueMode.nodeOf(r.act, r.nodeIdx);
+    if (dotEl && RogueMode.nodeIconSvg) dotEl.innerHTML = RogueMode.nodeIconSvg(node.type);
+    if (tEl) tEl.textContent = node.label + ' · ' + (RogueMode.NODE_FULL[node.type] || '');
+    if (sEl) {
+      if (r.screen === 'camp' && r.campPhase === 'discard') {
+        sEl.textContent = '整理弃牌 · ' + (r.pack ? r.pack.length : 0) + ' 张';
+      } else {
+        sEl.textContent = '火种 ' + (r.pack ? r.pack.length : 0) + ' 张';
+      }
+    }
+  } else {
+    const st = RogueMode.loadStats();
+    if (dotEl) dotEl.textContent = '✦';
+    if (tEl) tEl.textContent = '梦境远征';
+    if (sEl) sEl.textContent = st.clears > 0 ? ('已通关 ' + st.clears + ' 次') : '未启程';
+  }
+}
+
+function paintRogueOppBar() {
+  const bar = $('rogueOppBar');
+  if (!bar) return;
+  const rg = isRogueMatch();
+  bar.hidden = !rg;
+  if (!rg) return;
+  const info = g._rogue;
+  bar.classList.toggle('is-boss', !!info.isBoss);
+  bar.classList.toggle('is-elite', info.nodeType === 'elite');
+  const typeLbl = window.RogueMode ? (RogueMode.NODE_FULL[info.nodeType] || '') : '';
+  const aiLbl = window.RogueMode ? (RogueMode.AI_LABEL[info.enemyAi] || info.enemyAi) : info.enemyAi;
+  if ($('rogueOppNode')) $('rogueOppNode').textContent = info.nodeLabel + ' · ' + typeLbl;
+  if ($('rogueOppName')) $('rogueOppName').textContent = info.enemyName;
+  if ($('rogueOppAi')) $('rogueOppAi').textContent = aiLbl + ' AI';
+  if ($('rogueOppPack')) $('rogueOppPack').textContent = '卡包火种 ' + (info.packIds ? info.packIds.length : 0) + ' 张';
+  const relEl = $('rogueOppRelics');
+  if (relEl && window.RogueMode) {
+    const h = info.relics && info.relics.length ? RogueMode.relicsStripHtml(info.relics) : '';
+    if (relEl._html !== h) { relEl.innerHTML = h; relEl._html = h; }
+    relEl.hidden = !h;
+  }
+}
+
+function openRogueHub(openCampDirect) {
+  if (!window.RogueMode) return;
+  if (window.TeaTable) TeaTable.bgm.stop();
+  stopTeaType();
+  clearPlayTimers();
+  clearFx();
+  clashState = null;
+  STARTED = false;
+  g = null;
+  if ($('ov')) $('ov').classList.remove('on');
+  document.documentElement.classList.remove('hard');
+  const metaTc = document.querySelector('meta[name="theme-color"]');
+  if (metaTc) metaTc.setAttribute('content', currentMood().tc);
+  if ($('teaSalon')) $('teaSalon').hidden = true;
+  if ($('gameShell')) $('gameShell').hidden = true;
+  if ($('rogueStage')) $('rogueStage').hidden = false;
+  if (openCampDirect) RogueMode.proceedAfterBattle();
+  else RogueMode.openTitle();
+  paintRoguePlaque();
+}
+
+function startRogueBattle(battleOpts) {
+  if (!window.RogueEngine) return;
+  clearPlayTimers();
+  clearFx();
+  clashState = null;
+  GAME_MODE = 'rogue';
+  paintModeUi();
+  if ($('rogueStage')) $('rogueStage').hidden = true;
+  if ($('teaSalon')) $('teaSalon').hidden = true;
+  if ($('gameShell')) $('gameShell').hidden = false;
+  g = RogueEngine.newBattle(battleOpts);
+  closeLog();
+  sel = []; msg = '';
+  RogueEngine.nextRound(g);
+  phase = g.over ? 'over' : 'select';
+  STARTED = !g.over;
+  if (g._rogue.isBoss) {
+    playOmenIntro(false, 'ACT ' + g._rogue.act + ' BOSS · NIGHTMARE', g._rogue.enemyName + ' · 观测已遮蔽');
+  } else {
+    sfx('deal');
+  }
+  render();
 }
 
 function paintTeaPlaque() {
@@ -1338,6 +1510,7 @@ function openTeaSalon() {
   const metaTc = document.querySelector('meta[name="theme-color"]');
   if (metaTc) metaTc.setAttribute('content', currentMood().tc);
   const salon = $('teaSalon'), shell = $('gameShell');
+  if ($('rogueStage')) $('rogueStage').hidden = true;
   if (shell) shell.hidden = true;
   if (salon) {
     salon.hidden = false;
@@ -1380,37 +1553,49 @@ function seatTeaChar(charId) {
 function syncModeUrl(mode) {
   try {
     const u = new URL(location.href);
-    if (mode === 'tea') u.searchParams.set('mode', 'tea');
+    if (mode === 'tea' || mode === 'rogue') { u.searchParams.set('mode', mode); u.searchParams.delete('char'); }
     else { u.searchParams.delete('mode'); u.searchParams.delete('char'); }
     history.replaceState(null, '', u.pathname + u.search + u.hash);
   } catch (e) {}
 }
 
 function setGameMode(nextMode) {
-  if (nextMode !== 'classic' && nextMode !== 'tea') return;
+  if (nextMode !== 'classic' && nextMode !== 'tea' && nextMode !== 'rogue') return;
   if (nextMode === GAME_MODE) {
     if (nextMode === 'tea' && $('teaSalon') && $('teaSalon').hidden) openTeaSalon();
+    if (nextMode === 'rogue' && $('rogueStage') && $('rogueStage').hidden) {
+      if (isRogueMatch() && STARTED && !g.over) {
+        if (!window.confirm('当前远征战斗尚未结束，离开将暂退回远征首页（本战不会保存进度，可在营地重战本节点）。确定离开吗？')) return;
+      }
+      openRogueHub(false);
+    }
     return;
   }
   if (GAME_MODE === 'classic' && STARTED && g && !g.over && !g._pvp) {
     const cut = lossDeduction(matchScore(g));
-    if (!window.confirm('当前经典段位局尚未打完，切去角色茶桌会按中途离场扣 ' + cut + ' 分。确定切换吗？')) return;
+    if (!window.confirm('当前经典段位局尚未打完，切换模式会按中途离场扣 ' + cut + ' 分。确定切换吗？')) return;
     RANK.rating = Math.max(0, RANK.rating - cut);
     RANK.losses++; RANK.streak = 0;
     saveRank(RANK); paintRank();
     pushAbandon();
+  } else if (GAME_MODE === 'rogue' && isRogueMatch() && STARTED && g && !g.over) {
+    if (!window.confirm('当前远征战斗尚未结束，切换模式会暂离本场战斗（自动存档保留在当前节点）。确定切换吗？')) return;
   }
   GAME_MODE = nextMode;
   syncModeUrl(nextMode);
   paintModeUi();
   sfx('pick');
   if (nextMode === 'tea') {
+    if ($('rogueStage')) $('rogueStage').hidden = true;
     openTeaSalon();
+  } else if (nextMode === 'rogue') {
+    openRogueHub(false);
   } else {
     if (window.TeaTable) TeaTable.bgm.stop();
     stopTeaType();
     TEA_CHAR = null;
     if ($('teaSalon')) $('teaSalon').hidden = true;
+    if ($('rogueStage')) $('rogueStage').hidden = true;
     if ($('gameShell')) $('gameShell').hidden = false;
     start();
   }
@@ -1420,6 +1605,7 @@ function render() {
   if (!g) return;
   const r = g.round;
   const tea = isTeaMatch();
+  const rg = isRogueMatch();
   const isNm = isNightmareActive();
   document.documentElement.classList.toggle('hard', isNm);
   const metaTc = document.querySelector('meta[name="theme-color"]');
@@ -1431,21 +1617,25 @@ function render() {
   });
 
   paintTeaOppBar();
+  paintRogueOppBar();
+  if ($('restart')) $('restart').textContent = rg ? '撤退认负' : '重开';
 
-  /* 1. 对手信息与已知记牌（噩梦/终幕日蚀下彻底遮蔽已知牌，仅显示「— 不可观测 —」） */
+  /* 1. 对手信息与已知记牌（噩梦/首领/日蚀下彻底遮蔽已知牌，仅显示「— 不可观测 —」） */
   if (!g._pvp) {
     const aiSpec = specOf(g.ai.hand);
     const aiCold = aiSpec.filter((c) => !isPlayable(c, r)).length;
     const badge = $('oppBadge');
     if (badge) {
-      if (tea) {
+      if (rg) {
+        badge.textContent = g._rogue.isBoss ? '首领' : (g._rogue.nodeType === 'elite' ? '精英' : '远征敌');
+      } else if (tea) {
         badge.textContent = isNm ? '茶客(?)' : '茶客';
       } else {
         badge.textContent = isNm ? (g.haunt ? '噩梦降临 · ×2' : '噩梦') : '对手';
       }
       badge.classList.toggle('is-nightmare', isNm);
     }
-    const oppPrefix = tea ? (g._char.name + ' · ') : (isNm ? '' : '对手 · ');
+    const oppPrefix = rg ? (g._rogue.enemyName + ' · ') : (tea ? (g._char.name + ' · ') : (isNm ? '' : '对手 · '));
     $('oppLbl').textContent = oppPrefix + '手牌 ' + g.ai.hand.length + ' 张'
       + (!isNm && aiCold ? '（' + aiCold + ' 张冷却中）' : '');
     if (isNm) {
@@ -1489,7 +1679,7 @@ function render() {
   const sunGlow = phase !== 'ready' && hasSunAfterglow(g.me.hand, r);
 
   if ($('handCountHint')) {
-    $('handCountHint').textContent = '特殊牌 ' + specials.length + ' / ' + CONF.cap + ' · ❄ 冷却中';
+    $('handCountHint').textContent = '特殊牌 ' + specials.length + ' / ' + engHandCap(g) + ' · ❄ 冷却中';
   }
   if (phase === 'ready') {
     const bkHtml = specials.map(() => '<div class="card bk-card"></div>').join('');
@@ -1528,7 +1718,9 @@ function render() {
   const MIN_VISIBLE = 30;
   const wantOverlap = n > 1 ? Math.round(need - cvw) : 0;
   const maxOverlap = -(cvw - MIN_VISIBLE);
-  const overlap = n > 1 ? Math.min(8, Math.max(maxOverlap, Math.min(-6, wantOverlap))) : 0;
+  /* 梦境远征全幅牌桌宽敞，宽度足够时允许 12 张牌零重叠舒展排列 */
+  const overlapCap = rg ? 8 : -6;
+  const overlap = n > 1 ? Math.min(8, Math.max(maxOverlap, Math.min(overlapCap, wantOverlap))) : 0;
   handEl.style.setProperty('--overlap', many ? '0px' : (n <= 5 ? '8px' : overlap + 'px'));
 
   document.querySelectorAll('#meHand .card, #meBlank .card').forEach((el) => {
@@ -1541,7 +1733,7 @@ function render() {
   if (msg) {
     noticeHtml = '<div class="dc-chronicle-banner' + (phase === 'discard' ? ' is-danger' : '') + '">' + msg + '</div>';
   } else if (phase === 'discard') {
-    const dn = discardNeed(g), dw = discardWhy(g);
+    const dn = engDiscardNeed(g), dw = engDiscardWhy(g);
     noticeHtml = '<div class="dc-chronicle-banner is-danger">'
       + (dw === 'moon' ? '<b>🌙 对方的月亮：</b>请弃置 <b>' + dn + '</b> 张特殊牌' : '<b>超出上限：</b>请弃置 <b>' + dn + '</b> 张特殊牌')
       + '</div>';
@@ -1571,11 +1763,15 @@ function render() {
   const ov = $('ov');
   if (phase === 'over') {
     const t = $('ovTitle'), rs = $('ovReason'), seal = $('ovSeal');
-    const teaQuoteEl = $('ovTeaQuote'), teaSealEl = $('ovTeaSeal'), chSeatBtn = $('ovChangeSeat');
+    const teaQuoteEl = $('ovTeaQuote'), teaSealEl = $('ovTeaSeal'), chSeatBtn = $('ovChangeSeat'), againBtn = $('ovAgain');
     if (chSeatBtn) chSeatBtn.hidden = !tea;
     if (!g._ranked) {
       g._ranked = true;
-      if (tea) {
+      if (rg && window.RogueMode) {
+        g._rogueRes = RogueMode.onBattleFinish(g);
+        const box = $('ovRank');
+        if (box && g._rogueRes) box.textContent = g._rogueRes.summary || '';
+      } else if (tea) {
         g._teaRes = TeaTable.recordResult(g._char.id, g.winner);
         paintTeaPlaque();
         const box = $('ovRank');
@@ -1598,7 +1794,7 @@ function render() {
         seal.textContent = g.winner === 'me' ? '勝' : g.winner === 'ai' ? '負' : '和';
       }
     }
-    t.textContent = g.winner === 'me' ? '你赢了' : g.winner === 'ai' ? '惜败一局' : '握手言和';
+    t.textContent = g.winner === 'me' ? '你赢了' : g.winner === 'ai' ? (rg ? '本战失利' : '惜败一局') : '握手言和';
     t.className = g.winner === 'me' ? 'win' : g.winner === 'ai' ? 'lose' : 'tie';
     if (tea && g.winner === 'me') {
       rs.textContent = '';
@@ -1608,7 +1804,31 @@ function render() {
       const cleanReason = tea ? String(g.reason || '').replace(/\bAI\b/g, g._char.name) : g.reason;
       rs.textContent = cleanReason + ' · 共 ' + g.round + ' 回合';
     }
-    if (tea) {
+    if (againBtn) {
+      if (rg && g._rogueRes) {
+        const oc = g._rogueRes.outcome;
+        againBtn.textContent = oc === 'clear' || oc === 'gameover' ? '查看远征结局 →'
+          : g._rogueRes.nextIsReward ? '步入奖励神龛 →'
+            : oc === 'revive' ? '携卡包火种返回营地 →'
+              : '前往休整营地 →';
+      } else {
+        againBtn.textContent = '再来一局';
+      }
+    }
+    if (rg) {
+      if (teaQuoteEl) teaQuoteEl.hidden = true;
+      if (teaSealEl) {
+        const dc = g._rogueRes && g._rogueRes.dropCard;
+        if (dc && window.CardArt) {
+          teaSealEl.innerHTML = '<strong>★ 精英战利品掉落！</strong><span>获得 ' + CardArt.chipHtml(dc.type, dc.q, dc.pts) + ' 已收入行囊</span>';
+          teaSealEl.hidden = false;
+        } else {
+          teaSealEl.hidden = true;
+        }
+      }
+      const om = $('ovOmen');
+      if (om) { om.textContent = ''; om.className = 'ov-omen'; }
+    } else if (tea) {
       if (teaQuoteEl) {
         const ql = TeaTable.pickLine(g._char, g.winner === 'me' ? 'defeat' : 'victory');
         teaQuoteEl.textContent = g._char.name + '：「' + ql + '」';
@@ -1662,8 +1882,8 @@ function paintPrimary() {
   btn.classList.toggle('danger', phase === 'discard');
   if (phase === 'ready') { btn.textContent = '开始对局 · 翻开手牌'; btn.disabled = false; }
   else if (phase === 'select') { btn.textContent = sel.length === 2 ? '盖牌并声明准备' : '请选择 2 张牌 (' + sel.length + '/2)'; btn.disabled = sel.length !== 2; }
-  else if (phase === 'discard') { const dn = discardNeed(g); btn.textContent = '确认弃置 (' + sel.length + '/' + dn + ')'; btn.disabled = sel.length !== dn; }
-  else if (phase === 'over') { btn.textContent = '再来一局'; btn.disabled = false; }
+  else if (phase === 'discard') { const dn = engDiscardNeed(g); btn.textContent = '确认弃置 (' + sel.length + '/' + dn + ')'; btn.disabled = sel.length !== dn; }
+  else if (phase === 'over') { btn.textContent = isRogueMatch() ? '继续远征' : '再来一局'; btn.disabled = false; }
   else { btn.textContent = '对决结算中…'; }
 }
 
@@ -1684,7 +1904,7 @@ function onPick(id) {
   if (i < 0) return;
   const k = sel.indexOf(i);
   if (k >= 0) { sel.splice(k, 1); sfx('pick'); return paintSelection(); }
-  const max = phase === 'discard' ? discardNeed(g) : 2;
+  const max = phase === 'discard' ? engDiscardNeed(g) : 2;
   if (sel.length >= max) {
     if (phase !== 'discard') return;
     sel.shift();
@@ -1748,18 +1968,21 @@ function primary() {
     render();
     return;
   }
-  if (phase === 'over') return start();
+  if (phase === 'over') {
+    if (isRogueMatch()) { openRogueHub(true); return; }
+    return start();
+  }
   if (phase === 'select' && sel.length === 2) return playPair();
-  if (phase === 'discard' && sel.length === discardNeed(g)) {
+  if (phase === 'discard' && sel.length === engDiscardNeed(g)) {
     const cards = sel.map((i) => g.me.hand[i]).filter((c) => c && !c.blank);
-    applyDiscard(g, 'me', cards);
+    engApplyDiscard(g, 'me', cards);
     const lh2 = lastHist(g);
     if (lh2) lh2.dropMe = cards.map(cTxt);
     sfx('deal');
     sel = [];
-    if (tailCheck(g)) { phase = 'over'; return render(); }
+    if (engTailCheck(g)) { phase = 'over'; return render(); }
     phase = 'select'; msg = '';
-    nextRound(g);
+    engNextRound(g);
     if (g.over) phase = 'over';
     return render();
   }
@@ -1772,7 +1995,7 @@ function paintChronicleOnly() {
   if (msg) {
     noticeHtml = '<div class="dc-chronicle-banner' + (phase === 'discard' ? ' is-danger' : '') + '">' + msg + '</div>';
   } else if (phase === 'discard') {
-    const dn = discardNeed(g), dw = discardWhy(g);
+    const dn = engDiscardNeed(g), dw = engDiscardWhy(g);
     noticeHtml = '<div class="dc-chronicle-banner is-danger">'
       + (dw === 'moon' ? '<b>🌙 对方的月亮：</b>请弃置 <b>' + dn + '</b> 张特殊牌' : '<b>超出上限：</b>请弃置 <b>' + dn + '</b> 张特殊牌')
       + '</div>';
@@ -1857,7 +2080,7 @@ function playPair() {
 
       /* 第 3 拍：等 640ms 翻牌完全落定后再解算点数碰撞 + 播最高优先级融合特效（绝不提前刷新手牌！） */
       playTimers.push(setTimeout(() => {
-        const res = resolveRound(g, mine, theirs);
+        const res = engResolveRound(g, mine, theirs);
         const shortCards = (arr) => arr.map((c) => c.blank ? '空白' : c.type + c.q).join(' ');
         const fxTxt = (res.sk || []).map((x) => (x.side === 'me' ? '我方' : '对方') + '·'
           + (x.name === SKILL[x.type] ? (SKILL_SHORT[x.type] || x.name) : x.name));
@@ -1927,7 +2150,7 @@ function playPair() {
           /* 等 580ms 收牌彻底滑完，一次性刷新手牌并进入下回合 */
           playTimers.push(setTimeout(() => {
             clashState = null;
-            const out = afterRound(g, res);
+            const out = engAfterRound(g, res);
             if (out.over) { phase = 'over'; return render(); }
             if (out.droppedAi && out.droppedAi.length) {
               const lh = lastHist(g);
@@ -1935,7 +2158,7 @@ function playPair() {
               msg = '对手手牌超上限，弃置了 ' + out.droppedAi.length + ' 张回牌堆';
             }
             if (out.need > 0) { phase = 'discard'; sel = autoLowest(g); return render(); }
-            nextRound(g);
+            engNextRound(g);
             if (g.over) { phase = 'over'; return render(); }
             phase = 'select';
             render();
@@ -1947,6 +2170,17 @@ function playPair() {
 }
 
 function doRestart() {
+  if (isRogueMatch()) {
+    if (!g.over) {
+      if (!window.confirm('确定主动撤退认负吗？出战手牌将归还牌堆；若卡包中仍有火种，可返回营地重战本节点。')) return;
+      g.over = true; g.phase = 'over'; g.winner = 'ai'; g.reason = '主动撤退回营地';
+      phase = 'over';
+      render();
+    } else {
+      openRogueHub(true);
+    }
+    return;
+  }
   if (isTeaMatch()) { start(); return; }
   if (RANK.omen) { RANK.omen = 0; RANK.streak = 0; saveRank(RANK); paintRank(); }
   if (STARTED && g && !g.over) {
@@ -1991,7 +2225,8 @@ function buildMatchTxt(g2) {
   const after = typeof g2.rankAfter === 'number' ? g2.rankAfter : RANK.rating;
   const before = typeof g2.rankBefore === 'number' ? g2.rankBefore : after - (g2.rankDelta || 0);
   const isTea = g2._mode === 'tea' && g2._char;
-  const deltaTxt = isTea ? '不计入经典段位' : (before + ' → ' + after + '（' + (after >= before ? '+' : '') + (after - before) + '）');
+  const isRogue = g2._mode === 'rogue' && g2._rogue;
+  const deltaTxt = (isTea || isRogue) ? '不计入经典段位' : (before + ' → ' + after + '（' + (after >= before ? '+' : '') + (after - before) + '）');
   const meSp = specOf(g2.me.hand).length, aiSp = specOf(g2.ai.hand).length;
 
   const L = [
@@ -2002,13 +2237,13 @@ function buildMatchTxt(g2) {
     kv('导出时间', stampNow()),
     kv('对局用时', durTxt(Date.now() - (g2.t0 || Date.now()))),
     kv('规则版本', DOC_VER),
-    kv('对局模式', isTea ? ('星愿茶话厅 · ' + g2._char.name) : '经典段位'),
-    kv('AI 难度', isTea ? (g2._char.name + ' 专属牌风') : (LEVEL_NAME[g2.level] || g2.level || '-')),
-    kv('段位', isTea ? '角色茶桌独立记录' : ((g2.tierBefore || '-') + '（' + before + ' 分）')),
+    kv('对局模式', isRogue ? ('梦境远征 · ' + g2._rogue.nodeLabel + ' ' + g2._rogue.enemyName) : isTea ? ('星愿茶话厅 · ' + g2._char.name) : '经典段位'),
+    kv('AI 难度', isRogue ? (LEVEL_NAME[g2._rogue.enemyAi] || g2._rogue.enemyAi || '-') : isTea ? (g2._char.name + ' 专属牌风') : (LEVEL_NAME[g2.level] || g2.level || '-')),
+    kv('段位', isRogue ? '梦境远征独立存档' : isTea ? '角色茶桌独立记录' : ((g2.tierBefore || '-') + '（' + before + ' 分）')),
     kv('被盯上的局', g2.haunt ? '是（连胜彩蛋）' : '否'),
     kv('随机种子', String(g2.seed)),
     kv('结果', win),
-    kv('结束原因', isTea ? String(g2.reason || '-').replace(/\bAI\b/g, g2._char.name) : (g2.reason || '-')),
+    kv('结束原因', isRogue ? String(g2.reason || '-').replace(/\bAI\b/g, g2._rogue.enemyName || '对手') : isTea ? String(g2.reason || '-').replace(/\bAI\b/g, g2._char.name) : (g2.reason || '-')),
     kv('回合数', String(rows.length) + ' 回合已结算'),
     kv('段位分', deltaTxt),
     kv('终局手牌', '我方 ' + meSp + ' 特殊 + 空白　对方 ' + aiSp + ' 特殊 + 空白　牌堆 ' + g2.deck.length + ' 张'),
@@ -2094,10 +2329,15 @@ document.querySelectorAll('[data-close]').forEach((btn) => {
 
 $('primary').onclick = primary;
 $('restart').onclick = doRestart;
-$('ovAgain').onclick = start;
+$('ovAgain').onclick = () => {
+  if (isRogueMatch()) { openRogueHub(true); return; }
+  start();
+};
 if ($('modeClassicBtn')) $('modeClassicBtn').onclick = () => setGameMode('classic');
 if ($('modeTeaBtn')) $('modeTeaBtn').onclick = () => setGameMode('tea');
+if ($('modeRogueBtn')) $('modeRogueBtn').onclick = () => setGameMode('rogue');
 if ($('teaPlaque')) $('teaPlaque').onclick = () => { if (GAME_MODE === 'tea') openTeaSalon(); };
+if ($('roguePlaque')) $('roguePlaque').onclick = () => { if (GAME_MODE === 'rogue') setGameMode('rogue'); };
 if ($('teaChangeSeatBtn')) $('teaChangeSeatBtn').onclick = openTeaSalon;
 if ($('teaBgmBtn')) $('teaBgmBtn').onclick = () => { if (window.TeaTable) TeaTable.bgm.toggle(); };
 if ($('ovChangeSeat')) $('ovChangeSeat').onclick = openTeaSalon;
@@ -2163,13 +2403,13 @@ if ($('sfxBtn')) {
   };
 }
 
-/* 离开惩罚（仅经典段位已开局未结束；角色茶桌完全豁免） */
+/* 离开惩罚（仅经典段位已开局未结束；角色茶桌与梦境远征完全豁免） */
 window.addEventListener('beforeunload', (e) => {
-  if (STARTED && g && !g.over && !g._pvp && g._mode !== 'tea') { e.preventDefault(); e.returnValue = ''; return ''; }
+  if (STARTED && g && !g.over && !g._pvp && g._mode !== 'tea' && g._mode !== 'rogue') { e.preventDefault(); e.returnValue = ''; return ''; }
 });
 window.addEventListener('pagehide', () => {
   if (window.TeaTable) TeaTable.bgm.stop();
-  if (STARTED && g && !g.over && !g._pvp && g._mode !== 'tea') {
+  if (STARTED && g && !g.over && !g._pvp && g._mode !== 'tea' && g._mode !== 'rogue') {
     try {
       RANK.rating = Math.max(0, RANK.rating - lossDeduction(matchScore(g)));
       RANK.losses++; RANK.streak = 0; saveRank(RANK); pushAbandon();
@@ -2213,14 +2453,24 @@ if (window.TeaTable) {
     }
   });
 }
+if (window.RogueMode && $('rogueStage')) {
+  RogueMode.init($('rogueStage'), {
+    startBattle: startRogueBattle,
+    onPlaqueUpdate: paintRoguePlaque,
+    sfx
+  });
+}
 (function bootGame() {
   let initMode = 'classic';
   let initChar = '';
   try {
     const sp = new URLSearchParams(location.search);
-    if (sp.get('mode') === 'tea' && window.TeaTable) {
+    const m = sp.get('mode');
+    if (m === 'tea' && window.TeaTable) {
       initMode = 'tea';
       initChar = sp.get('char') || '';
+    } else if (m === 'rogue' && window.RogueMode) {
+      initMode = 'rogue';
     }
   } catch (e) {}
   GAME_MODE = initMode;
@@ -2231,6 +2481,8 @@ if (window.TeaTable) {
     } else {
       openTeaSalon();
     }
+  } else if (initMode === 'rogue') {
+    openRogueHub(false);
   } else {
     if (RANK.omen) { RANK.omen = 0; RANK.streak = 0; saveRank(RANK); }
     start();

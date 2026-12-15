@@ -199,6 +199,9 @@
       fetchTops('number'),
     ]);
 
+    const isPrev = (location.pathname || '').indexOf('/.preview/') >= 0;
+    const qualityBase = isPrev ? '/.preview/quality-redesign/' : '/games/quality/';
+
     const html = `
       <div class="jp-page">
         <div class="jp-crumb"><a href="#/menu">书架</a> / 咖啡馆游艺角</div>
@@ -213,7 +216,7 @@
         <div class="games-layout">
           <!-- 主推游戏：幻梦牌 · Dream Card（双入口直达：经典段位 / 星愿茶话厅） -->
           <article class="game-hero-card is-dual stagger" style="--i:0">
-            <a class="gh-deck" href="/games/quality/" aria-label="进入幻梦牌经典段位">
+            <a class="gh-deck" href="${qualityBase}" aria-label="进入幻梦牌经典段位">
               <span class="gh-card-back c1"></span>
               <span class="gh-card-back c2"></span>
             </a>
@@ -221,16 +224,17 @@
               <div class="gh-badges">
                 <span class="gh-featured-tag">★ 咖啡馆主推</span>
                 <span class="gh-sub-tag">和纸塔罗牌桌</span>
-                <span class="gh-sub-tag">经典段位 · 星愿茶话厅</span>
+                <span class="gh-sub-tag">经典 · 茶话厅 · 远征</span>
               </div>
-              <h2 class="gh-title"><a href="/games/quality/">幻梦牌 <span class="gh-en">Dream Card</span></a></h2>
+              <h2 class="gh-title"><a href="${qualityBase}">幻梦牌 <span class="gh-en">Dream Card</span></a></h2>
               <p class="gh-desc">
-                专属于白日梦咖啡馆的原创双人心理博弈卡牌。可挑战七段位 AI 冲榜与噩梦日蚀，也可步入「星愿茶话厅」与小说中的 8 位茶客对坐切磋、收集专属角色茶印。
+                专属于白日梦咖啡馆的原创双人心理博弈卡牌。支持七段位 AI 冲榜、与 8 位小说茶客对坐「星愿茶话厅」，以及全新 64 张牌池肉鸽「梦境远征」。
               </p>
             </div>
             <div class="gh-actions">
-              <a class="gh-cta is-classic" href="/games/quality/">经典段位 →</a>
-              <a class="gh-cta is-tea" href="/games/quality/?mode=tea">✦ 星愿茶话厅 →</a>
+              <a class="gh-cta is-classic" href="${qualityBase}">经典段位 →</a>
+              <a class="gh-cta is-tea" href="${qualityBase}?mode=tea">✦ 星愿茶话厅 →</a>
+              <a class="gh-cta is-rogue" href="${qualityBase}?mode=rogue">✦ 梦境远征 →</a>
             </div>
             ${tierBoardHtml(rankTops, esc)}
           </article>

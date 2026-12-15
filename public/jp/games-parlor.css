@@ -38,16 +38,27 @@
   color: #fffdf8;
   filter: none;
 }
+.gh-actions .gh-cta.is-rogue {
+  background: var(--surface-solid);
+  color: var(--hanko, #c64b3e);
+  border: 1.4px solid var(--hanko, #c64b3e);
+  box-shadow: var(--shadow-sm);
+}
+.gh-actions .gh-cta.is-rogue:hover {
+  background: var(--hanko, #c64b3e);
+  color: #fffdf8;
+  filter: none;
+}
 @media (max-width: 780px) {
   .gh-actions {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
     width: 100%;
   }
   .gh-actions .gh-cta {
-    padding: 11px 12px;
-    font-size: 13.5px;
+    padding: 10px 6px;
+    font-size: 12.5px;
   }
 }
 

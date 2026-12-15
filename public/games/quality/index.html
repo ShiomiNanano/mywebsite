@@ -8,7 +8,7 @@
 <link rel="icon" href="/media/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="preload" as="image" href="/media/logo-mask.png" fetchpriority="high">
 <script src="/jp/theme-boot.js?v=20261209"></script>
-<link rel="stylesheet" href="./style.css?v=20261215c">
+<link rel="stylesheet" href="./style.css?v=20261216a">
 </head>
 <body>
 
@@ -52,6 +52,7 @@
       <div class="dc-mode-switch" id="modeSwitch" role="tablist" aria-label="对局模式">
         <button type="button" class="dc-mode-tab is-active" id="modeClassicBtn" data-mode="classic" role="tab" aria-selected="true">经典段位</button>
         <button type="button" class="dc-mode-tab" id="modeTeaBtn" data-mode="tea" role="tab" aria-selected="false">角色茶桌</button>
+        <button type="button" class="dc-mode-tab" id="modeRogueBtn" data-mode="rogue" role="tab" aria-selected="false">梦境远征</button>
       </div>
     </div>
 
@@ -101,6 +102,13 @@
         <span class="dc-rank-sub" id="teaPlaqueCount">茶印 0/7</span>
       </button>
 
+      <!-- 梦境远征独立进度牌匾（肉鸽模式可见） -->
+      <button type="button" id="roguePlaque" class="dc-rogue-plaque" hidden title="查看梦境远征进度">
+        <span class="dc-rogue-dot" aria-hidden="true">✦</span>
+        <strong id="roguePlaqueTitle">梦境远征</strong>
+        <span class="dc-rank-sub" id="roguePlaqueSub">未启程</span>
+      </button>
+
       <!-- 规则与彩卡图鉴 -->
       <button type="button" id="rulesOpenBtn" class="dc-tool-btn dc-first-tool" title="规则速查与八张彩卡图鉴" aria-label="规则速查与图鉴">
         <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H16v14.5H6.5A2.5 2.5 0 0 0 4 19V4.5z"/><path d="M4 16.5A2.5 2.5 0 0 1 6.5 14H16"/></svg>
@@ -123,6 +131,9 @@
 
 <!-- 角色茶桌 · 茶客选座大厅（严格独立于经典段位，选座后展开下方牌桌） -->
 <section class="dc-tea-salon" id="teaSalon" hidden aria-label="角色茶桌选座大厅"></section>
+
+<!-- 梦境远征 · 初始界面 / 起手选牌 / 休整营地 / 奖励神龛（严格独立于经典段位与茶话厅） -->
+<section class="dc-rogue-stage" id="rogueStage" hidden aria-label="梦境远征"></section>
 
 <!-- 主工作区：桌面双栏（左和纸战报卷轴 + 右宽阔和纸牌桌） -->
 <main class="dc-shell" id="gameShell">
@@ -179,6 +190,19 @@
           </button>
           <button type="button" class="dc-tea-seat-btn" id="teaChangeSeatBtn" title="返回星愿茶话厅更换角色">换位茶客</button>
         </div>
+      </div>
+
+      <!-- 梦境远征专属：当前关卡节点、敌方强度、卡包火种与已持祝福条 -->
+      <div class="dc-rogue-opp-bar" id="rogueOppBar" hidden>
+        <div class="dc-ro-top">
+          <div class="dc-ro-left">
+            <span class="dc-ro-node" id="rogueOppNode">1-1 战斗</span>
+            <strong class="dc-ro-name" id="rogueOppName">—</strong>
+            <span class="dc-ro-ai" id="rogueOppAi">简单 AI</span>
+          </div>
+          <span class="dc-ro-pack" id="rogueOppPack">卡包火种 0 张</span>
+        </div>
+        <div class="dc-ro-relics" id="rogueOppRelics"></div>
       </div>
 
       <div class="dc-zone-head">
@@ -461,6 +485,8 @@
 <script src="./card-art.js?v=20261215b"></script>
 <script src="./vfx.js?v=20261215b"></script>
 <script src="./tea-table.js?v=20261215d"></script>
-<script src="./game.js?v=20261215d"></script>
+<script src="./rogue-engine.js?v=20261216a"></script>
+<script src="./rogue.js?v=20261216a"></script>
+<script src="./game.js?v=20261216a"></script>
 </body>
 </html>
