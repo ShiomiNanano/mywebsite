@@ -386,6 +386,7 @@ window.TeaTable = (function () {
       stars: 5,
       hiddenBoss: true,
       eclipse: true,
+      omniscient: true,
       aiCfg: {
         mode: 'shadow', K: 180, maxc: 36, lateK: 320, lateMaxc: 50,
         wB: 0.80, wT: 0.10, wD: 0.10, eps: 0.015, miss: 0, lateSpec: 4, lateOpp: 2
@@ -766,6 +767,256 @@ window.TeaTable = (function () {
     return false;
   }
 
+  /* ---------- 高维全知反制 AI（仅「神秘鲸鱼女子」专属：先观测玩家本轮盖牌与真实手牌，再解算最优反制） ---------- */
+  function evalExactOutcome(g, selfHand, oppHand, mine, theirs) {
+    const R = g.round;
+    const sLeft = selfHand.filter((c) => mine.indexOf(c) < 0);
+    const oLeft = oppHand.filter((c) => theirs.indexOf(c) < 0);
+    const sealedSelf = hasCai(theirs, '🐋');
+    const sealedOpp = hasCai(mine, '🐋');
+    const rawS = sumPts(mine), rawO = sumPts(theirs);
+
+    let umb = false;
+    if (rawS === rawO) {
+      if (!sealedSelf && hasCai(mine, '☂')) umb = true;
+      else if (!sealedOpp && hasCai(theirs, '☂')) umb = true;
+    }
+
+    let sP = rawS, oP = rawO;
+    const cdFix = new Map();
+    if (!umb) {
+      for (const c of mine) {
+        if (sealedSelf || !isCai(c)) continue;
+        const pc = partnerOf(mine, c);
+        if (!pc) continue;
+        if (c.type === '☘️' && isCai(pc)) { sP += 1; cdFix.set(c, 3); }
+        if (c.type === '༄' && !isCai(pc)) oP -= ((!pc.blank && pc.type === '༄') ? 2 : 1);
+      }
+      for (const c of theirs) {
+        if (sealedOpp || !isCai(c)) continue;
+        const pc = partnerOf(theirs, c);
+        if (!pc) continue;
+        if (c.type === '☘️' && isCai(pc)) { oP += 1; cdFix.set(c, 3); }
+        if (c.type === '༄' && !isCai(pc)) sP -= ((!pc.blank && pc.type === '༄') ? 2 : 1);
+      }
+    }
+    for (const side of [mine, theirs]) {
+      for (const c of side) {
+        if (!isCai(c) || c.type !== '🐋') continue;
+        const pc = partnerOf(side, c);
+        if (!pc) continue;
+        cdFix.set(c, Math.max(1, 2 + (isCai(pc) ? 2 : pc.q === '金' ? 1 : -1)));
+      }
+    }
+
+    let res, cutS = 0, cutO = 0;
+    if (umb) {
+      res = 'tie';
+    } else {
+      res = sP > oP ? 'win' : sP < oP ? 'lose' : 'tie';
+      if (res === 'lose' && !sealedSelf && hasCai(mine, '🌈')) { res = 'tie'; cutS = 1; }
+      else if (res === 'win' && !sealedOpp && hasCai(theirs, '🌈')) { res = 'tie'; cutO = 1; }
+    }
+
+    const coffeeKeep = (arr) => {
+      const c = arr.find((x) => isCai(x) && x.type === '☕️');
+      if (!c) return null;
+      const pc = partnerOf(arr, c);
+      if (!pc || isCai(pc)) return null;
+      return c;
+    };
+    const sKeep = (res === 'lose' && !sealedSelf) ? coffeeKeep(mine) : null;
+    const oKeep = (res === 'win' && !sealedOpp) ? coffeeKeep(theirs) : null;
+
+    let sF = sLeft.slice(), oF = oLeft.slice();
+    let looted = [], lost = [];
+    if (res === 'win') {
+      looted = specOf(theirs).filter((c) => c !== oKeep);
+      sF = sF.concat(mine, looted);
+      if (oKeep) oF.push(oKeep);
+      oF = oF.concat(theirs.filter((c) => c.blank));
+    } else if (res === 'lose') {
+      lost = specOf(mine).filter((c) => c !== sKeep);
+      oF = oF.concat(theirs, lost);
+      if (sKeep) sF.push(sKeep);
+      sF = sF.concat(mine.filter((c) => c.blank));
+    } else {
+      sF = sF.concat(mine);
+      oF = oF.concat(theirs);
+    }
+
+    const cdMap = new Map();
+    for (const c of mine) if (!c.blank) cdMap.set(c, Math.max(0, (cdFix.has(c) ? cdFix.get(c) : c.cdL) - cutS));
+    for (const c of theirs) if (!c.blank) cdMap.set(c, Math.max(0, (cdFix.has(c) ? cdFix.get(c) : c.cdL) - cutO));
+    const cdAt = (c) => {
+      if (cdMap.has(c)) { const L = cdMap.get(c); return L > 0 ? R + L : -1; }
+      return c.cdUntil === undefined ? -1 : c.cdUntil;
+    };
+
+    // 若触发 ☂ 泉雨洗牌：双方全部特殊牌重抽且冷却清零
+    let deal = g.dealUntil;
+    if (umb) deal = Math.max(deal, R + 5);
+
+    const sunN = (play, hand, blocked) => {
+      let n = blocked ? 0 : (hasCai(play, '☀️') ? 1 : 0);
+      const s = hand.find((c) => isCai(c) && c.type === '☀️' && play.indexOf(c) < 0);
+      if (s && cdAt(s) >= R) n += play.filter((c) => !c.blank && !isCai(c) && c.type === '☀️').length;
+      return n;
+    };
+    const sD = umb ? 0 : Math.min(g.deck.length, sunN(mine, sF, sealedSelf));
+    const oD = umb ? 0 : Math.min(Math.max(0, g.deck.length - sD), sunN(theirs, oF, sealedOpp));
+
+    // 模拟 🌙 月亮弃牌（己方对玩家、玩家对己方）
+    let sSpecs = specOf(sF).slice();
+    let oSpecs = specOf(oF).slice();
+    const sMoon = !umb && !sealedSelf && hasCai(mine, '🌙');
+    const oMoon = !umb && !sealedOpp && hasCai(theirs, '🌙');
+
+    // 模拟玩家被月亮弃掉对己方威胁最小的 1 张（保守假设玩家会弃最低点/在冷却中的牌）
+    if (sMoon && oSpecs.length > 0) {
+      oSpecs.sort((a, b) => ((cdAt(a) >= R + 1 ? 0 : 1) - (cdAt(b) >= R + 1 ? 0 : 1)) || (a.pts - b.pts));
+      oSpecs.shift();
+    }
+    if (oMoon && sSpecs.length > 0) {
+      sSpecs.sort((a, b) => (a.pts - b.pts));
+      sSpecs.shift();
+    }
+
+    // 超出 9 张上限自动弃置最低点
+    if (sSpecs.length + sD > CONF.cap) {
+      sSpecs.sort((a, b) => a.pts - b.pts);
+      const trim = Math.min(sSpecs.length, sSpecs.length + sD - CONF.cap);
+      sSpecs.splice(0, trim);
+    }
+    if (oSpecs.length + oD > CONF.cap) {
+      oSpecs.sort((a, b) => a.pts - b.pts);
+      const trim = Math.min(oSpecs.length, oSpecs.length + oD - CONF.cap);
+      oSpecs.splice(0, trim);
+    }
+
+    const sSpecN = Math.min(CONF.cap, sSpecs.length + sD);
+    const oSpecN = Math.min(CONF.cap, oSpecs.length + oD);
+
+    // 精确核算下回合（R+1）双方可出特殊牌集合与火力上限
+    const deckLeftAfter = Math.max(0, g.deck.length - sD - oD);
+    const nextDealDraw = ((R + 1) <= deal && deckLeftAfter > 0) ? 1 : 0;
+    const sNextReady = umb ? sSpecs : sSpecs.filter((c) => cdAt(c) < R + 1);
+    const oNextReady = umb ? oSpecs : oSpecs.filter((c) => cdAt(c) < R + 1);
+
+    const sPl = Math.min(CONF.cap, sNextReady.length + sD + nextDealDraw);
+    const oPl = Math.min(CONF.cap, oNextReady.length + oD + (nextDealDraw && deckLeftAfter >= 2 ? 1 : 0));
+
+    // 月亮即死判负校验（结算层⑩，在抽牌之前生效！）
+    const sMoonKill = sMoon && (oSpecs.length === 0 || (!umb && oNextReady.length === 0 && oD === 0 && !nextDealDraw));
+    const oMoonKill = oMoon && (sSpecs.length === 0 || (!umb && sNextReady.length === 0 && sD === 0 && !nextDealDraw));
+
+    // 1) 即时必胜 / 必败裁决
+    if (sMoonKill || oSpecN === 0) return 1e6 - sumPts(mine);
+    if (oMoonKill || sSpecN === 0) return -1e6;
+    if (oPl === 0 && sPl > 0) return 9e5 - sumPts(mine);
+    if (sPl === 0 && oPl > 0) return -9e5;
+    if (oPl === 0 && sPl === 0) return 0;
+
+    // 2) 若触发 ☂ 泉雨重洗：仅在劣势（牌数落后或手牌质量大幅落后）时有正收益，领先时严禁自毁优势！
+    if (umb) {
+      const curDiff = specOf(selfHand).length - specOf(oppHand).length;
+      const curPtsDiff = sumPts(specOf(selfHand)) - sumPts(specOf(oppHand));
+      const curCaiDiff = specOf(selfHand).filter(isCai).length - specOf(oppHand).filter(isCai).length;
+      let washVal = 11.5 * curDiff; // 重洗保留张数差，拉平质量差
+      if (curPtsDiff < -2 || curCaiDiff <= -1) washVal += (-curPtsDiff) * 2.2 + (-curCaiDiff) * 4.5 + 8;
+      else if (curDiff >= 1 || curPtsDiff >= 2) washVal -= 18;
+      return washVal;
+    }
+
+    // 3) 精确评估局面质量、下回合先手压制与资源效率
+    const sPts = sumPts(sSpecs) + sD * 1.75;
+    const oPts = sumPts(oSpecs) + oD * 1.75;
+    const sCai = sSpecs.filter(isCai).length + sD * 0.25;
+    const oCai = oSpecs.filter(isCai).length + oD * 0.25;
+
+    const max2Of = (readyList, extraDraws) => {
+      const pts = readyList.map((c) => c.pts);
+      for (let i = 0; i < extraDraws; i++) pts.push(1.75);
+      pts.push(0); // 常驻空白保底
+      pts.sort((a, b) => b - a);
+      let top = (pts[0] || 0) + (pts[1] || 0);
+      if (readyList.some((c) => isCai(c) && c.type === '☘️') && readyList.filter(isCai).length >= 2) top += 1;
+      return top;
+    };
+    const sMax2 = max2Of(sNextReady, sD + nextDealDraw);
+    const oMax2 = max2Of(oNextReady, oD + nextDealDraw);
+
+    let score = 0;
+    // 核心牌差（绝对胜负根本）
+    score += 13.5 * (sSpecN - oSpecN);
+    // 手牌总点数与彩卡控制权（高维碾压质量差）
+    score += 2.6 * (sPts - oPts);
+    score += 3.4 * (sCai - oCai);
+    // 下回合可用牌数 & 火力压制（精准拿捏冷却节奏，逼入锁死绝境）
+    score += 1.9 * (sPl - oPl);
+    score += 1.15 * (sMax2 - oMax2);
+    if (oPl === 1) score += 16; // 强力压制对手至下回合仅剩 1 张可出特殊牌
+    if (sPl === 1) score -= 18;
+
+    // 偷走对手高价值牌（金/彩）的额外奖励 & 保护己方核心彩卡的惩罚
+    for (const c of looted) score += (c.q === '彩' ? 4.2 : c.q === '金' ? 1.8 : 0.4);
+    for (const c of lost) score -= (c.q === '彩' ? 5.2 : c.q === '金' ? 2.1 : 0.5);
+
+    // 经济最优原则（杜绝高射炮打蚊子）：赢局尽量花最小点数与最短冷却赢下
+    const spentCd = mine.reduce((acc, c) => acc + (c.blank ? 0 : (cdMap.has(c) ? cdMap.get(c) : c.cdL)), 0);
+    if (res === 'win') {
+      const overkill = Math.max(0, (sP - oP) - 1);
+      score -= overkill * 1.15;
+      score -= spentCd * 0.95;
+    } else if (res === 'tie') {
+      // 若用低成本（如 🌈 化险）逼平对手大牌，赚足对手冷却与点数
+      const oppSpentCd = theirs.reduce((acc, c) => acc + (c.blank ? 0 : (cdMap.has(c) ? cdMap.get(c) : c.cdL)), 0);
+      score += (oppSpentCd - spentCd) * 1.35 + (rawO - rawS) * 0.6;
+    } else {
+      // 无法赢下时（例如对手砸双彩核爆）：优先保牌止损（☕️+空 零损或 普+空 最小代价）
+      if (lost.length === 0) score += 6.5;
+      score -= spentCd * 0.7;
+    }
+
+    // 下回合反制底牌留存奖励（手里随时留有可出 🌈 / 🐋 / ☕️ / 🌙 维持压迫力）
+    if (sNextReady.some((c) => isCai(c) && (c.type === '🌈' || c.type === '🐋' || c.type === '☕️'))) score += 2.2;
+    if (sNextReady.some((c) => isCai(c) && c.type === '🌙') && oPl <= 3) score += 3.5;
+
+    // 若有高价值 ☀️ 普/金 在冷却余晖期，额外鼓励滚雪球
+    if (sD > 0) score += 1.6 * sD;
+
+    // 2-ply 微型展望：若玩家下回合只剩强核爆或极少牌，检查自己下回合是否存在完美应对牌
+    if (sNextReady.length >= 2 && oNextReady.length >= 1) {
+      const oTop1 = Math.max(0, ...oNextReady.map((c) => c.pts));
+      const sTop1 = Math.max(0, ...sNextReady.map((c) => c.pts));
+      if (sTop1 >= oTop1) score += 0.9;
+    }
+
+    return score;
+  }
+
+  function omniscientPick(g, char, playerPlay, playerFullHand) {
+    if (!g || !playerPlay || playerPlay.length < 2) return null;
+    const R = g.round;
+    const idx = playIdx(g.ai.hand, R);
+    if (idx.length < 2) return [];
+    const oppHand = (playerFullHand && playerFullHand.length) ? playerFullHand : g.me.hand.concat(playerPlay);
+    let best = null;
+    let bestScore = -Infinity;
+    for (let i = 0; i < idx.length; i++) {
+      for (let j = i + 1; j < idx.length; j++) {
+        const pair = [idx[i], idx[j]];
+        const myPlay = [g.ai.hand[pair[0]], g.ai.hand[pair[1]]];
+        const sc = evalExactOutcome(g, g.ai.hand, oppHand, myPlay, playerPlay);
+        if (sc > bestScore) {
+          bestScore = sc;
+          best = pair;
+        }
+      }
+    }
+    return best;
+  }
+
   /* ---------- 台词抽取（优先读取店长后台自定义台词，留空回退默认） ---------- */
   const lastLineMap = Object.create(null);
   function pickLine(char, kind) {
@@ -941,6 +1192,7 @@ window.TeaTable = (function () {
     setDevUnlock,
     recordResult,
     ensureSignatureCard,
+    omniscientPick,
     pickLine,
     renderSalonHtml
   };

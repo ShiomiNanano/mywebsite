@@ -230,8 +230,12 @@ function shadowPick(g, side, cfg, profile) {
   return best;
 }
 
-function pickPairs(g, side, difficulty) {
+function pickPairs(g, side, difficulty, ctx) {
   if (side === 'ai' && g && g._mode === 'tea' && g._char) {
+    if (g._char.omniscient && window.TeaTable && TeaTable.omniscientPick && ctx && ctx.playerPlay) {
+      const op = TeaTable.omniscientPick(g, g._char, ctx.playerPlay, ctx.playerFullHand);
+      if (op && op.length) return op;
+    }
     const p = shadowPick(g, side, g._char.aiCfg, g._char);
     if (p && p.length) return p;
   }
@@ -1821,7 +1825,7 @@ function playPair() {
 
   /* 下一帧异步计算 AI，绝不卡住首帧盖牌动画 */
   playTimers.push(setTimeout(() => {
-    const ap = pickPairs(g, 'ai', aiLevel());
+    const ap = pickPairs(g, 'ai', aiLevel(), { playerPlay: mine, playerFullHand: snap.handMe });
     const theirs = ap.map((i) => g.ai.hand[i]);
     g.ai.hand = g.ai.hand.filter((c) => theirs.indexOf(c) < 0);
     g.slots = { me: mine, ai: theirs };
