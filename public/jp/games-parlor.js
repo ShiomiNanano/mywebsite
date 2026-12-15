@@ -220,12 +220,12 @@
             <div class="gh-body">
               <div class="gh-badges">
                 <span class="gh-featured-tag">★ 咖啡馆主推</span>
-                <span class="gh-sub-tag">单人七段位 AI</span>
-                <span class="gh-sub-tag">好友异步联机 PvP</span>
+                <span class="gh-sub-tag">和纸塔罗牌桌</span>
+                <span class="gh-sub-tag">七段位 AI · 噩梦日蚀</span>
               </div>
               <h2 class="gh-title">幻梦牌 <span class="gh-en">Dream Card</span></h2>
               <p class="gh-desc">
-                专属于白日梦咖啡馆的原创双人心理博弈卡牌。支持随时与七档 AI 冲段，也可一键建房把链接发给朋友，异步轮流出牌、服务端种子重放裁决。
+                专属于白日梦咖啡馆的原创双人心理博弈卡牌。八种角色塔罗纹章、朝夕夜和纸牌桌与专属彩卡融合演出，随时挑战七段位 AI 冲榜与不可观测的噩梦日蚀。
               </p>
             </div>
             <span class="gh-cta">进入牌桌 →</span>
