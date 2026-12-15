@@ -1352,10 +1352,15 @@ function paintModeUi() {
 
 function paintRoguePlaque(run) {
   if (!window.RogueMode) return;
-  const r = run || RogueMode.loadSave();
+  const r = run || (RogueMode.isInTutorial && RogueMode.isInTutorial() ? RogueMode.currentRun() : RogueMode.loadSave());
   const tEl = $('roguePlaqueTitle'), sEl = $('roguePlaqueSub');
   const dotEl = document.querySelector('#roguePlaque .dc-rogue-dot');
-  if (r && r.act) {
+  if (r && r.isTutorial) {
+    const node = RogueMode.nodeOf(0, r.nodeIdx);
+    if (dotEl && RogueMode.nodeIconSvg) dotEl.innerHTML = RogueMode.nodeIconSvg(node.type);
+    if (tEl) tEl.textContent = '教学 · ' + node.label;
+    if (sEl) sEl.textContent = '随时可退出';
+  } else if (r && r.act) {
     const node = RogueMode.nodeOf(r.act, r.nodeIdx);
     if (dotEl && RogueMode.nodeIconSvg) dotEl.innerHTML = RogueMode.nodeIconSvg(node.type);
     if (tEl) tEl.textContent = node.label + ' · ' + (RogueMode.NODE_FULL[node.type] || '');
@@ -1383,9 +1388,10 @@ function paintRogueOppBar() {
   const info = g._rogue;
   bar.classList.toggle('is-boss', !!info.isBoss);
   bar.classList.toggle('is-elite', info.nodeType === 'elite');
+  bar.classList.toggle('is-tutorial', !!info.isTutorial);
   const typeLbl = window.RogueMode ? (RogueMode.NODE_FULL[info.nodeType] || '') : '';
   const aiLbl = window.RogueMode ? (RogueMode.AI_LABEL[info.enemyAi] || info.enemyAi) : info.enemyAi;
-  if ($('rogueOppNode')) $('rogueOppNode').textContent = info.nodeLabel + ' · ' + typeLbl;
+  if ($('rogueOppNode')) $('rogueOppNode').textContent = (info.isTutorial ? '教学 · ' : '') + info.nodeLabel + ' ' + typeLbl;
   if ($('rogueOppName')) $('rogueOppName').textContent = info.enemyName;
   if ($('rogueOppAi')) $('rogueOppAi').textContent = aiLbl + ' AI';
   if ($('rogueOppPack')) $('rogueOppPack').textContent = '卡包火种 ' + (info.packIds ? info.packIds.length : 0) + ' 张';
@@ -1394,6 +1400,11 @@ function paintRogueOppBar() {
     const h = info.relics && info.relics.length ? RogueMode.relicsStripHtml(info.relics) : '';
     if (relEl._html !== h) { relEl.innerHTML = h; relEl._html = h; }
     relEl.hidden = !h;
+  }
+  const tutStrip = $('rogueTutStrip'), tutTxt = $('rogueTutText');
+  if (tutStrip) {
+    tutStrip.hidden = !info.isTutorial;
+    if (info.isTutorial && tutTxt) tutTxt.textContent = info.tutorialTip || '';
   }
 }
 
@@ -1564,6 +1575,11 @@ function setGameMode(nextMode) {
   if (nextMode === GAME_MODE) {
     if (nextMode === 'tea' && $('teaSalon') && $('teaSalon').hidden) openTeaSalon();
     if (nextMode === 'rogue' && $('rogueStage') && $('rogueStage').hidden) {
+      if (isRogueMatch() && g._rogue.isTutorial) {
+        if (window.RogueMode) RogueMode.exitTutorial();
+        openRogueHub(false);
+        return;
+      }
       if (isRogueMatch() && STARTED && !g.over) {
         if (!window.confirm('当前远征战斗尚未结束，离开将暂退回远征首页（本战不会保存进度，可在营地重战本节点）。确定离开吗？')) return;
       }
@@ -1578,7 +1594,7 @@ function setGameMode(nextMode) {
     RANK.losses++; RANK.streak = 0;
     saveRank(RANK); paintRank();
     pushAbandon();
-  } else if (GAME_MODE === 'rogue' && isRogueMatch() && STARTED && g && !g.over) {
+  } else if (GAME_MODE === 'rogue' && isRogueMatch() && STARTED && g && !g.over && !g._rogue.isTutorial) {
     if (!window.confirm('当前远征战斗尚未结束，切换模式会暂离本场战斗（自动存档保留在当前节点）。确定切换吗？')) return;
   }
   GAME_MODE = nextMode;
@@ -1618,7 +1634,7 @@ function render() {
 
   paintTeaOppBar();
   paintRogueOppBar();
-  if ($('restart')) $('restart').textContent = rg ? '撤退认负' : '重开';
+  if ($('restart')) $('restart').textContent = rg ? (g._rogue.isTutorial ? '退出教学' : '撤退认负') : '重开';
 
   /* 1. 对手信息与已知记牌（噩梦/首领/日蚀下彻底遮蔽已知牌，仅显示「— 不可观测 —」） */
   if (!g._pvp) {
@@ -1807,10 +1823,11 @@ function render() {
     if (againBtn) {
       if (rg && g._rogueRes) {
         const oc = g._rogueRes.outcome;
-        againBtn.textContent = oc === 'clear' || oc === 'gameover' ? '查看远征结局 →'
-          : g._rogueRes.nextIsReward ? '步入奖励神龛 →'
-            : oc === 'revive' ? '携卡包火种返回营地 →'
-              : '前往休整营地 →';
+        againBtn.textContent = oc === 'tutorial_clear' ? '查看教学结业 →'
+          : oc === 'clear' || oc === 'gameover' ? '查看远征结局 →'
+            : g._rogueRes.nextIsReward ? '步入奖励神龛 →'
+              : oc === 'revive' ? '携卡包火种返回营地 →'
+                : '前往休整营地 →';
       } else {
         againBtn.textContent = '再来一局';
       }
@@ -2171,6 +2188,11 @@ function playPair() {
 
 function doRestart() {
   if (isRogueMatch()) {
+    if (g._rogue && g._rogue.isTutorial) {
+      if (window.RogueMode) RogueMode.exitTutorial();
+      openRogueHub(false);
+      return;
+    }
     if (!g.over) {
       if (!window.confirm('确定主动撤退认负吗？出战手牌将归还牌堆；若卡包中仍有火种，可返回营地重战本节点。')) return;
       g.over = true; g.phase = 'over'; g.winner = 'ai'; g.reason = '主动撤退回营地';
@@ -2338,6 +2360,10 @@ if ($('modeTeaBtn')) $('modeTeaBtn').onclick = () => setGameMode('tea');
 if ($('modeRogueBtn')) $('modeRogueBtn').onclick = () => setGameMode('rogue');
 if ($('teaPlaque')) $('teaPlaque').onclick = () => { if (GAME_MODE === 'tea') openTeaSalon(); };
 if ($('roguePlaque')) $('roguePlaque').onclick = () => { if (GAME_MODE === 'rogue') setGameMode('rogue'); };
+if ($('rogueExitTutBtn')) $('rogueExitTutBtn').onclick = () => {
+  if (window.RogueMode) RogueMode.exitTutorial();
+  openRogueHub(false);
+};
 if ($('teaChangeSeatBtn')) $('teaChangeSeatBtn').onclick = openTeaSalon;
 if ($('teaBgmBtn')) $('teaBgmBtn').onclick = () => { if (window.TeaTable) TeaTable.bgm.toggle(); };
 if ($('ovChangeSeat')) $('ovChangeSeat').onclick = openTeaSalon;

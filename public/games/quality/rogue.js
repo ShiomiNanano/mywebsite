@@ -84,6 +84,20 @@ window.RogueMode = (function () {
     }
   ];
 
+  const TUTORIAL_ACT = {
+    act: 0,
+    roman: '序',
+    name: '汐凪见习牌桌',
+    en: 'TUTORIAL · 梦境远征教学关',
+    tagline: '3 站快速熟悉卡包、弃牌与神龛',
+    dealWindow: 3,
+    nodes: [
+      { type: 'battle', label: 'T-1', name: '见习牌客', ai: 'easy', recipe: ['普', '普'] },
+      { type: 'reward', label: 'T-2', name: '教学神龛' },
+      { type: 'elite',  label: 'T-3', name: '巡夜教官', ai: 'easy', recipe: ['金', '普', '普'] }
+    ]
+  };
+
   const AI_LABEL = { easy: '简单', normal: '普通', hard: '困难', nightmare: '噩梦' };
   const NODE_FULL = { battle: '普通战斗', reward: '奖励神龛', elite: '精英战', boss: '首领战' };
   const NODE_SHORT = { battle: '战斗', reward: '宝箱', elite: '精英', boss: '首领' };
@@ -254,6 +268,8 @@ window.RogueMode = (function () {
   }
 
   function saveRun(run) {
+    /* 教学关纯内存演练，绝不覆盖正式远征存档！ */
+    if (run && run.isTutorial) return;
     try {
       if (run) localStorage.setItem(SAVE_KEY, JSON.stringify(run));
       else localStorage.removeItem(SAVE_KEY);
@@ -275,6 +291,7 @@ window.RogueMode = (function () {
   }
 
   function recordProgress(act, nodeIdx, clearedAll) {
+    if ((act | 0) <= 0) return; // 教学关绝不污染正式生涯统计
     const st = loadStats();
     const order = clearedAll ? 29 : ((act - 1) * 7 + nodeIdx + 1);
     const label = clearedAll ? '全 4 幕通关' : (act + '-' + (nodeIdx + 1));
@@ -287,6 +304,7 @@ window.RogueMode = (function () {
   }
 
   function actOf(actNum) {
+    if ((actNum | 0) === 0) return TUTORIAL_ACT;
     return ACTS[Math.max(0, Math.min(ACTS.length - 1, (actNum | 0) - 1))];
   }
   function nodeOf(actNum, nodeIdx) {
@@ -466,7 +484,64 @@ window.RogueMode = (function () {
   }
 
   function notifyPlaque() {
-    if (bridge && bridge.onPlaqueUpdate) bridge.onPlaqueUpdate(activeRun || loadSave());
+    if (bridge && bridge.onPlaqueUpdate) {
+      bridge.onPlaqueUpdate(activeRun && activeRun.isTutorial ? activeRun : (activeRun || loadSave()));
+    }
+  }
+
+  function isInTutorial() {
+    return !!(activeRun && activeRun.isTutorial);
+  }
+
+  function currentRun() {
+    return activeRun;
+  }
+
+  /* 启动浓缩教学关（3 站畅快体验：跳过选牌直配 5 张 → T-1 战斗 → T-2 宝箱刷新 → 休整弃牌选牌 → T-3 精英结业） */
+  function startTutorial() {
+    discardSel = [];
+    voluntaryDiscard = false;
+    lastToggledDropId = '';
+    isVanishingDiscard = false;
+    activeRun = {
+      ver: 1,
+      isTutorial: true,
+      screen: 'camp',
+      campPhase: 'equip',
+      act: 0,
+      nodeIdx: 0,
+      loadout: sortCardIds(['☀️|彩|1', '☘️|金|1', '☕️|金|1', '🌙|普|1', '༄|普|1']),
+      pack: [],
+      surplus: [],
+      relics: [],
+      claimedRewards: [],
+      lastRewardChoices: [],
+      reviveUsed: false,
+      rewardChoices: null,
+      rewardRerolled: null,
+      rewardSeenThisShrine: null,
+      pendingNotice: null,
+      battlesWon: 0,
+      battlesLost: 0,
+      totalRounds: 0,
+      seed: (Date.now() & 0x7fffffff) || 1
+    };
+    view = 'camp';
+    playSfx('deal');
+    render();
+    notifyPlaque();
+  }
+
+  /* 随时安全退出教学关，回到远征主页且完全不伤正式存档 */
+  function exitTutorial() {
+    discardSel = [];
+    voluntaryDiscard = false;
+    lastToggledDropId = '';
+    isVanishingDiscard = false;
+    activeRun = loadSave();
+    view = 'title';
+    render();
+    notifyPlaque();
   }
 
   function playSfx(name) {
@@ -617,6 +692,20 @@ window.RogueMode = (function () {
           shieldUsed: savedCards.length > 0,
           summary: '出战手牌回归牌堆 · 牌包尚余 ' + survivingPack.length + ' 张火种，返回营地重战 ' + node.label
         };
+      } else if (activeRun.isTutorial) {
+        // 教学关容错：即使意外战败也不强制中断，温柔补回 3 张演示牌方便重打或随时退出
+        activeRun.loadout = [];
+        activeRun.pack = sortCardIds(['☀️|彩|1', '☘️|金|1', '☕️|金|1']);
+        activeRun.surplus = [];
+        activeRun.campPhase = 'equip';
+        activeRun.screen = 'camp';
+        activeRun.pendingNotice = {
+          kind: 'warn',
+          title: '教学演练提示：卡包火种的重要性',
+          body: '在正式远征中，若战败时牌包为空就会梦醒结束；教学关已为你补回 3 张演示牌，可点「出战」重试或随时点「退出教学」。'
+        };
+        notifyPlaque();
+        return { outcome: 'revive', surviving: 3, shieldUsed: false, summary: '教学演示：战败会失去出战手牌，平时记得留几张火种在牌包里哦！' };
       } else {
         // 手牌全灭且卡包为空 → 本场远征彻底失败！
         activeRun.loadout = [];
@@ -642,8 +731,21 @@ window.RogueMode = (function () {
       if (dropCard) keptIds.push(dropCard.id);
     }
 
+    // 教学关第 3 站 (T-3 巡夜教官) 胜利 → 圆满结业！
+    if (activeRun.isTutorial && activeRun.nodeIdx >= TUTORIAL_ACT.nodes.length - 1) {
+      activeRun.loadout = [];
+      enterCampPool(activeRun, keptIds);
+      activeRun.screen = 'victory';
+      notifyPlaque();
+      return {
+        outcome: 'tutorial_clear',
+        dropCard,
+        summary: '✦ 梦境远征教学关圆满结业！正式远征等你启程'
+      };
+    }
+
     // 检查是否通关最终 Boss (4-7)
-    if (activeRun.act >= 4 && activeRun.nodeIdx >= 6) {
+    if (!activeRun.isTutorial && activeRun.act >= 4 && activeRun.nodeIdx >= 6) {
       activeRun.loadout = [];
       enterCampPool(activeRun, keptIds);
       activeRun.screen = 'victory';
@@ -779,15 +881,26 @@ window.RogueMode = (function () {
     activeRun.rewardChoices = null;
     activeRun.rewardRerolled = null;
     activeRun.rewardSeenThisShrine = null;
-    activeRun.nodeIdx = Math.min(6, activeRun.nodeIdx + 1);
+    const maxNodeIdx = activeRun.isTutorial ? (TUTORIAL_ACT.nodes.length - 1) : 6;
+    activeRun.nodeIdx = Math.min(maxNodeIdx, activeRun.nodeIdx + 1);
     activeRun.screen = 'camp';
     const modsAfter = RE.compileMods(activeRun.relics);
     const totalCapAfter = RE.MAX_LOADOUT + modsAfter.packCap;
+    /* 教学关专属：若步入 T-3 营地前牌数未超上限，顺手补足至 totalCap + 2 张演示牌，保证玩家亲手体验一次「步骤 ① 强制弃牌 → 步骤 ② 手动挑牌」 */
+    if (activeRun.isTutorial && activeRun.pack.length <= totalCapAfter) {
+      const needDemo = (totalCapAfter + 2) - activeRun.pack.length;
+      const demoRecipe = [];
+      for (let di = 0; di < needDemo; di++) demoRecipe.push(di === 0 ? '金' : '普');
+      const demoCards = RE.rollCardsFromRemaining(allOwnedIds(activeRun), demoRecipe);
+      if (demoCards.length) enterCampPool(activeRun, demoCards.map((c) => c.id));
+    }
     const overAfter = Math.max(0, activeRun.pack.length - totalCapAfter);
     if (overAfter > 0) {
       bodyNote += ' · 当前共 ' + activeRun.pack.length + ' 张牌（总上限 ' + totalCapAfter + ' 张），请先至少弃置 ' + overAfter + ' 张。';
     }
-    activeRun.pendingNotice = { kind: 'win', title: r.icon + ' 获得「' + r.name + '」', body: bodyNote };
+    activeRun.pendingNotice = activeRun.isTutorial
+      ? null
+      : { kind: 'win', title: r.icon + ' 获得「' + r.name + '」', body: bodyNote };
     recordProgress(activeRun.act, activeRun.nodeIdx, false);
     saveRun(activeRun);
     view = 'camp';
@@ -819,6 +932,12 @@ window.RogueMode = (function () {
     activeRun.pendingNotice = null;
     saveRun(activeRun);
     playSfx('deal');
+    const tutTip = activeRun.isTutorial
+      ? (activeRun.nodeIdx === 0
+        ? '远征手牌上限高达 12 张，且牌包里的牌绝不会出现在对手手中。轻松赢下这局，就会带回全部手牌前往宝箱神龛！'
+        : '你刚领取的唯一祝福已自动生效！打赢这位精英教官就能体验精英战利品掉落（15%普/80%金/5%彩）并圆满结业！')
+      : '';
+
     bridge.startBattle({
       seed: (Date.now() & 0x7fffffff) || 1,
       act: activeRun.act,
@@ -830,11 +949,42 @@ window.RogueMode = (function () {
       enemyAi: node.ai,
       enemyRecipe: node.recipe,
       isBoss: node.type === 'boss',
+      isTutorial: !!activeRun.isTutorial,
+      tutorialTip: tutTip,
       dealWindow: actObj.dealWindow,
       loadoutIds: activeRun.loadout.slice(),
       packIds: activeRun.pack.slice(),
       relics: activeRun.relics.slice()
     });
+  }
+
+  /* 教学关顶部常驻导览横幅（清晰一步一步说明，且右上角随时可点「退出教学」） */
+  function tutorialGuideHtml(run, stageKey, mustDrop) {
+    if (!run || !run.isTutorial) return '';
+    let stepTag = '教学 1 / 4';
+    let title = '认识出战卡槽与「牌包 = 命条」';
+    let body = '已为你配好 5 张教学起手牌！点击任意出战牌即可滑入下方 <b>牌包保险箱（上限 5 张）</b>：留在牌包里的牌绝不会出现在敌方手中；而且 <b>战败只会丢失出战手牌，只要牌包里还留有 ≥1 张火种就不会结束远征，可回营地重战</b>（牌尽包空才梦醒结束）。试着滑 1 张入包，或直接点左侧「出战 T-1」打响第一战吧！';
+    if (stageKey === 'reward') {
+      stepTag = '教学 2 / 4';
+      title = '宝箱神龛 · 唯一祝福与单卡刷新';
+      body = '每次抵达宝箱节点可三选一，所有祝福 <b>全局唯一、永不重复</b>。先试试点某张祝福卡右下角的 <b>「↻ 刷新 1/1」</b> 换一张没见过的祝福，再挑 1 张最合心意的收下吧！';
+    } else if (stageKey === 'camp_discard') {
+      stepTag = '教学 3 / 4';
+      title = '休整第 ① 步：总牌数超上限时先弃牌';
+      body = '每次战后所有牌都会统一汇入牌包（系统绝不代选）。这里为你补齐了演示牌：当总牌数超出「5 出战 + 牌包上限」时，请先点选至少 <b>' + (mustDrop || 1) + '</b> 张牌打上朱砂「弃」印（也可点「标选最低点」），确认放回公共牌堆后再进入选牌！';
+    } else if (stageKey === 'camp_equip_final') {
+      stepTag = '教学 4 / 4';
+      title = '休整第 ② 步：挑下一战手牌 & 迎战精英';
+      body = '弃牌完成！现在从下方牌包点选 1~5 张滑入出战卡槽，并留几张好牌在牌包里当作保命火种。整备完毕后点左侧 <b>「出战 T-3」</b>，带着刚选的祝福赢下精英教官即可结业！';
+    }
+    return '<aside class="rg-tut-banner" role="region" aria-label="远征新手教学导览">'
+      + '<div class="rg-tb-top">'
+      + '<span class="rg-tb-step">' + stepTag + '</span>'
+      + '<strong>' + title + '</strong>'
+      + '<button type="button" class="rg-tut-exit-btn" data-exit-tutorial="1">退出教学 ✕</button>'
+      + '</div>'
+      + '<p>' + body + '</p>'
+      + '</aside>';
   }
 
   /* ---------- 渲染各屏 ---------- */
@@ -857,18 +1007,18 @@ window.RogueMode = (function () {
       );
     });
 
-    return '<div class="rg-map-bar is-act-' + actObj.act + '">'
+    return '<div class="rg-map-bar is-act-' + (run.isTutorial ? '1 is-tut-bar' : actObj.act) + '">'
       + '<div class="rg-map-head">'
       + '<div class="rg-map-title">'
-      + '<span class="rg-act-crest" aria-hidden="true">' + (ACT_ICON_SVG[actObj.act] || '') + '</span>'
+      + '<span class="rg-act-crest" aria-hidden="true">' + (ACT_ICON_SVG[run.isTutorial ? 1 : actObj.act] || '') + '</span>'
       + '<div><span class="rg-kicker">' + esc(actObj.en) + '</span>'
-      + '<h2>第 ' + actObj.roman + ' 幕 · ' + esc(actObj.name) + '</h2></div>'
+      + '<h2>' + (run.isTutorial ? esc(actObj.name) : ('第 ' + actObj.roman + ' 幕 · ' + esc(actObj.name))) + '</h2></div>'
       + '</div>'
       + '<div class="rg-map-meta">'
       + '<span class="rg-meta-chip">补牌 <b>' + actObj.dealWindow + '</b> 回合</span>'
       + '<span class="rg-meta-chip">手牌上限 <b>' + mods.handCap + '</b></span>'
       + '<span class="rg-meta-chip">卡包上限 <b>' + mods.packCap + '</b></span>'
-      + '<button type="button" class="dc-link-btn" id="rgBackTitleBtn">返回远征首页</button>'
+      + (run.isTutorial ? '' : '<button type="button" class="dc-link-btn" id="rgBackTitleBtn">返回远征首页</button>')
       + '</div></div>'
       + '<div class="rg-nodes-track">' + trackParts.join('') + '</div>'
       + '</div>';
@@ -940,13 +1090,17 @@ window.RogueMode = (function () {
         + '</div>';
 
     const rulesBookSvg = '<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H16v14.5H6.5A2.5 2.5 0 0 0 4 19V4.5z"/><path d="M4 16.5A2.5 2.5 0 0 1 6.5 14H16"/></svg>';
+    const playTutSvg = '<svg viewBox="0 0 20 20" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M6.2 4.6a1 1 0 0 1 1.5-.86l8.1 4.9a1 1 0 0 1 0 1.72l-8.1 4.9A1 1 0 0 1 6.2 14.4V4.6z"/></svg>';
 
     hostEl.innerHTML = '<div class="rg-title-wrap rg-screen-enter">'
       + '<section class="rg-title-hero">'
       + '<div class="rg-hero-main">'
       + '<div class="rg-hero-top-row">'
       + '<div class="rg-hero-eyebrow"><span class="rg-star-dot" aria-hidden="true">✦</span><span>DREAM EXPEDITION</span></div>'
+      + '<div class="rg-hero-pills">'
+      + '<button type="button" class="rg-tut-pill' + (st.runs === 0 ? ' is-fresh' : '') + '" id="rgTutStartBtn" title="3 站浓缩教学关，随时可退出，不影响正式存档">' + playTutSvg + '<span>新手教学</span></button>'
       + '<button type="button" class="rg-rules-pill" id="rgRulesOpenBtn" title="查看梦境远征规则">' + rulesBookSvg + '<span>远征规则</span></button>'
+      + '</div>'
       + '</div>'
       + '<h1>梦境远征</h1>'
       + '<p class="rg-title-sub">四幕二十八站 · 64 张守恒牌海 · 牌尽包空方为梦醒。</p>'
@@ -997,6 +1151,7 @@ window.RogueMode = (function () {
     hostEl.querySelector('#rgRulesOkBtn')?.addEventListener('click', closeRules);
     modal?.addEventListener('click', (e) => { if (e.target === modal) closeRules(); });
 
+    hostEl.querySelector('#rgTutStartBtn')?.addEventListener('click', startTutorial);
     hostEl.querySelector('#rgStartBtn')?.addEventListener('click', startNewDraft);
     hostEl.querySelector('#rgContinueBtn')?.addEventListener('click', continueSaved);
     hostEl.querySelector('#rgNewFromSaveBtn')?.addEventListener('click', () => {
@@ -1329,8 +1484,13 @@ window.RogueMode = (function () {
         + '</section>';
     }
 
+    const tutBannerHtml = run.isTutorial
+      ? tutorialGuideHtml(run, inDiscard ? 'camp_discard' : (run.nodeIdx === 0 ? 'camp_start' : 'camp_equip_final'), mustDrop)
+      : '';
+
     hostEl.innerHTML = '<div class="rg-camp-wrap">'
       + mapBarHtml(run)
+      + tutBannerHtml
       + noticeHtml
       + '<div class="rg-camp-grid">'
       + '<div class="rg-camp-side">'
@@ -1499,7 +1659,8 @@ window.RogueMode = (function () {
     }
 
     hostEl.querySelector('#rgLaunchBtn')?.addEventListener('click', launchCurrentBattle);
-    hostEl.querySelector('#rgBackTitleBtn')?.addEventListener('click', openTitle);
+    hostEl.querySelector('#rgBackTitleBtn')?.addEventListener('click', () => (run.isTutorial ? exitTutorial() : openTitle()));
+    hostEl.querySelectorAll('[data-exit-tutorial]').forEach((b) => b.addEventListener('click', exitTutorial));
   }
 
   function renderReward() {
@@ -1563,6 +1724,7 @@ window.RogueMode = (function () {
 
     hostEl.innerHTML = '<div class="rg-reward-wrap">'
       + mapBarHtml(run)
+      + (run.isTutorial ? tutorialGuideHtml(run, 'reward', 0) : '')
       + '<section class="rg-shrine-hero">'
       + '<div class="rg-shrine-art" aria-hidden="true"><img src="./img/rogue-shrine-banner.webp" alt="" loading="eager" decoding="async"></div>'
       + '<div class="rg-shrine-copy">'
@@ -1596,37 +1758,49 @@ window.RogueMode = (function () {
         }
       });
     });
-    hostEl.querySelector('#rgBackTitleBtn')?.addEventListener('click', openTitle);
+    hostEl.querySelector('#rgBackTitleBtn')?.addEventListener('click', () => (run.isTutorial ? exitTutorial() : openTitle()));
+    hostEl.querySelectorAll('[data-exit-tutorial]').forEach((b) => b.addEventListener('click', exitTutorial));
   }
 
   function renderEnd(isVictory) {
     const run = activeRun;
+    const isTutEnd = !!(run && run.isTutorial);
     const node = run ? nodeOf(run.act, run.nodeIdx) : { label: '—', name: '—' };
     hostEl.innerHTML = '<div class="rg-end-wrap">'
       + '<div class="rg-end-card ' + (isVictory ? 'is-win' : 'is-lose') + '">'
-      + '<span class="rg-end-seal">' + (isVictory ? '圓' : '醒') + '</span>'
-      + '<span class="rg-kicker">' + (isVictory ? 'EXPEDITION CLEARED' : 'DREAM ENDED') + '</span>'
-      + '<h1>' + (isVictory ? '梦境远征 · 通关圆满！' : '火种燃尽 · 梦醒时分') + '</h1>'
-      + '<p class="rg-end-sub">' + (isVictory
-        ? '你跨越了汐凪海雾、维洛利亚霓虹港、辰海旧都与奥里亚彼岸，击破了终末守梦者！'
-        : ('出战手牌与卡包火种皆已耗尽，本趟远征止步于 ' + esc(node.label) + '（' + esc(node.name) + '）。'))
+      + '<span class="rg-end-seal">' + (isTutEnd ? '畢' : isVictory ? '圓' : '醒') + '</span>'
+      + '<span class="rg-kicker">' + (isTutEnd ? 'TUTORIAL COMPLETE' : isVictory ? 'EXPEDITION CLEARED' : 'DREAM ENDED') + '</span>'
+      + '<h1>' + (isTutEnd ? '远征教学 · 圆满结业！' : isVictory ? '梦境远征 · 通关圆满！' : '火种燃尽 · 梦醒时分') + '</h1>'
+      + '<p class="rg-end-sub">' + (isTutEnd
+        ? '你已完整掌握「64 张守恒牌海」「休整两步弃牌与选牌」「牌包保命火种」与「宝箱单卡刷新」四大核心法则！现在去挑选你的起始 5 牌，开启真正的四幕远征吧~'
+        : isVictory
+          ? '你跨越了汐凪海雾、维洛利亚霓虹港、辰海旧都与奥里亚彼岸，击破了终末守梦者！'
+          : ('出战手牌与卡包火种皆已耗尽，本趟远征止步于 ' + esc(node.label) + '（' + esc(node.name) + '）。'))
       + '</p>'
       + (run ? (
         '<div class="rg-end-stats">'
         + '<div><span>战胜场次</span><b>' + run.battlesWon + '</b></div>'
         + '<div><span>历经回合</span><b>' + run.totalRounds + '</b></div>'
         + '<div><span>收集祝福</span><b>' + run.relics.length + '</b></div>'
-        + '<div><span>最远节点</span><b>' + (isVictory ? '4-7 全通' : esc(node.label)) + '</b></div>'
+        + '<div><span>' + (isTutEnd ? '教学进度' : '最远节点') + '</span><b>' + (isTutEnd ? '3 / 3 完成' : isVictory ? '4-7 全通' : esc(node.label)) + '</b></div>'
         + '</div>'
         + '<div class="rg-end-relics">' + relicsStripHtml(run.relics) + '</div>'
       ) : '')
       + '<div class="rg-end-btns">'
       + '<button type="button" class="dc-btn-ghost" id="rgEndTitleBtn">返回远征首页</button>'
-      + '<button type="button" class="dc-btn-primary" id="rgEndAgainBtn">开启新远征 →</button>'
+      + '<button type="button" class="dc-btn-primary" id="rgEndAgainBtn">' + (isTutEnd ? '开启正式远征 →' : '开启新远征 →') + '</button>'
       + '</div></div></div>';
 
-    hostEl.querySelector('#rgEndTitleBtn')?.addEventListener('click', openTitle);
-    hostEl.querySelector('#rgEndAgainBtn')?.addEventListener('click', startNewDraft);
+    hostEl.querySelector('#rgEndTitleBtn')?.addEventListener('click', () => (isTutEnd ? exitTutorial() : openTitle()));
+    hostEl.querySelector('#rgEndAgainBtn')?.addEventListener('click', () => {
+      if (isTutEnd) {
+        const realSave = loadSave();
+        if (realSave && !window.confirm('你已有进行中的正式远征存档，开启新远征会覆盖它（点「返回远征首页」可继续原存档）。确定开启新远征吗？')) return;
+        saveRun(null);
+        activeRun = null;
+      }
+      startNewDraft();
+    });
   }
 
   function render() {
@@ -1643,8 +1817,9 @@ window.RogueMode = (function () {
   }
 
   return {
-    ACTS, RELICS, RELIC_MAP, AI_LABEL, NODE_FULL,
-    init, openTitle, continueSaved, startNewDraft,
+    ACTS, TUTORIAL_ACT, RELICS, RELIC_MAP, AI_LABEL, NODE_FULL,
+    init, openTitle, continueSaved, startNewDraft, startTutorial, exitTutorial,
+    isInTutorial, currentRun,
     onBattleFinish, proceedAfterBattle,
     loadSave, loadStats, actOf, nodeOf, relicsStripHtml, nodeIconSvg
   };

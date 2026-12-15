@@ -3766,6 +3766,44 @@ html.is-rogue-mode .dc-dev-pill[for="diff"] { display: none !important; }
 .dc-ro-relics .rg-relics-list { gap: 5px; }
 .dc-ro-relics .rg-relic-pill { padding: 2px 7px; font-size: 11px; }
 
+/* 教学关战斗内导览提示条（可随时一键退出教学） */
+.dc-ro-tut {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 7px 11px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--warm-soft) 85%, var(--surface-solid));
+  border: 1px solid color-mix(in srgb, var(--warm) 45%, var(--line));
+  font-size: 12px;
+  color: var(--ink);
+}
+.dc-ro-tut-tag {
+  flex: 0 0 auto;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--warm);
+  color: #fffdf8;
+}
+.dc-ro-tut-txt { flex: 1 1 200px; line-height: 1.5; color: var(--ink-2); }
+.dc-ro-tut-exit {
+  flex: 0 0 auto;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--hanko) 45%, var(--line-strong));
+  background: var(--surface-solid);
+  color: var(--hanko);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.dc-ro-tut-exit:hover { background: var(--hanko); color: #fffdf8; border-color: var(--hanko); }
+
 /* 梦境远征舞台容器 */
 .dc-rogue-stage {
   max-width: 1220px;
@@ -3846,6 +3884,97 @@ html.is-rogue-mode .dc-dev-pill[for="diff"] { display: none !important; }
   flex-wrap: wrap;
   gap: 10px;
 }
+.rg-hero-pills {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.rg-tut-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--warm) 55%, var(--line-strong));
+  background: linear-gradient(180deg, var(--surface-solid), color-mix(in srgb, var(--warm-soft) 72%, var(--surface-solid)));
+  color: var(--warm);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: transform 180ms var(--ease-spring), background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+.rg-tut-pill:hover {
+  transform: translateY(-1px);
+  border-color: var(--warm);
+  background: var(--warm);
+  color: #fffdf8;
+  box-shadow: var(--shadow-md);
+}
+.rg-tut-pill.is-fresh {
+  box-shadow: 0 0 0 3px var(--warm-soft), var(--shadow-sm);
+}
+.rg-tut-pill svg { display: block; flex: 0 0 auto; }
+
+/* 教学关常驻导览横幅（不遮挡操作区，右上角随时退出） */
+.rg-tut-banner {
+  padding: 14px 18px;
+  border-radius: 18px;
+  background:
+    radial-gradient(50% 120% at 0% 0%, color-mix(in srgb, var(--warm-soft) 85%, transparent), transparent 62%),
+    var(--surface-solid);
+  border: 1.4px solid color-mix(in srgb, var(--warm) 56%, var(--line-strong));
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.rg-tb-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+}
+.rg-tb-step {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--warm);
+  color: #fffdf8;
+  letter-spacing: 0.04em;
+}
+.rg-tb-top strong {
+  font-family: var(--font-serif);
+  font-size: 15.5px;
+  color: var(--ink);
+  flex: 1 1 200px;
+}
+.rg-tut-banner p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.72;
+  color: var(--ink-2);
+}
+.rg-tut-banner p b { color: var(--ink); font-weight: 700; }
+.rg-tut-exit-btn {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--hanko) 45%, var(--line-strong));
+  background: var(--surface-solid);
+  color: var(--hanko);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+.rg-tut-exit-btn:hover { background: var(--hanko); color: #fffdf8; border-color: var(--hanko); }
+.rg-tut-exit-btn.is-compact { height: 26px; padding: 0 10px; font-size: 11.5px; }
 .rg-rules-pill {
   display: inline-flex;
   align-items: center;
@@ -4851,7 +4980,8 @@ html.hard .rg-satchel-vignette {
   opacity: 0.72;
   user-select: none;
 }
-.rg-cz-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rg-cz-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; flex: 0 0 auto; }
+.rg-cz-tools .dc-link-btn { white-space: nowrap; }
 .rg-zone-empty { font-size: 12.5px; color: var(--ink-3); padding: 12px 4px; line-height: 1.6; }
 
 /* 休整两步流程条（① 弃牌整理 → ② 挑选出战手牌） */

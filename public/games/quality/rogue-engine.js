@@ -203,6 +203,8 @@ window.RogueEngine = (function () {
         enemyAi: effectiveAi,
         baseAi: opts.enemyAi || 'easy',
         isBoss,
+        isTutorial: !!opts.isTutorial,
+        tutorialTip: opts.tutorialTip || '',
         mods,
         relics: (opts.relics || []).slice(),
         packIds: packCards.map((c) => c.id),
