@@ -1536,16 +1536,29 @@ function paintRoguePlaque(run) {
   if (!window.RogueMode) return;
   const cur = RogueMode.currentRun ? RogueMode.currentRun() : null;
   const r = run || (cur && (cur.isTutorial || cur.isDemo) ? cur : (RogueMode.loadSave() || cur));
+  const st = RogueMode.getStatsView ? RogueMode.getStatsView() : RogueMode.loadStats();
+  const pinned = (st && st.pinnedMedal && RogueMode.MEDAL_MAP) ? RogueMode.MEDAL_MAP[st.pinnedMedal] : null;
+  const plaqueBtn = $('roguePlaque');
   const tEl = $('roguePlaqueTitle'), sEl = $('roguePlaqueSub');
   const dotEl = document.querySelector('#roguePlaque .dc-rogue-dot');
+  if (plaqueBtn) {
+    plaqueBtn.classList.toggle('has-medal', !!pinned);
+    plaqueBtn.setAttribute('data-medal-tone', pinned ? (pinned.tone || 'gold') : '');
+  }
+  const onTitleView = RogueMode.currentView ? (RogueMode.currentView() === 'title') : false;
+  const inBattleNow = isRogueMatch();
   if (r && r.isTutorial) {
     const node = RogueMode.nodeOf(0, r.nodeIdx);
     if (dotEl && RogueMode.nodeIconSvg) dotEl.innerHTML = RogueMode.nodeIconSvg(node.type);
     if (tEl) tEl.textContent = '教学 · ' + node.label;
     if (sEl) sEl.textContent = '随时可退出';
+  } else if (pinned && onTitleView && !inBattleNow) {
+    if (dotEl) dotEl.innerHTML = pinned.svg;
+    if (tEl) tEl.textContent = pinned.name;
+    if (sEl) sEl.textContent = '勋章 ' + (st.medals ? st.medals.length : 0) + '/' + (RogueMode.MEDALS ? RogueMode.MEDALS.length : 9);
   } else if (r && r.act) {
     const node = RogueMode.nodeOf(r.act, r.nodeIdx);
-    if (dotEl && RogueMode.nodeIconSvg) dotEl.innerHTML = RogueMode.nodeIconSvg(node.type);
+    if (dotEl) dotEl.innerHTML = pinned ? pinned.svg : (RogueMode.nodeIconSvg ? RogueMode.nodeIconSvg(node.type) : '✦');
     if (tEl) tEl.textContent = node.label + ' · ' + (RogueMode.NODE_FULL[node.type] || '');
     if (sEl) {
       if (r.screen === 'camp' && r.campPhase === 'discard') {
@@ -1555,10 +1568,16 @@ function paintRoguePlaque(run) {
       }
     }
   } else {
-    const st = RogueMode.loadStats();
-    if (dotEl) dotEl.textContent = '✦';
-    if (tEl) tEl.textContent = '梦境远征';
-    if (sEl) sEl.textContent = st.clears > 0 ? ('已通关 ' + st.clears + ' 次') : '未启程';
+    const totalClears = (st.clears | 0) + (st.hardClears | 0);
+    if (pinned) {
+      if (dotEl) dotEl.innerHTML = pinned.svg;
+      if (tEl) tEl.textContent = pinned.name;
+      if (sEl) sEl.textContent = '勋章 ' + (st.medals ? st.medals.length : 0) + '/' + (RogueMode.MEDALS ? RogueMode.MEDALS.length : 9);
+    } else {
+      if (dotEl) dotEl.textContent = '✦';
+      if (tEl) tEl.textContent = '梦境远征';
+      if (sEl) sEl.textContent = totalClears > 0 ? ('已通关 ' + totalClears + ' 次') : '未启程';
+    }
   }
 }
 

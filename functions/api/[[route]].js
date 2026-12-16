@@ -594,6 +594,13 @@ async function ensureSchema(env) {
       data TEXT NOT NULL DEFAULT '{}',
       updated_at TEXT
     )`),
+    /* 幻梦牌 · 梦境远征：每个账号独立云端同步梦旅勋章、佩戴牌匾、全模式卡背与通关统计 */
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS rogue_progress (
+      user_id INTEGER PRIMARY KEY,
+      username TEXT,
+      data TEXT NOT NULL DEFAULT '{}',
+      updated_at TEXT
+    )`),
   ]);
   // 老库补列
   try { await env.DB.prepare('ALTER TABLE music ADD COLUMN album_id INTEGER').run(); } catch (e) {}
@@ -1469,6 +1476,108 @@ export async function onRequest(context) {
         ok: true,
         user: { id: user.id, username: shownName(user) },
         chars: nextChars,
+        updated_at: updatedAt
+      });
+    }
+    /* ===== 幻梦牌 · 梦境远征勋章与卡背（账号云端同步，跨设备自动合并） ===== */
+    const ROGUE_MEDAL_IDS = [
+      'std_clear', 'hard_clear', 'flawless_std', 'flawless_hard',
+      'suit_master', 'alchemy_miracle', 'ember_comeback', 'rainbow_hoard', 'world_observer'
+    ];
+    const ROGUE_BACK_REQ = {
+      default: '',
+      shionagi: 'std_clear',
+      ivory_gold: 'flawless_std',
+      horizon: 'hard_clear',
+      world_xxi: 'world_observer'
+    };
+    const sanitizeRogueProg = (raw) => {
+      const s = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+      const clamp = (v, max) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0)));
+      const runs = clamp(s.runs, 99999);
+      const clears = clamp(s.clears, 99999);
+      const bestOrder = clamp(s.bestOrder, 99);
+      const bestLabel = String(s.bestLabel || '—').slice(0, 24);
+      const hardClears = clamp(s.hardClears, 99999);
+      const hardBestOrder = clamp(s.hardBestOrder, 99);
+      const hardBestLabel = String(s.hardBestLabel || '—').slice(0, 24);
+      const medSet = new Set(Array.isArray(s.medals) ? s.medals.filter((id) => ROGUE_MEDAL_IDS.includes(id)) : []);
+      if (clears > 0) medSet.add('std_clear');
+      if (hardClears > 0) medSet.add('hard_clear');
+      if (s.worldUnlocked) medSet.add('world_observer');
+      const medals = Array.from(medSet);
+      const worldUnlocked = !!s.worldUnlocked || medSet.has('world_observer');
+      const pinnedMedal = (typeof s.pinnedMedal === 'string' && medSet.has(s.pinnedMedal)) ? s.pinnedMedal : '';
+      const rawBack = String(s.cardBack || 'default');
+      const req = Object.prototype.hasOwnProperty.call(ROGUE_BACK_REQ, rawBack) ? ROGUE_BACK_REQ[rawBack] : null;
+      const cardBack = (req !== null && (!req || medSet.has(req))) ? rawBack : 'default';
+      return { runs, clears, bestOrder, bestLabel, hardClears, hardBestOrder, hardBestLabel, worldUnlocked, medals, pinnedMedal, cardBack };
+    };
+    const mergeRogueProg = (baseRaw, incRaw) => {
+      const a = sanitizeRogueProg(baseRaw);
+      const b = sanitizeRogueProg(incRaw);
+      const medSet = new Set(a.medals.concat(b.medals));
+      const clears = Math.max(a.clears, b.clears);
+      const hardClears = Math.max(a.hardClears, b.hardClears);
+      if (clears > 0) medSet.add('std_clear');
+      if (hardClears > 0) medSet.add('hard_clear');
+      if (a.worldUnlocked || b.worldUnlocked) medSet.add('world_observer');
+      const medals = Array.from(medSet);
+      const pinnedCand = (incRaw && typeof incRaw.pinnedMedal === 'string') ? incRaw.pinnedMedal : a.pinnedMedal;
+      const pinnedMedal = (pinnedCand && medSet.has(pinnedCand)) ? pinnedCand : '';
+      const backCand = (incRaw && typeof incRaw.cardBack === 'string') ? incRaw.cardBack : a.cardBack;
+      const req = Object.prototype.hasOwnProperty.call(ROGUE_BACK_REQ, backCand) ? ROGUE_BACK_REQ[backCand] : null;
+      const cardBack = (req !== null && (!req || medSet.has(req))) ? backCand : a.cardBack;
+      return {
+        runs: Math.max(a.runs, b.runs),
+        clears,
+        bestOrder: Math.max(a.bestOrder, b.bestOrder),
+        bestLabel: b.bestOrder > a.bestOrder ? b.bestLabel : a.bestLabel,
+        hardClears,
+        hardBestOrder: Math.max(a.hardBestOrder, b.hardBestOrder),
+        hardBestLabel: b.hardBestOrder > a.hardBestOrder ? b.hardBestLabel : a.hardBestLabel,
+        worldUnlocked: medSet.has('world_observer') || a.worldUnlocked || b.worldUnlocked,
+        medals,
+        pinnedMedal,
+        cardBack
+      };
+    };
+    const readRogueProgress = async (userId) => {
+      const row = await env.DB.prepare(
+        'SELECT data, updated_at FROM rogue_progress WHERE user_id=?'
+      ).bind(userId).first();
+      let parsed = {};
+      if (row && row.data) {
+        try { parsed = JSON.parse(row.data); } catch (e) {}
+      }
+      return { progress: sanitizeRogueProg(parsed), updated_at: (row && row.updated_at) || null };
+    };
+    if (method === 'GET' && path === '/rogue/progress') {
+      if (!user) return json({ error: '登录后才能同步远征勋章与卡背' }, 401);
+      const prog = await readRogueProgress(user.id);
+      return json({
+        ok: true,
+        user: { id: user.id, username: shownName(user) },
+        progress: prog.progress,
+        updated_at: prog.updated_at
+      });
+    }
+    if (method === 'POST' && path === '/rogue/progress') {
+      if (!user) return json({ error: '登录后才能同步远征勋章与卡背' }, 401);
+      const body = await readBody(request);
+      const cur = await readRogueProgress(user.id);
+      const inc = (body && body.progress && typeof body.progress === 'object') ? body.progress : {};
+      const nextProg = mergeRogueProg(cur.progress, inc);
+      const updatedAt = nowStr();
+      const payloadStr = JSON.stringify(nextProg);
+      await env.DB.prepare(
+        'INSERT INTO rogue_progress (user_id, username, data, updated_at) VALUES (?,?,?,?) ' +
+        'ON CONFLICT(user_id) DO UPDATE SET username=excluded.username, data=excluded.data, updated_at=excluded.updated_at'
+      ).bind(user.id, shownName(user), payloadStr, updatedAt).run();
+      return json({
+        ok: true,
+        user: { id: user.id, username: shownName(user) },
+        progress: nextProg,
         updated_at: updatedAt
       });
     }

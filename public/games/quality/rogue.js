@@ -515,9 +515,22 @@ window.RogueMode = (function () {
   }
 
   function loadStats() {
+    const def = {
+      runs: 0, clears: 0, bestOrder: 0, bestLabel: '—',
+      hardClears: 0, hardBestOrder: 0, hardBestLabel: '—',
+      worldUnlocked: false, medals: [], pinnedMedal: '', cardBack: 'default'
+    };
     try {
       const s = JSON.parse(localStorage.getItem(STATS_KEY) || 'null');
       if (s && typeof s === 'object') {
+        const medSet = new Set(Array.isArray(s.medals) ? s.medals.filter((id) => !!MEDAL_MAP[id]) : []);
+        // 兼容老存档：已有通关记录或已解锁世界彩蛋自动补授对应勋章
+        if ((s.clears | 0) > 0) medSet.add('std_clear');
+        if ((s.hardClears | 0) > 0) medSet.add('hard_clear');
+        if (s.worldUnlocked) medSet.add('world_observer');
+        const medals = Array.from(medSet);
+        const pinned = (s.pinnedMedal && medSet.has(s.pinnedMedal)) ? s.pinnedMedal : '';
+        const cbId = (s.cardBack && CARD_BACK_MAP[s.cardBack] && isCardBackUnlocked(s.cardBack, medals)) ? s.cardBack : 'default';
         return {
           runs: s.runs | 0,
           clears: s.clears | 0,
@@ -526,22 +539,302 @@ window.RogueMode = (function () {
           hardClears: s.hardClears | 0,
           hardBestOrder: s.hardBestOrder | 0,
           hardBestLabel: s.hardBestLabel || '—',
-          worldUnlocked: !!s.worldUnlocked
+          worldUnlocked: !!s.worldUnlocked || medSet.has('world_observer'),
+          medals,
+          pinnedMedal: pinned,
+          cardBack: cbId
         };
       }
     } catch (e) {}
-    return { runs: 0, clears: 0, bestOrder: 0, bestLabel: '—', hardClears: 0, hardBestOrder: 0, hardBestLabel: '—', worldUnlocked: false };
+    return def;
   }
 
   function saveStats(st) {
     try { localStorage.setItem(STATS_KEY, JSON.stringify(st)); } catch (e) {}
   }
 
+  /* ---------- 方向 A + B：9 枚梦旅勋章匣 & 5 款全模式通用幻梦卡背 ---------- */
+  const MEDALS = [
+    {
+      id: 'std_clear', cat: 'milestone', catName: '航程里程碑', tone: 'gold',
+      name: '彼岸归航', cond: '首次通关标准 4 幕远征',
+      rewardBack: 'shionagi',
+      svg: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4v3M10.5 11h7l1.4 11H9.1L10.5 11z"/><path d="M10 11l4-4 4 4"/><path d="M4.5 23c2.4-1.4 5-1.4 7.5 0s5.1 1.4 7.5 0 3.2-.9 4-.8"/></svg>'
+    },
+    {
+      id: 'hard_clear', cat: 'milestone', catName: '航程里程碑', tone: 'cosmic',
+      name: '视界破晓', cond: '首次通关困难 7 幕远征',
+      rewardBack: 'horizon',
+      svg: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 14s4.3-6.5 10.5-6.5S24.5 14 24.5 14s-4.3 6.5-10.5 6.5S3.5 14 3.5 14z"/><circle cx="14" cy="14" r="3.4"/><circle cx="14" cy="14" r="1.2" fill="currentColor" stroke="none"/></svg>'
+    },
+    {
+      id: 'flawless_std', cat: 'milestone', catName: '无伤荣耀', tone: 'ivory',
+      name: '无瑕巡梦', cond: '0 次战败通关任意正式远征',
+      rewardBack: 'ivory_gold',
+      svg: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3.8l2.5 6.2 6.7.6-5.1 4.4 1.6 6.6L14 18l-5.7 3.6 1.6-6.6-5.1-4.4 6.7-.6L14 3.8z"/></svg>'
+    },
+    {
+      id: 'flawless_hard', cat: 'milestone', catName: '无伤荣耀', tone: 'cosmic',
+      name: '星海无伤', cond: '0 次战败通关困难 7 幕远征',
+      svg: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19.5L6.8 10l4.8 4.2L14 7l2.4 7.2 4.8-4.2 1.8 9.5H5z"/><path d="M6 22.5h16"/><circle cx="14" cy="4.8" r="1.2" fill="currentColor" stroke="none"/></svg>'
+    },
+    {
+      id: 'suit_master', cat: 'craft', catName: '构筑造诣', tone: 'teal',
+      name: '流派宗师', cond: '单局将任意花色流派升至 IV 阶',
+      svg: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polygon points="14,3.5 23,9 23,19 14,24.5 5,19 5,9"/><polygon points="14,8.2 18.8,14 14,19.8 9.2,14" fill="currentColor" fill-opacity="0.16"/></svg>'
+    },
+    {
+      id: 'alchemy_miracle', cat: 'craft', catName: '构筑造诣', tone: 'amber',
+      name: '秘酿奇迹', cond: '织梦工坊秘酿出彩卡或触发双倍/三倍暴击',
+      svg: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 4.5h7M11.8 4.5v5.2L6.8 18.4A3.2 3.2 0 0 0 9.6 23h8.8a3.2 3.2 0 0 0 2.8-4.6l-5-8.7V4.5"/><path d="M9.4 17h9.2"/><circle cx="12.6" cy="19.8" r="1" fill="currentColor" stroke="none"/><circle cx="16.2" cy="19" r="0.8" fill="currentColor" stroke="none"/></svg>'
+    },
+    {
+      id: 'ember_comeback', cat: 'craft', catName: '构筑造诣', tone: 'crimson',
+      name: '余烬重燃', cond: '战败后凭牌包火种重战翻盘并最终通关',
+      svg: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.2 4.2c3.2 3.8 6.3 6.8 6.3 11.1a6.5 6.5 0 1 1-13 0c0-2.6 1.2-5 3.1-7 .2 1.8 1.2 2.8 2.2 3.2-.5-2.6.1-5.2 1.4-7.3z" fill="currentColor" fill-opacity="0.14"/></svg>'
+    },
+    {
+      id: 'rainbow_hoard', cat: 'craft', catName: '构筑造诣', tone: 'prism',
+      name: '虹彩满载', cond: '单趟远征中同时持有 ≥ 5 张彩卡',
+      svg: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19.5a9 9 0 0 1 18 0"/><path d="M8.4 19.5a5.6 5.6 0 0 1 11.2 0"/><path d="M11.6 19.5a2.4 2.4 0 0 1 4.8 0"/><circle cx="14" cy="7.2" r="1.2" fill="currentColor" stroke="none"/></svg>'
+    },
+    {
+      id: 'world_observer', cat: 'secret', catName: '隐秘契机', tone: 'world', secret: true,
+      name: '世界观测者', cond: '集齐八种花色流派并收下隐藏祝福「世界」',
+      rewardBack: 'world_xxi',
+      svg: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="14" r="9.6" stroke-dasharray="2.4 2.2"/><ellipse cx="14" cy="14" rx="9.6" ry="3.8" transform="rotate(-24 14 14)"/><ellipse cx="14" cy="14" rx="9.6" ry="3.8" transform="rotate(24 14 14)"/><circle cx="14" cy="14" r="2.2" fill="currentColor" stroke="none"/></svg>'
+    }
+  ];
+  const MEDAL_MAP = Object.create(null);
+  MEDALS.forEach((m) => { MEDAL_MAP[m.id] = m; });
+
+  const CARD_BACKS = [
+    {
+      id: 'default', name: '白日梦和纸', en: 'DAYDREAM WASHI',
+      unlockMedal: '', desc: '白日梦咖啡馆经典奶油和纸卡背，初始即可使用。'
+    },
+    {
+      id: 'shionagi', name: '汐凪灯塔 · 鎏金海图', en: 'SHIONAGI CHART',
+      unlockMedal: 'std_clear', desc: '深蓝漆面与鎏金罗盘海图纹，首次通关标准 4 幕解锁。'
+    },
+    {
+      id: 'ivory_gold', name: '无瑕巡梦 · 象牙金箔', en: 'IVORY GOLD LEAF',
+      unlockMedal: 'flawless_std', desc: '珠光象牙宣纸与浮雕月桂金箔，0 战败通关任意远征解锁。'
+    },
+    {
+      id: 'horizon', name: '星海深渊 · 视界之眼', en: 'HORIZON EYE',
+      unlockMedal: 'hard_clear', desc: '深邃星海玄金与高维视界纹印，通关困难 7 幕远征解锁。'
+    },
+    {
+      id: 'world_xxi', name: '大阿尔克那 · XXI', en: 'THE WORLD · XXI',
+      unlockMedal: 'world_observer', secret: true, desc: '八曜虹彩星环与紫金秘纹，触发隐藏终极契机后解锁。'
+    }
+  ];
+  const CARD_BACK_MAP = Object.create(null);
+  CARD_BACKS.forEach((cb) => { CARD_BACK_MAP[cb.id] = cb; });
+
+  let vaultDemoOverride = null; // 本地 ?demo=vault 试看专用，绝不写入正式存档
+
+  function getStatsView() {
+    if (vaultDemoOverride) return vaultDemoOverride;
+    return loadStats();
+  }
+
+  function isCardBackUnlocked(backId, medalsArr) {
+    const cb = CARD_BACK_MAP[backId];
+    if (!cb) return false;
+    if (!cb.unlockMedal) return true;
+    const list = Array.isArray(medalsArr) ? medalsArr : getStatsView().medals;
+    return list.indexOf(cb.unlockMedal) >= 0;
+  }
+
+  function applyCardBack(backId) {
+    if (typeof document === 'undefined' || !document.documentElement) return;
+    const st = getStatsView();
+    const id = backId || st.cardBack || 'default';
+    const valid = (CARD_BACK_MAP[id] && isCardBackUnlocked(id, st.medals)) ? id : 'default';
+    if (valid === 'default') document.documentElement.removeAttribute('data-card-back');
+    else document.documentElement.setAttribute('data-card-back', valid);
+  }
+
+  function showMedalToast(medalIds) {
+    if (typeof document === 'undefined' || !document.body || !medalIds || !medalIds.length) return;
+    const first = MEDAL_MAP[medalIds[0]];
+    if (!first) return;
+    const old = document.getElementById('rgMedalToast');
+    if (old) old.remove();
+    const el = document.createElement('div');
+    el.id = 'rgMedalToast';
+    el.className = 'rg-medal-toast is-' + (first.tone || 'gold');
+    const backMeta = first.rewardBack ? CARD_BACK_MAP[first.rewardBack] : null;
+    el.innerHTML = '<span class="rg-mt-crest" aria-hidden="true">' + first.svg + '</span>'
+      + '<div class="rg-mt-copy">'
+      + '<span>✦ 解锁梦旅勋章' + (medalIds.length > 1 ? (' +' + medalIds.length) : '') + '</span>'
+      + '<strong>' + esc(first.name) + '</strong>'
+      + (backMeta ? ('<em>同时解锁卡背「' + esc(backMeta.name) + '」</em>') : '')
+      + '</div>';
+    document.body.appendChild(el);
+    requestAnimationFrame(() => el.classList.add('is-in'));
+    setTimeout(() => {
+      el.classList.remove('is-in');
+      setTimeout(() => el.remove(), 320);
+    }, 3600);
+  }
+
+  function unlockMedals(ids, run, silentToast) {
+    if (run && (run.isTutorial || run.isDemo)) return [];
+    const st = loadStats();
+    const set = new Set(st.medals || []);
+    const newly = [];
+    (ids || []).forEach((id) => {
+      if (!MEDAL_MAP[id] || set.has(id)) return;
+      set.add(id);
+      newly.push(id);
+    });
+    if (!newly.length) return [];
+    st.medals = Array.from(set);
+    if (!st.pinnedMedal) st.pinnedMedal = newly[0];
+    if (set.has('world_observer')) st.worldUnlocked = true;
+    saveStats(st);
+    if (run) {
+      if (!Array.isArray(run.newlyUnlockedMedals)) run.newlyUnlockedMedals = [];
+      newly.forEach((id) => { if (run.newlyUnlockedMedals.indexOf(id) < 0) run.newlyUnlockedMedals.push(id); });
+    }
+    pushProgress();
+    notifyPlaque();
+    if (!silentToast) showMedalToast(newly);
+    return newly;
+  }
+
+  function evaluateRunMedals(run, isVictory) {
+    if (!run || run.isTutorial || run.isDemo) return [];
+    const RE = window.RogueEngine;
+    const toUnlock = [];
+    // 流派宗师：任意花色流派达到 IV 阶（或持有世界）
+    if (Array.isArray(run.relics)) {
+      if (run.relics.indexOf('the_world') >= 0) {
+        toUnlock.push('world_observer', 'suit_master');
+      } else {
+        const hasT4 = run.relics.some((id) => RELIC_MAP[id] && RELIC_MAP[id].cat === 'suit' && RELIC_MAP[id].tier >= 4);
+        if (hasT4) toUnlock.push('suit_master');
+      }
+    }
+    // 虹彩满载：同时持有 >= 5 张彩卡
+    const owned = allOwnedIds(run);
+    const caiCount = owned.filter((id) => id.indexOf('|彩|') >= 0).length;
+    if (caiCount >= 5) toUnlock.push('rainbow_hoard');
+
+    if (isVictory) {
+      const isHard = run.difficulty === 'hard';
+      if (isHard) toUnlock.push('hard_clear');
+      else toUnlock.push('std_clear');
+      if ((run.battlesLost | 0) === 0) {
+        toUnlock.push('flawless_std');
+        if (isHard) toUnlock.push('flawless_hard');
+      }
+      if ((run.battlesLost | 0) > 0) {
+        toUnlock.push('ember_comeback');
+      }
+    }
+    return unlockMedals(toUnlock, run, !!isVictory);
+  }
+
+  function pinMedal(medalId) {
+    const st = getStatsView();
+    if (medalId && st.medals.indexOf(medalId) < 0) return false;
+    const next = (st.pinnedMedal === medalId) ? '' : (medalId || '');
+    st.pinnedMedal = next;
+    if (!vaultDemoOverride) {
+      saveStats(st);
+      pushProgress();
+    }
+    notifyPlaque();
+    return true;
+  }
+
+  function equipCardBack(backId) {
+    const st = getStatsView();
+    if (!CARD_BACK_MAP[backId] || !isCardBackUnlocked(backId, st.medals)) return false;
+    st.cardBack = backId;
+    if (!vaultDemoOverride) {
+      saveStats(st);
+      pushProgress();
+    }
+    applyCardBack(backId);
+    return true;
+  }
+
+  let syncBusy = false;
+  function mergeRemoteStats(remote) {
+    if (!remote || typeof remote !== 'object') return loadStats();
+    const loc = loadStats();
+    const medSet = new Set([].concat(loc.medals || [], Array.isArray(remote.medals) ? remote.medals : []).filter((id) => !!MEDAL_MAP[id]));
+    const clears = Math.max(loc.clears | 0, remote.clears | 0);
+    const hardClears = Math.max(loc.hardClears | 0, remote.hardClears | 0);
+    if (clears > 0) medSet.add('std_clear');
+    if (hardClears > 0) medSet.add('hard_clear');
+    if (loc.worldUnlocked || remote.worldUnlocked) medSet.add('world_observer');
+    const medals = Array.from(medSet);
+    const bestOrder = Math.max(loc.bestOrder | 0, remote.bestOrder | 0);
+    const hardBestOrder = Math.max(loc.hardBestOrder | 0, remote.hardBestOrder | 0);
+    const bestLabel = (remote.bestOrder | 0) > (loc.bestOrder | 0) ? (remote.bestLabel || loc.bestLabel) : loc.bestLabel;
+    const hardBestLabel = (remote.hardBestOrder | 0) > (loc.hardBestOrder | 0) ? (remote.hardBestLabel || loc.hardBestLabel) : loc.hardBestLabel;
+    const pinnedRaw = loc.pinnedMedal || remote.pinnedMedal || '';
+    const pinnedMedal = (pinnedRaw && medSet.has(pinnedRaw)) ? pinnedRaw : '';
+    const cbRaw = (loc.cardBack && loc.cardBack !== 'default') ? loc.cardBack : (remote.cardBack || 'default');
+    const cardBack = (CARD_BACK_MAP[cbRaw] && isCardBackUnlocked(cbRaw, medals)) ? cbRaw : 'default';
+    const merged = {
+      runs: Math.max(loc.runs | 0, remote.runs | 0),
+      clears, bestOrder, bestLabel,
+      hardClears, hardBestOrder, hardBestLabel,
+      worldUnlocked: medSet.has('world_observer') || !!loc.worldUnlocked || !!remote.worldUnlocked,
+      medals, pinnedMedal, cardBack
+    };
+    saveStats(merged);
+    applyCardBack(merged.cardBack);
+    return merged;
+  }
+
+  function syncProgress() {
+    if (syncBusy || typeof fetch !== 'function') return Promise.resolve(null);
+    syncBusy = true;
+    return fetch('/api/rogue/progress', { credentials: 'same-origin', cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        syncBusy = false;
+        if (!d || !d.ok || !d.progress) return null;
+        const merged = mergeRemoteStats(d.progress);
+        notifyPlaque();
+        if (view === 'title' && hostEl) renderTitle();
+        return merged;
+      })
+      .catch(() => { syncBusy = false; return null; });
+  }
+
+  function pushProgress() {
+    if (vaultDemoOverride || typeof fetch !== 'function') return;
+    const st = loadStats();
+    fetch('/api/rogue/progress', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ progress: st })
+    }).catch(() => {});
+  }
+
   function markWorldUnlocked() {
     const st = loadStats();
-    if (!st.worldUnlocked) {
-      st.worldUnlocked = true;
+    let changed = false;
+    if (!st.worldUnlocked) { st.worldUnlocked = true; changed = true; }
+    if (st.medals.indexOf('world_observer') < 0) {
+      st.medals = st.medals.concat('world_observer');
+      if (!st.pinnedMedal) st.pinnedMedal = 'world_observer';
+      changed = true;
+    }
+    if (changed) {
       saveStats(st);
+      pushProgress();
+      notifyPlaque();
     }
   }
 
@@ -1151,6 +1444,10 @@ window.RogueMode = (function () {
       cards: drawnIds,
       downgraded
     };
+    if (outcome === '彩' || bonus >= 1) {
+      unlockMedals(['alchemy_miracle'], run);
+    }
+    evaluateRunMedals(run, false);
     return { ok: true, result: ws.lastBrew };
   }
 
@@ -1378,7 +1675,9 @@ window.RogueMode = (function () {
     hostEl = containerEl;
     bridge = callbacks || {};
     activeRun = loadSave();
+    applyCardBack();
     notifyPlaque();
+    syncProgress();
   }
 
   /* 终极条件彩蛋「世界」全屏八曜星轨汇聚合成仪式（先播星海汇聚炫酷演出，再由玩家亲手点击收下！） */
@@ -1459,13 +1758,37 @@ window.RogueMode = (function () {
   }
 
   let demoConsumed = false;
-  function openTitle() {
+  let openVaultOnNextTitle = false;
+  let vaultTab = 'medals'; // 'medals' | 'backs'
+  function openTitle(opts) {
+    if (opts && opts.openVault) {
+      openVaultOnNextTitle = true;
+      if (opts.vaultTab) vaultTab = opts.vaultTab;
+    }
     if (!demoConsumed && typeof location !== 'undefined'
         && /^(localhost|127\.0\.0\.1|::1)$/.test(location.hostname || '')
         && (location.pathname || '').indexOf('/.preview/') >= 0
-        && /(?:^|[?&])demo=(shrine|workshop|world|affix|victory|hard_victory)(?:&|$)/.test(location.search || '')) {
-      const dm = (location.search.match(/(?:^|[?&])demo=(shrine|workshop|world|affix|victory|hard_victory)(?:&|$)/) || [])[1];
+        && /(?:^|[?&])demo=(shrine|workshop|world|affix|victory|hard_victory|vault)(?:&|$)/.test(location.search || '')) {
+      const dm = (location.search.match(/(?:^|[?&])demo=(shrine|workshop|world|affix|victory|hard_victory|vault)(?:&|$)/) || [])[1];
       demoConsumed = true;
+      if (dm === 'vault') {
+        vaultDemoOverride = {
+          runs: 12, clears: 3, bestOrder: 29, bestLabel: '全 4 幕通关',
+          hardClears: 1, hardBestOrder: 50, hardBestLabel: '全 7 幕通关',
+          worldUnlocked: false,
+          medals: ['std_clear', 'hard_clear', 'flawless_std', 'suit_master', 'alchemy_miracle', 'rainbow_hoard'],
+          pinnedMedal: 'hard_clear',
+          cardBack: 'horizon'
+        };
+        applyCardBack('horizon');
+        openVaultOnNextTitle = true;
+        vaultTab = 'medals';
+        activeRun = loadSave();
+        view = 'title';
+        render();
+        notifyPlaque();
+        return;
+      }
       if (dm === 'victory' || dm === 'hard_victory') {
         const isHardDemo = dm === 'hard_victory';
         selectedDifficulty = isHardDemo ? 'hard' : 'standard';
@@ -1891,6 +2214,8 @@ window.RogueMode = (function () {
       enterCampPool(activeRun, keptIds);
       activeRun.screen = 'victory';
       recordProgress(maxActsNow, 6, true, activeRun.difficulty);
+      evaluateRunMedals(activeRun, true);
+      pushProgress();
       saveRun(null); // 通关清空进行中存档，保留统计
       notifyPlaque();
       return {
@@ -1959,6 +2284,7 @@ window.RogueMode = (function () {
     };
 
     saveRun(activeRun);
+    evaluateRunMedals(activeRun, false);
     notifyPlaque();
     return {
       outcome: 'win',
@@ -2219,6 +2545,7 @@ window.RogueMode = (function () {
             body: bodyNote
           };
       recordProgress(activeRun.act, activeRun.nodeIdx, false);
+      evaluateRunMedals(activeRun, false);
       saveRun(activeRun);
       if (!synthesizedWorld) playSfx('shrine_pick');
       const leadIcon = synthesizedWorld ? relicIconSvg('the_world') : relicIconSvg(r.id);
@@ -2468,7 +2795,7 @@ window.RogueMode = (function () {
 
   function renderTitle() {
     const saved = loadSave();
-    const st = loadStats();
+    const st = getStatsView();
     const savedDiff = (saved && saved.difficulty) || 'standard';
     const savedNode = saved ? nodeOf(saved.act, saved.nodeIdx, savedDiff) : null;
     const savedAct = saved ? actOf(saved.act, savedDiff) : null;
@@ -2531,7 +2858,68 @@ window.RogueMode = (function () {
 
     const rulesBookSvg = '<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H16v14.5H6.5A2.5 2.5 0 0 0 4 19V4.5z"/><path d="M4 16.5A2.5 2.5 0 0 1 6.5 14H16"/></svg>';
     const codexStarSvg = '<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.6l1.8 4.6L16.4 9l-4.6 1.8L10 15.4l-1.8-4.6L3.6 9l4.6-1.8L10 2.6z"/><path d="M15.4 13.4l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8z"/></svg>';
+    const vaultCrestSvg = '<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8.2" r="4.8"/><path d="M7.2 12.2L5.8 18l4.2-2 4.2 2-1.4-5.8"/></svg>';
     const playTutSvg = '<svg viewBox="0 0 20 20" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M6.2 4.6a1 1 0 0 1 1.5-.86l8.1 4.9a1 1 0 0 1 0 1.72l-8.1 4.9A1 1 0 0 1 6.2 14.4V4.6z"/></svg>';
+
+    /* 构建「勋章与卡背」收藏匣弹窗内容（方向 A 全模式卡背 + 方向 B 9 枚云同步勋章） */
+    const ownedMedals = Array.isArray(st.medals) ? st.medals : [];
+    const ownedBackCount = CARD_BACKS.filter((cb) => isCardBackUnlocked(cb.id, ownedMedals)).length;
+    const pinnedMeta = st.pinnedMedal ? MEDAL_MAP[st.pinnedMedal] : null;
+    const equippedBackMeta = CARD_BACK_MAP[st.cardBack || 'default'] || CARD_BACKS[0];
+
+    const medalsGridHtml = MEDALS.map((m) => {
+      const unlocked = ownedMedals.indexOf(m.id) >= 0;
+      const isPinned = unlocked && st.pinnedMedal === m.id;
+      const isHiddenSecret = !!m.secret && !unlocked;
+      const backMeta = m.rewardBack ? CARD_BACK_MAP[m.rewardBack] : null;
+      return '<article class="rg-vm-card is-' + m.tone + (unlocked ? ' is-unlocked' : ' is-locked') + (isPinned ? ' is-pinned' : '') + '">'
+        + '<div class="rg-vm-crest" aria-hidden="true">'
+        + (isHiddenSecret ? '<span class="rg-vm-q">?</span>' : m.svg)
+        + '</div>'
+        + '<div class="rg-vm-body">'
+        + '<div class="rg-vm-top">'
+        + '<strong>' + (isHiddenSecret ? '？？？' : esc(m.name)) + '</strong>'
+        + '<span class="rg-vm-tag">' + (isHiddenSecret ? '隐秘勋章' : esc(m.catName)) + '</span>'
+        + '</div>'
+        + '<p>' + (isHiddenSecret ? '尚未观测的隐秘远征契机，达成后永久点亮。' : esc(m.cond)) + '</p>'
+        + (backMeta && !isHiddenSecret
+          ? '<span class="rg-vm-reward">✦ 附赠卡背：' + esc(backMeta.name) + '</span>'
+          : '')
+        + '</div>'
+        + '<div class="rg-vm-foot">'
+        + (unlocked
+          ? ('<button type="button" class="rg-vm-act' + (isPinned ? ' is-on' : '') + '" data-pin-medal="' + esc(m.id) + '">'
+            + (isPinned ? '✓ 已佩戴于牌匾' : '佩戴到顶部牌匾') + '</button>')
+          : '<span class="rg-vm-lock-lbl">未点亮</span>')
+        + '</div>'
+        + '</article>';
+    }).join('');
+
+    const backsGridHtml = CARD_BACKS.map((cb) => {
+      const unlocked = isCardBackUnlocked(cb.id, ownedMedals);
+      const isEquipped = unlocked && (st.cardBack || 'default') === cb.id;
+      const isHiddenSecret = !!cb.secret && !unlocked;
+      const reqMedal = cb.unlockMedal ? MEDAL_MAP[cb.unlockMedal] : null;
+      return '<article class="rg-vb-card' + (unlocked ? ' is-unlocked' : ' is-locked') + (isEquipped ? ' is-equipped' : '') + '">'
+        + '<div class="rg-vb-stage">'
+        + '<div class="rg-vb-preview is-cb-' + (isHiddenSecret ? 'secret-locked' : cb.id) + '" aria-hidden="true">'
+        + (isHiddenSecret ? '<span>?</span>' : '')
+        + '</div>'
+        + (isEquipped ? '<span class="rg-vb-using-tag">使用中</span>' : '')
+        + '</div>'
+        + '<div class="rg-vb-info">'
+        + '<span class="rg-vb-en">' + (isHiddenSecret ? 'SECRET ARCHIVE' : esc(cb.en)) + '</span>'
+        + '<h4>' + (isHiddenSecret ? '？？？' : esc(cb.name)) + '</h4>'
+        + '<p>' + (isHiddenSecret ? '触发隐秘远征契机后揭晓此款限定卡背。' : esc(cb.desc)) + '</p>'
+        + '</div>'
+        + '<div class="rg-vb-foot">'
+        + (unlocked
+          ? ('<button type="button" class="rg-vb-equip-btn' + (isEquipped ? ' is-on' : '') + '" data-equip-back="' + esc(cb.id) + '"' + (isEquipped ? ' disabled' : '') + '>'
+            + (isEquipped ? '✓ 当前全模式使用中' : '装备此卡背') + '</button>')
+          : ('<span class="rg-vb-req">' + (isHiddenSecret ? '隐秘条件解锁' : ('需勋章「' + esc(reqMedal ? reqMedal.name : '') + '」')) + '</span>'))
+        + '</div>'
+        + '</article>';
+    }).join('');
 
     /* 构建祝福图鉴弹窗内容（直接读取 RELICS + SUIT_META；隐藏彩蛋「世界」仅在获得过 1 次后显现） */
     const baseByCat = (cat) => RELICS.filter((r) => r.cat === cat);
@@ -2605,11 +2993,19 @@ window.RogueMode = (function () {
       + '<div class="rg-stat-cell"><span>' + (isHardPick ? '困难最远' : '标准最远') + '</span><b>' + esc(isHardPick ? st.hardBestLabel : st.bestLabel) + '</b></div>'
       + '</div>'
       + '</div>'
-      + '<aside class="rg-hero-logo-stage" aria-hidden="true">'
-      + '<div class="rg-logo-halo">'
+      + '<aside class="rg-hero-logo-stage">'
+      + '<div class="rg-logo-halo" aria-hidden="true">'
       + '<span class="rg-logo-ring"></span>'
       + '<span class="rg-logo-emblem"></span>'
       + '</div>'
+      + '<button type="button" class="rg-vault-hero-pill' + (ownedMedals.length > 0 ? ' has-earned' : '') + '" id="rgVaultOpenBtn" title="打开梦旅勋章匣与全模式幻梦卡背阁">'
+      + '<span class="rg-vhp-back is-cb-' + esc(equippedBackMeta.id) + '" aria-hidden="true"></span>'
+      + '<span class="rg-vhp-copy">'
+      + '<span class="rg-vhp-top">' + vaultCrestSvg + '<b>勋章与卡背</b></span>'
+      + '<small>勋章 ' + ownedMedals.length + '/' + MEDALS.length + ' · 卡背 ' + ownedBackCount + '/' + CARD_BACKS.length + '</small>'
+      + '</span>'
+      + '<span class="rg-vhp-arrow" aria-hidden="true">›</span>'
+      + '</button>'
       + '</aside>'
       + '</section>'
       + '<section class="rg-atlas-sec">'
@@ -2649,6 +3045,30 @@ window.RogueMode = (function () {
       + '</div>'
       + '<div class="rg-rm-foot"><button type="button" class="dc-btn-primary" id="rgCodexOkBtn">合上图鉴</button></div>'
       + '</div></div>'
+      + '<div class="rg-rules-modal" id="rgVaultModal" role="dialog" aria-modal="true" aria-labelledby="rgVaultTitle" hidden>'
+      + '<div class="rg-rm-card rg-vault-modal-card">'
+      + '<div class="rg-rm-head">'
+      + '<div><span class="rg-kicker">MEDALS &amp; CARD BACKS · 云端账号同步</span><h3 id="rgVaultTitle">梦旅勋章匣 · 幻梦卡背阁</h3></div>'
+      + '<button type="button" class="rg-rm-close" id="rgVaultCloseBtn" aria-label="关闭勋章与卡背">✕</button>'
+      + '</div>'
+      + '<div class="rg-vault-summary">'
+      + '<div class="rg-vs-chip"><span>已点亮勋章</span><b>' + ownedMedals.length + ' / ' + MEDALS.length + '</b></div>'
+      + '<div class="rg-vs-chip"><span>牌匾佩戴</span><b>' + (pinnedMeta ? esc(pinnedMeta.name) : '未佩戴') + '</b></div>'
+      + '<div class="rg-vs-chip"><span>当前卡背（全模式通用）</span><b>' + esc(equippedBackMeta.name) + '</b></div>'
+      + '</div>'
+      + '<div class="rg-cx-tabs rg-vault-tabs" id="rgVaultTabs" role="tablist">'
+      + '<button type="button" class="rg-cx-tab' + (vaultTab === 'medals' ? ' is-on' : '') + '" data-vtab="medals" role="tab" aria-selected="' + (vaultTab === 'medals' ? 'true' : 'false') + '">梦旅勋章匣 (' + ownedMedals.length + '/' + MEDALS.length + ')</button>'
+      + '<button type="button" class="rg-cx-tab' + (vaultTab === 'backs' ? ' is-on' : '') + '" data-vtab="backs" role="tab" aria-selected="' + (vaultTab === 'backs' ? 'true' : 'false') + '">幻梦卡背阁 (' + ownedBackCount + '/' + CARD_BACKS.length + ')</button>'
+      + '</div>'
+      + '<div class="rg-cx-scroll rg-vault-scroll" id="rgVaultBody">'
+      + '<div class="rg-vm-grid" data-vsec="medals"' + (vaultTab === 'medals' ? '' : ' hidden') + '>' + medalsGridHtml + '</div>'
+      + '<div class="rg-vb-wrap" data-vsec="backs"' + (vaultTab === 'backs' ? '' : ' hidden') + '>'
+      + '<p class="rg-vb-note">✦ 装备后的幻梦卡背将在「经典段位」「角色茶桌」「梦境远征」三大模式中全局生效（噩梦局对手牌背保留暗蚀异化特效）。</p>'
+      + '<div class="rg-vb-grid">' + backsGridHtml + '</div>'
+      + '</div>'
+      + '</div>'
+      + '<div class="rg-rm-foot"><button type="button" class="dc-btn-primary" id="rgVaultOkBtn">收好收藏匣</button></div>'
+      + '</div></div>'
       + '</div>';
 
     const bindModal = (modalId, openBtnId, closeBtnId, okBtnId) => {
@@ -2671,6 +3091,53 @@ window.RogueMode = (function () {
     };
     bindModal('#rgRulesModal', '#rgRulesOpenBtn', '#rgRulesCloseBtn', '#rgRulesOkBtn');
     bindModal('#rgCodexModal', '#rgCodexOpenBtn', '#rgCodexCloseBtn', '#rgCodexOkBtn');
+    bindModal('#rgVaultModal', '#rgVaultOpenBtn', '#rgVaultCloseBtn', '#rgVaultOkBtn');
+
+    /* 勋章匣 & 卡背阁交互 */
+    const reopenVault = () => {
+      const m = hostEl.querySelector('#rgVaultModal');
+      if (!m) return;
+      m.hidden = false;
+      m.classList.add('is-open');
+    };
+    hostEl.querySelectorAll('#rgVaultTabs [data-vtab]').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const key = tab.getAttribute('data-vtab');
+        if (!key || key === vaultTab) return;
+        vaultTab = key;
+        hostEl.querySelectorAll('#rgVaultTabs [data-vtab]').forEach((b) => {
+          const on = b === tab;
+          b.classList.toggle('is-on', on);
+          b.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        hostEl.querySelectorAll('#rgVaultBody [data-vsec]').forEach((sec) => {
+          sec.hidden = sec.getAttribute('data-vsec') !== key;
+        });
+        playSfx('ui');
+      });
+    });
+    hostEl.querySelectorAll('[data-pin-medal]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mid = btn.getAttribute('data-pin-medal');
+        if (!pinMedal(mid)) return;
+        playSfx('shrine_pick');
+        openVaultOnNextTitle = true;
+        renderTitle();
+      });
+    });
+    hostEl.querySelectorAll('[data-equip-back]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const bid = btn.getAttribute('data-equip-back');
+        if (!equipCardBack(bid)) return;
+        playSfx('shrine_pick');
+        openVaultOnNextTitle = true;
+        renderTitle();
+      });
+    });
+    if (openVaultOnNextTitle) {
+      openVaultOnNextTitle = false;
+      reopenVault();
+    }
 
     /* 祝福图鉴分类切换 */
     hostEl.querySelectorAll('#rgCodexTabs [data-cx-tab]').forEach((tab) => {
@@ -3465,6 +3932,27 @@ window.RogueMode = (function () {
         + '</section>'
       : '';
 
+    // 本趟新解锁的梦旅勋章与专属卡背展示架
+    const newlyMedals = (run && Array.isArray(run.newlyUnlockedMedals))
+      ? run.newlyUnlockedMedals.map((id) => MEDAL_MAP[id]).filter(Boolean)
+      : [];
+    const newlyUnlockedHtml = newlyMedals.length
+      ? '<section class="rg-end-section rg-end-unlocks">'
+        + '<div class="rg-end-sec-head">'
+        + '<h4>✦ 本趟新解锁梦旅勋章与卡背</h4>'
+        + '<button type="button" class="dc-link-btn" id="rgEndOpenVaultBtn">前往勋章与卡背阁 →</button>'
+        + '</div>'
+        + '<div class="rg-end-unlock-list">'
+        + newlyMedals.map((m) => {
+            const bm = m.rewardBack ? CARD_BACK_MAP[m.rewardBack] : null;
+            return '<div class="rg-eu-chip is-' + m.tone + '">'
+              + '<span class="rg-eu-ico" aria-hidden="true">' + m.svg + '</span>'
+              + '<div><b>' + esc(m.name) + '</b><small>' + (bm ? ('解锁全模式卡背「' + esc(bm.name) + '」') : esc(m.cond)) + '</small></div>'
+              + '</div>';
+          }).join('')
+        + '</div></section>'
+      : '';
+
     // 通关后专属精美引导提示条
     let promptBannerHtml = '';
     if (isStdWin) {
@@ -3562,6 +4050,7 @@ window.RogueMode = (function () {
       ) : '')
       + deckHtml
       + relicsBoxHtml
+      + newlyUnlockedHtml
       + promptBannerHtml
       + '<footer class="rg-end-btns">' + btnsHtml + '</footer>'
       + '</article></div>';
@@ -3571,6 +4060,7 @@ window.RogueMode = (function () {
     }
 
     hostEl.querySelector('#rgEndTitleBtn')?.addEventListener('click', () => (isTutEnd ? exitTutorial() : openTitle()));
+    hostEl.querySelector('#rgEndOpenVaultBtn')?.addEventListener('click', () => openTitle({ openVault: true, vaultTab: 'medals' }));
     hostEl.querySelector('#rgEndHardBtn')?.addEventListener('click', () => {
       selectedDifficulty = 'hard';
       startNewDraft();
@@ -4123,12 +4613,14 @@ window.RogueMode = (function () {
 
   return {
     ACTS, HARD_ACTS, TUTORIAL_ACT, RELICS, RELIC_MAP, THE_WORLD_RELIC, ENEMY_AFFIXES, AFFIX_MAP, AI_LABEL, NODE_FULL, BREW_TABLE,
+    MEDALS, MEDAL_MAP, CARD_BACKS, CARD_BACK_MAP,
     init, openTitle, continueSaved, startNewDraft, startTutorial, exitTutorial,
-    isInTutorial, currentRun, playTransition, postBattleTransitionSpec,
+    isInTutorial, currentRun, currentView: () => view, playTransition, postBattleTransitionSpec,
     onBattleFinish, proceedAfterBattle, leaveWorkshop, claimReward,
     createWorkshopState, getEffectiveBrewTable, reforgeWorkshopRelic, reforgeWorkshopCard, brewWorkshopCards,
     canSynthesizeTheWorld, applyTheWorldSynthesis, hasFutureShrine, hasFutureWorkshop,
     totalActsOf, affixesForNode, rollNodeAffixes, affixesStripHtml,
-    loadSave, loadStats, actOf, nodeOf, relicsStripHtml, nodeIconSvg
+    loadSave, loadStats, getStatsView, actOf, nodeOf, relicsStripHtml, nodeIconSvg,
+    unlockMedals, evaluateRunMedals, pinMedal, equipCardBack, applyCardBack, syncProgress, pushProgress, isCardBackUnlocked
   };
 })();
