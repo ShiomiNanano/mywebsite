@@ -20,7 +20,7 @@ window.RogueMode = (function () {
       name: '汐凪海雾',
       en: 'ACT I · SHIONAGI MIST',
       tagline: '薄雾海港与灯塔回响',
-      dealWindow: 8,
+      dealWindow: 5,
       nodes: [
         { type: 'battle', label: '1-1', name: '雾港牌客',     ai: 'easy',      recipe: ['普', '普', '普', '普'] },
         { type: 'battle', label: '1-2', name: '潮汐旅人',     ai: 'easy',      recipe: ['普', '普', '普', '普'] },
@@ -28,7 +28,7 @@ window.RogueMode = (function () {
         { type: 'elite',  label: '1-4', name: '守渊巡夜者',   ai: 'hard',      recipe: ['金', '普', '普', '普'] },
         { type: 'reward', label: '1-5', name: '灯塔赠礼' },
         { type: 'elite',  label: '1-6', name: '雾钟摆渡人',   ai: 'hard',      recipe: ['彩', '金', '普', '普'] },
-        { type: 'boss',   label: '1-7', name: '汐凪潮主',     ai: 'nightmare', recipe: ['彩', '金', '金', '普'] }
+        { type: 'boss',   label: '1-7', name: '汐凪潮主',     ai: 'nightmare', recipe: ['金', '金', '金', '金'] }
       ]
     },
     {
@@ -37,7 +37,7 @@ window.RogueMode = (function () {
       name: '维洛利亚霓虹港',
       en: 'ACT II · VELORIA HARBOR',
       tagline: '暮色海峡与鎏金筹码',
-      dealWindow: 8,
+      dealWindow: 6,
       nodes: [
         { type: 'battle', label: '2-1', name: '镜湾霓虹客',   ai: 'easy',      recipe: ['金', '普', '普', '普'] },
         { type: 'battle', label: '2-2', name: '暮色筹码师',   ai: 'easy',      recipe: ['金', '金', '普', '普'] },
@@ -45,7 +45,7 @@ window.RogueMode = (function () {
         { type: 'elite',  label: '2-4', name: '云端执事官',   ai: 'hard',      recipe: ['彩', '金', '普', '普'] },
         { type: 'reward', label: '2-5', name: '镜湾秘藏' },
         { type: 'elite',  label: '2-6', name: '镀金赌徒',     ai: 'hard',      recipe: ['彩', '金', '金', '普'] },
-        { type: 'boss',   label: '2-7', name: '霓虹幻影卿',   ai: 'nightmare', recipe: ['彩', '金', '金', '金'] }
+        { type: 'boss',   label: '2-7', name: '霓虹幻影卿',   ai: 'nightmare', recipe: ['金', '金', '金', '金'] }
       ]
     },
     {
@@ -54,7 +54,7 @@ window.RogueMode = (function () {
       name: '辰海旧都',
       en: 'ACT III · CHENHAI CAPITAL',
       tagline: '枯山神社与天上宫阙',
-      dealWindow: 6,
+      dealWindow: 7,
       nodes: [
         { type: 'battle', label: '3-1', name: '泉崎守灯人',   ai: 'normal',    recipe: ['金', '金', '普', '普'] },
         { type: 'battle', label: '3-2', name: '古庭棋客',     ai: 'normal',    recipe: ['金', '金', '金', '普'] },
@@ -71,7 +71,7 @@ window.RogueMode = (function () {
       name: '奥里亚高塔与彼岸',
       en: 'ACT IV · AUREA SPIRE',
       tagline: '冷白钢塔与终末星环',
-      dealWindow: 6,
+      dealWindow: 8,
       nodes: [
         { type: 'battle', label: '4-1', name: '银塔演算员',   ai: 'normal',    recipe: ['金', '金', '金', '普'] },
         { type: 'battle', label: '4-2', name: '钢铁哨兵',     ai: 'normal',    recipe: ['金', '金', '金', '金'] },
@@ -130,18 +130,18 @@ window.RogueMode = (function () {
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.3 5.7L20 11l-5.7 2.3L12 19l-2.3-5.7L4 11l5.7-2.3L12 3z"/></svg>'
   ];
 
-  /* 15 种唯一祝福专属塔罗线绘 SVG 图标 */
+  /* 唯一祝福专属塔罗线绘 SVG 图标 */
   const RELIC_ICON_SVG = {
     pack_plus_2: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="9" width="20" height="13.5" rx="3"/><path d="M9.5 9V7A2.5 2.5 0 0 1 12 4.5h4A2.5 2.5 0 0 1 18.5 7v2"/><path d="M4 13.5h20"/><path d="M14 11.5v5"/><path d="M11.5 14h5"/></svg>',
     hand_plus_2: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="7" width="11" height="15.5" rx="2" transform="rotate(-8 10 14.5)"/><rect x="12.5" y="6" width="11" height="15.5" rx="2" transform="rotate(8 18 13.5)"/><path d="M18 11.5v4"/><path d="M16 13.5h4"/></svg>',
     enemy_hand_minus_1: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 18.8A8.2 8.2 0 0 1 9.2 8.5a8.5 8.5 0 1 0 10.3 10.3z"/><path d="M16.5 9.5h5.5"/></svg>',
     enemy_ai_down: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12c2.5-2 5.5-2 8 0s5.5 2 8 0"/><path d="M4 17c2.8-2 6-2 8.8 0s6 2 8.8 0"/><circle cx="10" cy="7.5" r="2"/><circle cx="18.5" cy="8.5" r="1.4"/><path d="M14 20.5v3.5m0 0-2-2m2 2 2-2"/></svg>',
+    shrine_reroll_plus_1: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4.5h12M8 23.5h12"/><path d="M9.5 4.5v3.5c0 2.5 2.2 4.3 4.5 6 2.3-1.7 4.5-3.5 4.5-6V4.5"/><path d="M9.5 23.5V20c0-2.5 2.2-4.3 4.5-6 2.3 1.7 4.5 3.5 4.5 6v3.5"/><path d="M12 20.5h4"/></svg>',
+    shrine_extra_pick: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6l1.4 3.6L15 11l-3.6 1.4L10 16l-1.4-3.6L5 11l3.6-1.4L10 6z"/><path d="M19 12l1.2 3.1L23.3 16.3l-3.1 1.2L19 20.6l-1.2-3.1-3.1-1.2 3.1-1.2L19 12z"/></svg>',
     gold_fast_cd: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4v20"/><path d="M5.3 9l17.4 10"/><path d="M22.7 9L5.3 19"/><path d="M11.5 6.2L14 8.5l2.5-2.3"/><path d="M11.5 21.8L14 19.5l2.5 2.3"/></svg>',
     cai_cd_minus_1: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="14" cy="14" rx="10.5" ry="4.6" transform="rotate(-24 14 14)"/><path d="M14 6.5l1.6 4.9L20.5 13l-4.9 1.6L14 19.5l-1.6-4.9L7.5 13l4.9-1.6L14 6.5z"/></svg>',
     first_round_plus_1: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.8 4L7.5 15.2h6.2L12.2 24l8.3-11.2h-6.2L15.8 4z"/></svg>',
     blank_plus_1: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="14" r="2.2"/><path d="M14 5.5c2.2 0 3.2 2.4 2 4.3 2.1-.6 4.2.9 3.6 3.1-.5 1.9-2.7 2.2-4.2 1.1 1.5 1.4 1.2 3.8-.8 4.4-2.1.6-3.7-1.4-3.1-3.4-1.5 1.3-3.9.9-4.4-1.2-.5-2.1 1.5-3.6 3.5-2.9-1.2-1.9-.2-5.4 3.4-5.4z"/></svg>',
-    sun_extra_draw: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="14" r="4.6"/><path d="M14 4.2v2.4M14 21.4v2.4M4.2 14h2.4M21.4 14h2.4M7.1 7.1l1.7 1.7M19.2 19.2l1.7 1.7M20.9 7.1l-1.7 1.7M8.8 19.2l-1.7 1.7"/></svg>',
-    coffee_any_keep: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 12h13v5.5a5.5 5.5 0 0 1-5.5 5.5H11a5.5 5.5 0 0 1-5.5-5.5V12z"/><path d="M18.5 13.5h2a2.5 2.5 0 0 1 0 5h-2"/><path d="M9.5 8.5c0-1.5 1.5-1.5 1.5-3"/><path d="M14 8.5c0-1.5 1.5-1.5 1.5-3"/></svg>',
     peek_two: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 14s4-6.2 10.5-6.2S24.5 14 24.5 14s-4 6.2-10.5 6.2S3.5 14 3.5 14z"/><circle cx="14" cy="14" r="3.2"/><circle cx="14" cy="14" r="1" fill="currentColor" stroke="none"/></svg>',
     revive_shield: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4.5c2.2 2.4 3.2 4.3 3.2 6a3.2 3.2 0 1 1-6.4 0c0-1.7 1-3.6 3.2-6z"/><rect x="10.5" y="14.5" width="7" height="9" rx="1.5"/><path d="M8 23.5h12"/></svg>',
     gain_gold_2: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="7" width="11" height="15" rx="2"/><path d="M12 7V5.5A1.5 1.5 0 0 1 13.5 4h7A1.5 1.5 0 0 1 22 5.5v13a1.5 1.5 0 0 1-1.5 1.5H17"/><path d="M11.5 12l1 2.2 2.2 1-2.2 1-1 2.2-1-2.2-2.2-1 2.2-1 1-2.2z"/></svg>',
@@ -149,11 +149,91 @@ window.RogueMode = (function () {
     upgrade_pu_to_jin: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 5h7"/><path d="M11.5 5v5.2L6.8 19a3 3 0 0 0 2.6 4.5h9.2a3 3 0 0 0 2.6-4.5l-4.7-8.8V5"/><path d="M8.5 18h11"/><circle cx="14" cy="14.5" r="1" fill="currentColor" stroke="none"/></svg>'
   };
 
+  const TIER_ROMAN = ['', 'I', 'II', 'III', 'IV'];
+
+  /* 八花色四阶流派元数据与 32 枚逐阶衍生祝福（严格 I → II → III → IV 顺序解锁，自由混搭不限数量） */
+  const SUIT_META = {
+    '☕️': { key: 'coffee',  label: '温杯', accent: '#b8702e' },
+    '☘️': { key: 'clover',  label: '幸叶', accent: '#3f8a52' },
+    '༄':  { key: 'wind',    label: '惠风', accent: '#288d86' },
+    '☀️': { key: 'sun',     label: '朝晖', accent: '#cf8c22' },
+    '☂':  { key: 'rain',    label: '泉雨', accent: '#2b6cb8' },
+    '🌈': { key: 'rainbow', label: '虹尾', accent: '#c45b7d' },
+    '🌙': { key: 'moon',    label: '皎月', accent: '#6e52a8' },
+    '🐋': { key: 'whale',   label: '鲸渊', accent: '#455068' }
+  };
+
+  const SUIT_TIER_DEFS = [
+    /* ☕️ 温杯 */
+    { suit: '☕️', tier: 1, name: '温杯微醺', desc: '打出 ☕️ 普/金 搭配「空白」落败时，该 ☕️ 牌保底回手；我方打 ☕️ 取得平局，下回合总点数 +1。' },
+    { suit: '☕️', tier: 2, name: '手冲锁香', desc: '我方 ☕️ 金 搭配任意非彩牌落败时必定保底回手；任意 ☕️ 牌保底回手时清除自身冷却。' },
+    { suit: '☕️', tier: 3, name: '双倍特调', desc: '解除 ☕️ 彩 搭档限制（配彩卡败局也保底）；每场战斗前 2 次触发 ☕️ 保底时，搭档牌一并回手！' },
+    { suit: '☕️', tier: 4, name: '白日梦私藏', desc: '我方全部 ☕️ 牌（普/金/彩）败局均可保底回手；每次保底回手额外摸 1 张牌且下回合总点数 +2。' },
+    /* ☘️ 幸叶 */
+    { suit: '☘️', tier: 1, name: '三叶萌芽', desc: '本回合我方同时打出 2 张 ☘️ 牌（任意品质）时，本回合总点数额外 +1。' },
+    { suit: '☘️', tier: 2, name: '翠叶连击', desc: '我方打出 ☘️ 金（任意搭档）时本回合总点数 +1；与双 ☘️ 效果叠加，火力猛增。' },
+    { suit: '☘️', tier: 3, name: '四叶狂喜', desc: '消除 ☘️ 彩 双彩爆发的重冷却惩罚（3 → 2）；含 ☘️ 回合净胜对手 ≥ 2 点时，下回合总点数延续 +1。' },
+    { suit: '☘️', tier: 4, name: '幸运满溢', desc: '我方全部 ☘️ 牌（普/金/彩）战斗点数永久 +1；打出双 ☘️ 时我方 ☘️ 牌本回合冷却清零！' },
+    /* ༄ 惠风 */
+    { suit: '༄', tier: 1, name: '拂面微风', desc: '我方打出 ༄ 金 时，使对手本回合有效点数 −1（金卡即可轻盈吹散对手点数）。' },
+    { suit: '༄', tier: 2, name: '穿林清风', desc: '同时打出 2 张 ༄ 牌（含普卡）额外使对手点数 −1；且我方 ༄ 金 冷却 −1（零冷却顺滑连吹）。' },
+    { suit: '༄', tier: 3, name: '顺风窃息', desc: '每当我方打出 ༄ 牌并赢下该回合，随机令对手 1 张未冷却特殊牌额外冻结冷却 1 回合。' },
+    { suit: '༄', tier: 4, name: '蒙福飓风', desc: '我方任意 ༄ 牌（含普卡）每张均使对手点数 −1（可与 ༄ 彩叠加），且全部惠风削点无视 🐋 鲸渊封印！' },
+    /* ☀️ 朝晖 */
+    { suit: '☀️', tier: 1, name: '晨光初照', desc: '我方打出 ☀️ 金 且本回合未落败（胜或平）时，立即从牌堆额外摸 1 张牌。' },
+    { suit: '☀️', tier: 2, name: '暖阳微晖', desc: '手牌中有冷却中的 ☀️ 金或 ☀️ 彩时，打出 ☀️ 普 也能触发「小余晖」摸 1 张牌且本回合总点数 +1。' },
+    { suit: '☀️', tier: 3, name: '烈日共鸣', desc: '我方所有 ☀️ 触发的抽牌（朝晖/余晖/晨光/小余晖）每次额外多摸 1 张；摸到金/彩时下回合总点数 +1。' },
+    { suit: '☀️', tier: 4, name: '不息白昼', desc: '手牌保有任意 ☀️ 时本场补牌窗口 +3 回合；每回合打 ☀️ 无论胜负额外摸 1 张并令手牌全部 ☀️ 冷却 −1！' },
+    /* ☂ 泉雨 */
+    { suit: '☂', tier: 1, name: '细雨润牌', desc: '我方打出 ☂ 普/金 出现平局时，自动将手牌最低点 1 张牌放回牌堆并重抽 1 张（精准滤低质牌）。' },
+    { suit: '☂', tier: 2, name: '听雨绵延', desc: '打 ☂ 金 原始点数仅落后 1 点时，每场首次强拉成原始平局；打 ☂ 平/胜且余窗 ≤ 2 时补牌窗 +1（限 3 次）。' },
+    { suit: '☂', tier: 3, name: '净泉淬新', desc: '我方通过 ☂ 滤牌或全手洗牌时，重抽至少保底 1 张金/彩卡，且洗后我方手牌冷却全部清零！' },
+    { suit: '☂', tier: 4, name: '无染天雨', desc: '触发 ☂ 彩全手洗牌时我方保留全部金/彩卡仅洗换普卡（单向无损换血）；每次平局额外摸 1 张牌！' },
+    /* 🌈 虹尾 */
+    { suit: '🌈', tier: 1, name: '微虹减冷', desc: '我方打出 🌈 普/金 时，与它同回合出场的搭档牌冷却 −1 回合（百搭冷却润滑器）。' },
+    { suit: '🌈', tier: 2, name: '晴空借势', desc: '打 🌈 金 点数仅落后 1 点时，每场前 2 次自动改判平局；每次平局使下回合我方总点数 +1。' },
+    { suit: '🌈', tier: 3, name: '虹桥蓄反', desc: '每当我方通过 🌈（金/彩）化解败局，下回合我方总点数 +2，且对手本回合出牌冷却全部 +1！' },
+    { suit: '🌈', tier: 4, name: '七彩奇迹', desc: '我方 🌈 改判化险且分差 ≤ 2 点时，直接反转为我方获胜夺牌；且所有 🌈 牌基础冷却固定为 0！' },
+    /* 🌙 皎月 */
+    { suit: '🌙', tier: 1, name: '新月冷辉', desc: '我方打 🌙 金 获胜时随机冻结对手 1 张未冷却手牌；对手残月期（≤ 4 特殊牌）时打 🌙 普总点数 +1。' },
+    { suit: '🌙', tier: 2, name: '弦月削锋', desc: '我方打 🌙 金 赢下回合时，额外迫使对手弃置 1 张特殊牌回牌堆（每场战斗最多触发 2 次）。' },
+    { suit: '🌙', tier: 3, name: '蚀月绝境', desc: '我方所有 🌙 强制弃牌改为优先弃掉对手最高点非彩牌（先斩金卡）；对手下回合可用牌 ≤ 1 时我方下回合 +2 点。' },
+    { suit: '🌙', tier: 4, name: '终末断罪', desc: '我方任意 🌙 牌（普/金/彩）胜局均迫使对手弃置 1 张牌；且打出 🌙 彩 时迫使对手弃牌增至 2 张！' },
+    /* 🐋 鲸渊 */
+    { suit: '🐋', tier: 1, name: '渊海微澜', desc: '我方打出 🐋 普/金 时，若对手本回合打出了金卡或彩卡，我方本回合总点数额外 +1。' },
+    { suit: '🐋', tier: 2, name: '静默潮汐', desc: '我方打出 🐋 金 时也能封印对手本回合全部彩卡特效；且 🐋 彩 配金/彩时的额外冷却惩罚 −1。' },
+    { suit: '🐋', tier: 3, name: '吞星威压', desc: '每当我方 🐋（金/彩）成功封印对手彩卡特效，本回合我方总点数 +2，并令对手被封彩卡冷却 +1！' },
+    { suit: '🐋', tier: 4, name: '视界凝视', desc: '打任意 🐋 牌均封印对手彩卡且对手加点归零；全部 🐋 牌冷却锁 1；以 🐋 胜局立刻解冷我方最长冷却牌！' }
+  ];
+
+  const SUIT_RELICS = SUIT_TIER_DEFS.map((d) => {
+    const sm = SUIT_META[d.suit];
+    return {
+      id: 'suit_' + sm.key + '_' + d.tier,
+      cat: 'suit',
+      catName: sm.label + '流派 · ' + TIER_ROMAN[d.tier] + ' 阶',
+      icon: d.suit,
+      suit: d.suit,
+      suitKey: sm.key,
+      suitLabel: sm.label,
+      suitAccent: sm.accent,
+      tier: d.tier,
+      stackable: false,
+      name: d.name,
+      desc: d.desc
+    };
+  });
+
   function relicIconSvg(id) {
+    const r = RELIC_MAP[id];
+    if (r && r.cat === 'suit' && window.CardArt) {
+      const q = r.tier >= 4 ? '彩' : r.tier >= 2 ? '金' : '普';
+      return CardArt.cardEmblemSvg(r.suit, q);
+    }
     return RELIC_ICON_SVG[id] || PILLAR_ICON_SVG[2];
   }
 
-  /* ---------- 15 种唯一梦境祝福 & 打破规则底层奇物（全部不可重复选取） ---------- */
+  /* ---------- 15 种基础奇物/祝福 + 32 种八花色四阶流派衍生祝福（共 47 种，全部全局唯一） ---------- */
   const RELICS = [
     {
       id: 'pack_plus_2', cat: 'rule', catName: '打破规则', icon: '🧳', stackable: false,
@@ -176,6 +256,16 @@ window.RogueMode = (function () {
       desc: '除各关首领外，其余全部敌人的 AI 难度降低一级（困难→普通，普通→简单）。'
     },
     {
+      id: 'shrine_reroll_plus_1', cat: 'rule', catName: '打破规则', icon: '⏳', stackable: false,
+      name: '重铸沙漏',
+      desc: '本趟远征永久生效：在奖励神龛中，每张祝福卡的单独刷新次数永久 +1（1 → 2 次）。'
+    },
+    {
+      id: 'shrine_extra_pick', cat: 'rule', catName: '打破规则', icon: '✦', stackable: false,
+      name: '双星祈愿',
+      desc: '打破神龛单选规则：在下一座奖励神龛中可以额外多挑选 1 个祝福（三选二！）。'
+    },
+    {
       id: 'gold_fast_cd', cat: 'bless', catName: '梦境祝福', icon: '❄️', stackable: false,
       name: '冰滴速冷',
       desc: '我方打出的全部「金卡」冷却 −1 回合（金卡零冷却连发！）。'
@@ -196,19 +286,9 @@ window.RogueMode = (function () {
       desc: '我方打出常驻「空白」牌的回合，我方总点数额外 +1 点。'
     },
     {
-      id: 'sun_extra_draw', cat: 'bless', catName: '梦境祝福', icon: '☀️', stackable: false,
-      name: '余晖共振',
-      desc: '我方触发 ☀️ 朝晖彩卡或余晖效果时，额外多从牌堆抽 1 张牌。'
-    },
-    {
-      id: 'coffee_any_keep', cat: 'bless', catName: '梦境祝福', icon: '☕', stackable: false,
-      name: '双倍特调',
-      desc: '我方 ☕️ 温杯彩卡即使搭配另一张彩卡，败局时依然保底回手。'
-    },
-    {
       id: 'peek_two', cat: 'bless', catName: '梦境祝福', icon: '🔍', stackable: false,
       name: '洞察镜片',
-      desc: '每场战斗开局时，自动透视敌方初始手牌中的 2 张（直接记入已知牌）。'
+      desc: '每场战斗开局时，自动优先透视敌方初始手牌中点数最高的 2 张（直接记入已知牌）。'
     },
     {
       id: 'revive_shield', cat: 'rule', catName: '打破规则', icon: '🕯️', stackable: false,
@@ -221,16 +301,16 @@ window.RogueMode = (function () {
       desc: '立即从剩余 64 张牌池中随机获得 2 张「金卡」收入牌包，扩充战力与火种。'
     },
     {
-      id: 'gain_cai_1', cat: 'supply', catName: '牌库补给', icon: '🌈', instant: true, stackable: false,
+      id: 'gain_cai_1', cat: 'supply', catName: '牌库补给', icon: '🌈', instant: true, stackable: false, weight: 0.12,
       name: '星虹馈赠',
-      desc: '立即从剩余牌池中随机获得 1 张「彩卡」收入牌包（若 8 张彩卡已齐则改为 2 张金卡）。'
+      desc: '稀有神龛馈赠：立即从剩余牌池中随机获得 1 张「彩卡」收入牌包（若 8 张彩卡已齐则改为 2 张金卡）。'
     },
     {
       id: 'upgrade_pu_to_jin', cat: 'supply', catName: '牌库淬炼', icon: '⚗️', instant: true, stackable: false,
       name: '炼金手冲',
       desc: '立即将牌包中随机 2 张「普卡」淬炼升级为同花色「金卡」（与剩余牌池守恒互换）。'
     }
-  ];
+  ].concat(SUIT_RELICS);
 
   const RELIC_MAP = Object.create(null);
   RELICS.forEach((r) => { RELIC_MAP[r.id] = r; });
@@ -268,8 +348,8 @@ window.RogueMode = (function () {
   }
 
   function saveRun(run) {
-    /* 教学关纯内存演练，绝不覆盖正式远征存档！ */
-    if (run && run.isTutorial) return;
+    /* 教学关与本地预览试看均为纯内存演练，绝不覆盖正式远征存档！ */
+    if (run && (run.isTutorial || run.isDemo)) return;
     try {
       if (run) localStorage.setItem(SAVE_KEY, JSON.stringify(run));
       else localStorage.removeItem(SAVE_KEY);
@@ -352,59 +432,133 @@ window.RogueMode = (function () {
     return parts.join('');
   }
 
-  /* 抽取 3 个严格不重复、且从未选过的唯一奖励关选项 */
+  /* 统计玩家当前已解锁的各花色最高阶位（0~4） */
+  function suitTierOfRun(run, suitSym) {
+    let lv = 0;
+    const list = (run && run.relics) || [];
+    for (let i = 0; i < list.length; i++) {
+      const r = RELIC_MAP[list[i]];
+      if (r && r.cat === 'suit' && r.suit === suitSym && r.tier > lv) lv = r.tier;
+    }
+    return lv;
+  }
+
+  /* 判断前方是否还有后续奖励神龛（避免在全趟最后一座神龛 4-5 或教学关唯一神龛刷出「双星祈愿」） */
+  function hasFutureShrine(run) {
+    if (!run || run.isTutorial) return false;
+    if ((run.act | 0) < 4) return true;
+    return (run.nodeIdx | 0) < 4; // 第 4 幕 4-3(idx=2) 前方还有 4-5(idx=4)；4-5 之后不再有神龛
+  }
+
+  /* 严格资格检查：全局唯一 + 严禁花色越级出现（必须拿到 k 阶才放出 k+1 阶） */
+  function isRelicEligible(r, run, blockedSet) {
+    if (!r || (blockedSet && blockedSet.has(r.id))) return false;
+    if (r.id === 'upgrade_pu_to_jin') {
+      if (!allOwnedIds(run).some((id) => id.indexOf('|普|') >= 0)) return false;
+    }
+    if (r.id === 'shrine_extra_pick') {
+      if (!hasFutureShrine(run)) return false;
+    }
+    if (r.cat === 'suit') {
+      const curTier = suitTierOfRun(run, r.suit);
+      if (r.tier !== curTier + 1) return false;
+    }
+    return true;
+  }
+
+  /* 方案 B 统一全池权重：
+     - 「星虹馈赠」保持极低稀有权重 0.12
+     - 已开启花色的下一阶（II/III/IV 阶）大幅拉高权重（3.2×），让自由混抽下依然顺畅升阶！
+     - 未开启花色的 I 阶略带牌库花色亲和（每张同花色 +0.2，最多 +0.6），兼顾自由混搭与构筑手感 */
+  function relicWeightForRun(r, run, ownedSuitCounts) {
+    if (r && typeof r.weight === 'number' && r.weight > 0) return r.weight;
+    if (r && r.cat === 'suit') {
+      if (r.tier >= 2) return 3.2;
+      const cnt = (ownedSuitCounts && ownedSuitCounts[r.suit]) || 0;
+      return 1.0 + Math.min(3, cnt) * 0.2;
+    }
+    return 1.0;
+  }
+
+  function countOwnedSuits(run) {
+    const map = Object.create(null);
+    const ids = allOwnedIds(run);
+    for (let i = 0; i < ids.length; i++) {
+      const sym = String(ids[i] || '').split('|')[0];
+      if (sym) map[sym] = (map[sym] || 0) + 1;
+    }
+    return map;
+  }
+
+  function weightedPopRelic(arr, rng, run, suitCounts) {
+    if (!arr || !arr.length) return null;
+    let total = 0;
+    for (let i = 0; i < arr.length; i++) total += relicWeightForRun(arr[i], run, suitCounts);
+    if (total <= 0) return arr.shift();
+    let roll = (rng || Math.random)() * total;
+    for (let i = 0; i < arr.length; i++) {
+      roll -= relicWeightForRun(arr[i], run, suitCounts);
+      if (roll <= 0) return arr.splice(i, 1)[0];
+    }
+    return arr.pop();
+  }
+
+  /* 方案 B 全池自由加权抽取 3 个不重复选项（不锁槽位，已开花色下一阶 3.2× 高权重，绝不越级） */
   function rollRewardChoices(run) {
     const RE = window.RogueEngine;
     const ownedSet = new Set([].concat(run.relics || [], run.claimedRewards || []));
-    const basePool = RELICS.filter((r) => {
-      if (ownedSet.has(r.id)) return false;
-      if (r.id === 'upgrade_pu_to_jin') {
-        const hasPu = allOwnedIds(run).some((id) => id.indexOf('|普|') >= 0);
-        if (!hasPu) return false;
-      }
-      return true;
-    });
-    // 若剩余未获得祝福足够多，尽量避开上一座神龛刚展示过的项，保持新鲜感
+    const basePool = RELICS.filter((r) => isRelicEligible(r, run, ownedSet));
     const prevSet = new Set(run.lastRewardChoices || []);
     const freshPool = basePool.filter((r) => !prevSet.has(r.id));
-    const pool = freshPool.length >= 3 ? freshPool : basePool;
+    const pool = (freshPool.length >= 3 ? freshPool : basePool).slice();
 
     const rng = RE.makeRng(((run.seed || 1) ^ ((run.act * 97 + run.nodeIdx * 31) * 2654435761)) >>> 0);
-    const rulePool = RE.shuffle(pool.filter((r) => r.cat === 'rule'), rng);
-    const blessPool = RE.shuffle(pool.filter((r) => r.cat === 'bless'), rng);
-    const supPool = RE.shuffle(pool.filter((r) => r.cat === 'supply'), rng);
+    const suitCounts = countOwnedSuits(run);
     const picked = [];
     const seen = new Set();
-    const take = (arr) => {
-      while (arr.length) {
-        const item = arr.shift();
-        if (!seen.has(item.id)) { seen.add(item.id); picked.push(item); return true; }
-      }
-      return false;
-    };
-    if (rulePool.length && rng() < 0.72) take(rulePool);
-    if (blessPool.length) take(blessPool);
-    if (supPool.length && rng() < 0.65) take(supPool);
-    const rest = RE.shuffle(rulePool.concat(blessPool, supPool), rng);
-    while (picked.length < 3 && rest.length) take(rest);
-    // 兜底：若 freshPool 恰好少于 3 个有效项，从 basePool 补齐
+    while (picked.length < 3 && pool.length) {
+      const item = weightedPopRelic(pool, rng, run, suitCounts);
+      if (item && !seen.has(item.id)) { seen.add(item.id); picked.push(item); }
+    }
     if (picked.length < 3) {
-      const extra = RE.shuffle(basePool.filter((r) => !seen.has(r.id)), rng);
-      while (picked.length < 3 && extra.length) take(extra);
+      const extra = basePool.filter((r) => !seen.has(r.id));
+      while (picked.length < 3 && extra.length) {
+        const item = weightedPopRelic(extra, rng, run, suitCounts);
+        if (item && !seen.has(item.id)) { seen.add(item.id); picked.push(item); }
+      }
     }
     const ids = picked.map((r) => r.id);
+    const mods = RE.compileMods(run.relics);
+    const maxRerolls = mods.shrineRerolls || 1;
+    const totalPicks = Math.min(ids.length, 1 + (run.extraShrinePicksPending | 0));
+    run.extraShrinePicksPending = 0;
     run.lastRewardChoices = ids.slice();
-    run.rewardRerolled = ids.map(() => false);
+    run.rewardMaxRerolls = maxRerolls;
+    run.rewardRerollsLeft = ids.map(() => maxRerolls);
+    run.rewardRerolled = ids.map(() => false); // 兼容旧存档字段
     run.rewardSeenThisShrine = ids.slice();
+    run.shrinePickedIds = [];
+    run.shrineTotalPicks = totalPicks;
+    run.shrinePicksLeft = totalPicks;
+    run.shrinePickedNames = [];
     return ids;
   }
 
-  /* 单独刷新某 1 张祝福槽（每张限 1 次，且绝不出现本次神龛已出现过的项与已获得项） */
+  /* 单独刷新某 1 张祝福槽（支持「重铸沙漏」多刷新次数，按方案 B 权重抽取，绝不越级、绝不重复已见项） */
   function rerollRewardSlot(slotIdx) {
     if (!activeRun || !Array.isArray(activeRun.rewardChoices)) return;
     if (slotIdx < 0 || slotIdx >= activeRun.rewardChoices.length) return;
-    if (!Array.isArray(activeRun.rewardRerolled)) activeRun.rewardRerolled = activeRun.rewardChoices.map(() => false);
-    if (activeRun.rewardRerolled[slotIdx]) return;
+    const slotId = activeRun.rewardChoices[slotIdx];
+    if (Array.isArray(activeRun.shrinePickedIds) && activeRun.shrinePickedIds.indexOf(slotId) >= 0) return;
+
+    const mods = window.RogueEngine.compileMods(activeRun.relics);
+    const maxR = activeRun.rewardMaxRerolls || mods.shrineRerolls || 1;
+    if (!Array.isArray(activeRun.rewardRerollsLeft) || activeRun.rewardRerollsLeft.length !== activeRun.rewardChoices.length) {
+      activeRun.rewardRerollsLeft = activeRun.rewardChoices.map((_, i) =>
+        (Array.isArray(activeRun.rewardRerolled) && activeRun.rewardRerolled[i]) ? 0 : maxR
+      );
+    }
+    if ((activeRun.rewardRerollsLeft[slotIdx] | 0) <= 0) return;
     if (!Array.isArray(activeRun.rewardSeenThisShrine)) activeRun.rewardSeenThisShrine = activeRun.rewardChoices.slice();
 
     const blocked = new Set([].concat(
@@ -413,18 +567,16 @@ window.RogueMode = (function () {
       activeRun.rewardChoices || [],
       activeRun.rewardSeenThisShrine || []
     ));
-    const candidates = RELICS.filter((r) => {
-      if (blocked.has(r.id)) return false;
-      if (r.id === 'upgrade_pu_to_jin') {
-        const hasPu = allOwnedIds(activeRun).some((id) => id.indexOf('|普|') >= 0);
-        if (!hasPu) return false;
-      }
-      return true;
-    });
+    const candidates = RELICS.filter((r) => isRelicEligible(r, activeRun, blocked));
     if (!candidates.length) return;
-    const nextR = candidates[Math.floor(Math.random() * candidates.length)];
+    const suitCounts = countOwnedSuits(activeRun);
+    const nextR = weightedPopRelic(candidates.slice(), Math.random, activeRun, suitCounts);
+    if (!nextR) return;
     activeRun.rewardChoices[slotIdx] = nextR.id;
-    activeRun.rewardRerolled[slotIdx] = true;
+    activeRun.rewardRerollsLeft[slotIdx] = Math.max(0, (activeRun.rewardRerollsLeft[slotIdx] | 0) - 1);
+    if (Array.isArray(activeRun.rewardRerolled)) {
+      activeRun.rewardRerolled[slotIdx] = activeRun.rewardRerollsLeft[slotIdx] <= 0;
+    }
     activeRun.rewardSeenThisShrine.push(nextR.id);
     activeRun.lastRewardChoices = activeRun.rewardChoices.slice();
     justRerolledSlot = slotIdx;
@@ -555,7 +707,48 @@ window.RogueMode = (function () {
     notifyPlaque();
   }
 
+  let demoConsumed = false;
   function openTitle() {
+    if (!demoConsumed && typeof location !== 'undefined'
+        && /^(localhost|127\.0\.0\.1|::1)$/.test(location.hostname || '')
+        && (location.pathname || '').indexOf('/.preview/') >= 0
+        && /(?:^|[?&])demo=shrine(?:&|$)/.test(location.search || '')) {
+      demoConsumed = true;
+      activeRun = {
+        ver: 1,
+        isDemo: true,
+        screen: 'reward',
+        campPhase: 'equip',
+        act: 2,
+        nodeIdx: 2,
+        loadout: sortCardIds(['༄|金|1', '☘️|金|1', '☀️|金|1', '🌙|普|1', '༄|普|1']),
+        pack: sortCardIds(['🐋|金|1', '☂|普|1']),
+        surplus: [],
+        relics: ['shrine_reroll_plus_1', 'suit_wind_1', 'suit_clover_1', 'suit_clover_2', 'suit_clover_3'],
+        claimedRewards: ['shrine_reroll_plus_1', 'suit_wind_1', 'suit_clover_1', 'suit_clover_2', 'suit_clover_3'],
+        lastRewardChoices: [],
+        reviveUsed: false,
+        rewardChoices: ['suit_wind_2', 'suit_clover_4', 'shrine_extra_pick'],
+        rewardMaxRerolls: 2,
+        rewardRerollsLeft: [2, 2, 2],
+        rewardRerolled: [false, false, false],
+        rewardSeenThisShrine: ['suit_wind_2', 'suit_clover_4', 'shrine_extra_pick'],
+        shrinePickedIds: [],
+        shrinePickedNames: [],
+        shrineTotalPicks: 2,
+        shrinePicksLeft: 2,
+        extraShrinePicksPending: 0,
+        pendingNotice: null,
+        battlesWon: 4,
+        battlesLost: 0,
+        totalRounds: 20,
+        seed: 777
+      };
+      view = 'reward';
+      render();
+      notifyPlaque();
+      return;
+    }
     activeRun = loadSave();
     view = 'title';
     render();
@@ -828,14 +1021,20 @@ window.RogueMode = (function () {
     notifyPlaque();
   }
 
-  /* 领取奖励关三选一（严格唯一，领取后永不再出现） */
+  /* 领取奖励关选项（严格唯一，支持「双星祈愿」三选二与「重铸沙漏」多刷新） */
   function claimReward(relicId) {
     const RE = window.RogueEngine;
     const r = RELIC_MAP[relicId];
     if (!activeRun || !r) return;
     if (!Array.isArray(activeRun.claimedRewards)) activeRun.claimedRewards = [];
+    if (!Array.isArray(activeRun.shrinePickedIds)) activeRun.shrinePickedIds = [];
+    if (!Array.isArray(activeRun.shrinePickedNames)) activeRun.shrinePickedNames = [];
     if (activeRun.relics.indexOf(relicId) >= 0 || activeRun.claimedRewards.indexOf(relicId) >= 0) return;
+    if (activeRun.shrinePickedIds.indexOf(relicId) >= 0) return;
+
     activeRun.claimedRewards.push(relicId);
+    activeRun.shrinePickedIds.push(relicId);
+    activeRun.shrinePickedNames.push(r.name);
     let bodyNote = '已生效：' + r.name + ' — ' + r.desc;
 
     if (r.instant) {
@@ -853,7 +1052,6 @@ window.RogueMode = (function () {
         enterCampPool(activeRun, allG.map((c) => c.id));
         bodyNote = allG.length ? ('从剩余牌池获得：' + names.join('、') + '，已汇入牌包') : '牌池已空';
       } else if (r.id === 'upgrade_pu_to_jin') {
-        // 守恒升级：把牌包中最多 2 张普卡换为剩余牌池中的同花色金卡
         enterCampPool(activeRun, []);
         const usedSet = new Set(activeRun.pack);
         const remPool = RE.makePool64().filter((c) => !usedSet.has(c.id));
@@ -875,12 +1073,45 @@ window.RogueMode = (function () {
       }
     } else {
       activeRun.relics.push(r.id);
+      if (r.id === 'shrine_extra_pick') {
+        activeRun.extraShrinePicksPending = (activeRun.extraShrinePicksPending | 0) + 1;
+      }
+      if (r.id === 'shrine_reroll_plus_1') {
+        activeRun.rewardMaxRerolls = (activeRun.rewardMaxRerolls || 1) + 1;
+        if (Array.isArray(activeRun.rewardRerollsLeft)) {
+          activeRun.rewardRerollsLeft = activeRun.rewardRerollsLeft.map((n, i) => {
+            const sid = activeRun.rewardChoices && activeRun.rewardChoices[i];
+            return (activeRun.shrinePickedIds.indexOf(sid) >= 0) ? 0 : ((n | 0) + 1);
+          });
+        }
+      }
       enterCampPool(activeRun, []);
     }
 
+    const curPicksLeft = typeof activeRun.shrinePicksLeft === 'number' ? activeRun.shrinePicksLeft : 1;
+    const nextPicksLeft = Math.max(0, curPicksLeft - 1);
+    activeRun.shrinePicksLeft = nextPicksLeft;
+    const remainingSlots = (activeRun.rewardChoices || []).filter((cid) => activeRun.shrinePickedIds.indexOf(cid) < 0);
+
+    // 若「双星祈愿」生效且本座神龛还有待选次数，留在神龛继续选下一张！
+    if (nextPicksLeft > 0 && remainingSlots.length > 0) {
+      saveRun(activeRun);
+      playSfx('win');
+      renderReward();
+      notifyPlaque();
+      return;
+    }
+
+    const pickedSummaryNames = activeRun.shrinePickedNames.slice();
     activeRun.rewardChoices = null;
     activeRun.rewardRerolled = null;
+    activeRun.rewardRerollsLeft = null;
     activeRun.rewardSeenThisShrine = null;
+    activeRun.shrinePickedIds = null;
+    activeRun.shrinePickedNames = null;
+    activeRun.shrinePicksLeft = 0;
+    activeRun.shrineTotalPicks = 1;
+
     const maxNodeIdx = activeRun.isTutorial ? (TUTORIAL_ACT.nodes.length - 1) : 6;
     activeRun.nodeIdx = Math.min(maxNodeIdx, activeRun.nodeIdx + 1);
     activeRun.screen = 'camp';
@@ -898,9 +1129,16 @@ window.RogueMode = (function () {
     if (overAfter > 0) {
       bodyNote += ' · 当前共 ' + activeRun.pack.length + ' 张牌（总上限 ' + totalCapAfter + ' 张），请先至少弃置 ' + overAfter + ' 张。';
     }
+    const multiPicked = pickedSummaryNames.length > 1;
     activeRun.pendingNotice = activeRun.isTutorial
       ? null
-      : { kind: 'win', title: r.icon + ' 获得「' + r.name + '」', body: bodyNote };
+      : {
+          kind: 'win',
+          title: multiPicked
+            ? ('✦ 双星祈愿 · 获得「' + pickedSummaryNames.join('」与「') + '」')
+            : (r.icon + ' 获得「' + r.name + '」'),
+          body: bodyNote
+        };
     recordProgress(activeRun.act, activeRun.nodeIdx, false);
     saveRun(activeRun);
     view = 'camp';
@@ -1024,16 +1262,43 @@ window.RogueMode = (function () {
       + '</div>';
   }
 
+  /* 祝福栏渲染：通用祝福正常展示；同一花色的多阶流派自动折叠合成为 1 枚带罗马阶位的专属徽章（悬停看全部已解锁阶效） */
   function relicsStripHtml(relicIds) {
     const uniq = Array.from(new Set(relicIds || [])).filter((id) => !!RELIC_MAP[id]);
     if (!uniq.length) {
-      return '<div class="rg-relics-empty">尚未获得梦境祝福（抵达宝箱节点即可三选一，全部唯一不重复）</div>';
+      return '<div class="rg-relics-empty">尚未获得梦境祝福（抵达宝箱节点即可三选一，含 8 花色 4 阶流派与破局奇物）</div>';
     }
-    return '<div class="rg-relics-list">' + uniq.map((id) => {
+    const baseItems = [];
+    const suitGroups = Object.create(null);
+    const suitOrder = [];
+    uniq.forEach((id) => {
       const r = RELIC_MAP[id];
-      return '<span class="rg-relic-pill is-' + r.cat + '" title="' + esc(r.desc) + '">'
-        + '<i class="rg-rp-ico" aria-hidden="true">' + relicIconSvg(r.id) + '</i><b>' + esc(r.name) + '</b></span>';
-    }).join('') + '</div>';
+      if (r.cat === 'suit') {
+        if (!suitGroups[r.suit]) { suitGroups[r.suit] = []; suitOrder.push(r.suit); }
+        suitGroups[r.suit].push(r);
+      } else {
+        baseItems.push(r);
+      }
+    });
+
+    const suitHtml = suitOrder.map((sym) => {
+      const list = suitGroups[sym].slice().sort((a, b) => a.tier - b.tier);
+      const top = list[list.length - 1];
+      const tip = list.map((x) => TIER_ROMAN[x.tier] + ' 阶 · ' + x.name + '：' + x.desc).join('\n');
+      const ico = window.CardArt ? CardArt.miniIconSvg(sym) : esc(sym);
+      return '<span class="rg-relic-pill is-suit s-' + top.suitKey + ' tier-' + top.tier + '" style="--suit-acc:' + top.suitAccent + '" title="' + esc(tip) + '">'
+        + '<i class="rg-rp-ico" aria-hidden="true">' + ico + '</i>'
+        + '<b>' + esc(top.suitLabel) + '</b>'
+        + '<em class="rg-rp-tier">' + TIER_ROMAN[top.tier] + '</em>'
+        + '</span>';
+    }).join('');
+
+    const baseHtml = baseItems.map((r) =>
+      '<span class="rg-relic-pill is-' + r.cat + '" title="' + esc(r.desc) + '">'
+      + '<i class="rg-rp-ico" aria-hidden="true">' + relicIconSvg(r.id) + '</i><b>' + esc(r.name) + '</b></span>'
+    ).join('');
+
+    return '<div class="rg-relics-list">' + suitHtml + baseHtml + '</div>';
   }
 
   function renderTitle() {
@@ -1090,7 +1355,45 @@ window.RogueMode = (function () {
         + '</div>';
 
     const rulesBookSvg = '<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H16v14.5H6.5A2.5 2.5 0 0 0 4 19V4.5z"/><path d="M4 16.5A2.5 2.5 0 0 1 6.5 14H16"/></svg>';
+    const codexStarSvg = '<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.6l1.8 4.6L16.4 9l-4.6 1.8L10 15.4l-1.8-4.6L3.6 9l4.6-1.8L10 2.6z"/><path d="M15.4 13.4l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8z"/></svg>';
     const playTutSvg = '<svg viewBox="0 0 20 20" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M6.2 4.6a1 1 0 0 1 1.5-.86l8.1 4.9a1 1 0 0 1 0 1.72l-8.1 4.9A1 1 0 0 1 6.2 14.4V4.6z"/></svg>';
+
+    /* 构建祝福图鉴弹窗内容（直接读取 RELICS + SUIT_META，保证与游戏规则 100% 同步） */
+    const baseByCat = (cat) => RELICS.filter((r) => r.cat === cat);
+    const codexRuleList = baseByCat('rule');
+    const codexBlessList = baseByCat('bless');
+    const codexSupList = baseByCat('supply');
+    const codexSuitList = RELICS.filter((r) => r.cat === 'suit');
+
+    const renderBaseCodexCards = (list) => list.map((r) =>
+      '<article class="rg-cx-item is-' + r.cat + '">'
+      + '<div class="rg-cx-ico" aria-hidden="true">' + relicIconSvg(r.id) + '</div>'
+      + '<div class="rg-cx-body">'
+      + '<div class="rg-cx-top"><b>' + esc(r.name) + '</b><span class="rg-cx-tag is-' + r.cat + '">' + esc(r.catName) + '</span>'
+      + (r.weight && r.weight < 0.5 ? '<span class="rg-cx-rare">稀有</span>' : '') + '</div>'
+      + '<p>' + esc(r.desc) + '</p>'
+      + '</div></article>'
+    ).join('');
+
+    const codexSuitGroupsHtml = Object.keys(SUIT_META).map((sym) => {
+      const sm = SUIT_META[sym];
+      const tiers = codexSuitList.filter((r) => r.suit === sym).sort((a, b) => a.tier - b.tier);
+      const ico = window.CardArt ? CardArt.miniIconSvg(sym) : esc(sym);
+      const rows = tiers.map((t) =>
+        '<div class="rg-cx-tier-row tier-' + t.tier + '">'
+        + '<div class="rg-cx-tier-head">'
+        + '<span class="rg-cx-tier-badge">' + TIER_ROMAN[t.tier] + ' 阶</span>'
+        + '<strong>' + esc(t.name) + '</strong>'
+        + '<span class="rg-cx-dots" aria-hidden="true">' + [1, 2, 3, 4].map((k) => '<i class="' + (k <= t.tier ? 'on' : '') + '"></i>').join('') + '</span>'
+        + '</div>'
+        + '<p>' + esc(t.desc) + '</p>'
+        + '</div>'
+      ).join('');
+      return '<section class="rg-cx-suit-group" style="--suit-acc:' + sm.accent + '">'
+        + '<div class="rg-cx-suit-head"><span class="rg-cx-suit-ico" aria-hidden="true">' + ico + '</span><h4>' + esc(sm.label) + '流派</h4><small>I → IV 逐阶解锁</small></div>'
+        + '<div class="rg-cx-tier-list">' + rows + '</div>'
+        + '</section>';
+    }).join('');
 
     hostEl.innerHTML = '<div class="rg-title-wrap rg-screen-enter">'
       + '<section class="rg-title-hero">'
@@ -1099,6 +1402,7 @@ window.RogueMode = (function () {
       + '<div class="rg-hero-eyebrow"><span class="rg-star-dot" aria-hidden="true">✦</span><span>DREAM EXPEDITION</span></div>'
       + '<div class="rg-hero-pills">'
       + '<button type="button" class="rg-tut-pill' + (st.runs === 0 ? ' is-fresh' : '') + '" id="rgTutStartBtn" title="3 站浓缩教学关，随时可退出，不影响正式存档">' + playTutSvg + '<span>新手教学</span></button>'
+      + '<button type="button" class="rg-rules-pill rg-codex-pill" id="rgCodexOpenBtn" title="查看全部 47 项梦境祝福、奇物与八花色四阶流派说明">' + codexStarSvg + '<span>祝福图鉴</span></button>'
       + '<button type="button" class="rg-rules-pill" id="rgRulesOpenBtn" title="查看梦境远征规则">' + rulesBookSvg + '<span>远征规则</span></button>'
       + '</div>'
       + '</div>'
@@ -1119,7 +1423,7 @@ window.RogueMode = (function () {
       + '</aside>'
       + '</section>'
       + '<section class="rg-atlas-sec">'
-      + '<div class="rg-atlas-head"><span>FOUR-ACT VOYAGE</span><h3>四幕二十八站巡游航线</h3><small>前两幕补牌 8 回合 · 后两幕补牌 6 回合</small></div>'
+      + '<div class="rg-atlas-head"><span>FOUR-ACT VOYAGE</span><h3>四幕二十八站巡游航线</h3><small>四幕补牌依次递增：5 / 6 / 7 / 8 回合</small></div>'
       + '<div class="rg-acts-atlas">' + actsHtml + '</div>'
       + '</section>'
       + '<div class="rg-rules-modal" id="rgRulesModal" role="dialog" aria-modal="true" aria-labelledby="rgRulesTitle" hidden>'
@@ -1129,27 +1433,66 @@ window.RogueMode = (function () {
       + '<button type="button" class="rg-rm-close" id="rgRulesCloseBtn" aria-label="关闭规则">✕</button>'
       + '</div>'
       + '<div class="rg-ledger-list">' + rulesListHtml + '</div>'
-      + '<div class="rg-rm-pace"><span>节奏说明</span><b>前两幕补牌 8 回合 · 后两幕补牌 6 回合 · 全部祝福全局唯一</b></div>'
+      + '<div class="rg-rm-pace"><span>节奏说明</span><b>四幕补牌 5 / 6 / 7 / 8 回合 · 局内彩卡低概率抽取 · 全部祝福全局唯一</b></div>'
       + '<div class="rg-rm-foot"><button type="button" class="dc-btn-primary" id="rgRulesOkBtn">我知道了</button></div>'
+      + '</div></div>'
+      + '<div class="rg-rules-modal" id="rgCodexModal" role="dialog" aria-modal="true" aria-labelledby="rgCodexTitle" hidden>'
+      + '<div class="rg-rm-card rg-cx-modal-card">'
+      + '<div class="rg-rm-head">'
+      + '<div><span class="rg-kicker">BLESSINGS ARCHIVE · 共 ' + RELICS.length + ' 项</span><h3 id="rgCodexTitle">梦境祝福图鉴</h3></div>'
+      + '<button type="button" class="rg-rm-close" id="rgCodexCloseBtn" aria-label="关闭祝福图鉴">✕</button>'
+      + '</div>'
+      + '<div class="rg-cx-tabs" id="rgCodexTabs" role="tablist">'
+      + '<button type="button" class="rg-cx-tab is-on" data-cx-tab="all">全部 (' + RELICS.length + ')</button>'
+      + '<button type="button" class="rg-cx-tab" data-cx-tab="suit">八花色流派 (' + codexSuitList.length + ')</button>'
+      + '<button type="button" class="rg-cx-tab" data-cx-tab="rule">打破规则 (' + codexRuleList.length + ')</button>'
+      + '<button type="button" class="rg-cx-tab" data-cx-tab="bless">梦境祝福 (' + codexBlessList.length + ')</button>'
+      + '<button type="button" class="rg-cx-tab" data-cx-tab="supply">牌库补给 (' + codexSupList.length + ')</button>'
+      + '</div>'
+      + '<div class="rg-cx-scroll" id="rgCodexBody">'
+      + '<div class="rg-cx-sec" data-cx-sec="rule"><div class="rg-cx-sec-head"><h4>打破规则</h4><span>改写牌包、手牌、敌人或神龛底层规则</span></div><div class="rg-cx-grid">' + renderBaseCodexCards(codexRuleList) + '</div></div>'
+      + '<div class="rg-cx-sec" data-cx-sec="bless"><div class="rg-cx-sec-head"><h4>梦境祝福</h4><span>全局常驻战斗增益与信息优势</span></div><div class="rg-cx-grid">' + renderBaseCodexCards(codexBlessList) + '</div></div>'
+      + '<div class="rg-cx-sec" data-cx-sec="supply"><div class="rg-cx-sec-head"><h4>牌库补给与淬炼</h4><span>即时扩充或淬炼你的 64 张守恒行囊</span></div><div class="rg-cx-grid">' + renderBaseCodexCards(codexSupList) + '</div></div>'
+      + '<div class="rg-cx-sec" data-cx-sec="suit"><div class="rg-cx-sec-head"><h4>八花色四阶流派</h4><span>严格按 I → II → III → IV 阶解锁（绝不越级），已开启花色更高阶享有高权重，同趟自由混搭不限数量</span></div><div class="rg-cx-suit-grid">' + codexSuitGroupsHtml + '</div></div>'
+      + '</div>'
+      + '<div class="rg-rm-foot"><button type="button" class="dc-btn-primary" id="rgCodexOkBtn">合上图鉴</button></div>'
       + '</div></div>'
       + '</div>';
 
-    const modal = hostEl.querySelector('#rgRulesModal');
-    const openRules = () => {
-      if (!modal) return;
-      modal.hidden = false;
-      requestAnimationFrame(() => modal.classList.add('is-open'));
-      playSfx('pick');
+    const bindModal = (modalId, openBtnId, closeBtnId, okBtnId) => {
+      const m = hostEl.querySelector(modalId);
+      const openM = () => {
+        if (!m) return;
+        m.hidden = false;
+        requestAnimationFrame(() => m.classList.add('is-open'));
+        playSfx('pick');
+      };
+      const closeM = () => {
+        if (!m || m.hidden) return;
+        m.classList.remove('is-open');
+        setTimeout(() => { if (m && !m.classList.contains('is-open')) m.hidden = true; }, 180);
+      };
+      hostEl.querySelector(openBtnId)?.addEventListener('click', openM);
+      hostEl.querySelector(closeBtnId)?.addEventListener('click', closeM);
+      hostEl.querySelector(okBtnId)?.addEventListener('click', closeM);
+      m?.addEventListener('click', (e) => { if (e.target === m) closeM(); });
     };
-    const closeRules = () => {
-      if (!modal || modal.hidden) return;
-      modal.classList.remove('is-open');
-      setTimeout(() => { if (modal && !modal.classList.contains('is-open')) modal.hidden = true; }, 180);
-    };
-    hostEl.querySelector('#rgRulesOpenBtn')?.addEventListener('click', openRules);
-    hostEl.querySelector('#rgRulesCloseBtn')?.addEventListener('click', closeRules);
-    hostEl.querySelector('#rgRulesOkBtn')?.addEventListener('click', closeRules);
-    modal?.addEventListener('click', (e) => { if (e.target === modal) closeRules(); });
+    bindModal('#rgRulesModal', '#rgRulesOpenBtn', '#rgRulesCloseBtn', '#rgRulesOkBtn');
+    bindModal('#rgCodexModal', '#rgCodexOpenBtn', '#rgCodexCloseBtn', '#rgCodexOkBtn');
+
+    /* 祝福图鉴分类切换 */
+    hostEl.querySelectorAll('#rgCodexTabs [data-cx-tab]').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const key = tab.getAttribute('data-cx-tab');
+        hostEl.querySelectorAll('#rgCodexTabs [data-cx-tab]').forEach((b) => b.classList.toggle('is-on', b === tab));
+        hostEl.querySelectorAll('#rgCodexBody [data-cx-sec]').forEach((sec) => {
+          sec.hidden = key !== 'all' && sec.getAttribute('data-cx-sec') !== key;
+        });
+        const sc = hostEl.querySelector('#rgCodexBody');
+        if (sc) sc.scrollTop = 0;
+        playSfx('pick');
+      });
+    });
 
     hostEl.querySelector('#rgTutStartBtn')?.addEventListener('click', startTutorial);
     hostEl.querySelector('#rgStartBtn')?.addEventListener('click', startNewDraft);
@@ -1659,16 +2002,24 @@ window.RogueMode = (function () {
   function renderReward() {
     const run = activeRun;
     if (!run) { openTitle(); return; }
+    const RE = window.RogueEngine;
     if (!run.rewardChoices || !run.rewardChoices.length) {
       run.rewardChoices = rollRewardChoices(run);
       saveRun(run);
     }
-    if (!Array.isArray(run.rewardRerolled) || run.rewardRerolled.length !== run.rewardChoices.length) {
-      run.rewardRerolled = run.rewardChoices.map(() => false);
+    const mods = RE.compileMods(run.relics);
+    const maxRerolls = run.rewardMaxRerolls || mods.shrineRerolls || 1;
+    if (!Array.isArray(run.rewardRerollsLeft) || run.rewardRerollsLeft.length !== run.rewardChoices.length) {
+      run.rewardRerollsLeft = run.rewardChoices.map((_, i) =>
+        (Array.isArray(run.rewardRerolled) && run.rewardRerolled[i]) ? 0 : maxRerolls
+      );
     }
     if (!Array.isArray(run.rewardSeenThisShrine) || !run.rewardSeenThisShrine.length) {
       run.rewardSeenThisShrine = run.rewardChoices.slice();
     }
+    if (!Array.isArray(run.shrinePickedIds)) run.shrinePickedIds = [];
+    const picksLeft = typeof run.shrinePicksLeft === 'number' && run.shrinePicksLeft > 0 ? run.shrinePicksLeft : 1;
+    const totalPicks = Math.max(picksLeft, run.shrineTotalPicks || 1);
 
     const blockedNow = new Set([].concat(
       run.relics || [],
@@ -1676,44 +2027,58 @@ window.RogueMode = (function () {
       run.rewardChoices || [],
       run.rewardSeenThisShrine || []
     ));
-    const hasRerollCandidates = RELICS.some((r) => {
-      if (blockedNow.has(r.id)) return false;
-      if (r.id === 'upgrade_pu_to_jin') return allOwnedIds(run).some((id) => id.indexOf('|普|') >= 0);
-      return true;
-    });
+    const hasRerollCandidates = RELICS.some((r) => isRelicEligible(r, run, blockedNow));
 
     const refreshSvg = '<svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.2 10a6.2 6.2 0 1 1-1.6-4.2"/><path d="M16.5 3.8v3.6h-3.6"/></svg>';
     const node = nodeOf(run.act, run.nodeIdx);
     const cardsHtml = run.rewardChoices.map((id, idx) => {
       const r = RELIC_MAP[id];
       if (!r) return '';
-      const usedReroll = !!run.rewardRerolled[idx];
-      const canReroll = !usedReroll && hasRerollCandidates;
+      const isPicked = run.shrinePickedIds.indexOf(id) >= 0;
+      const leftReroll = Math.max(0, run.rewardRerollsLeft[idx] | 0);
+      const canReroll = !isPicked && leftReroll > 0 && hasRerollCandidates;
       const flipCls = justRerolledSlot === idx ? ' is-reroll-flip' : '';
-      return '<article class="rg-rew-card is-' + r.cat + flipCls + '" data-relic="' + esc(r.id) + '" tabindex="0" role="button" aria-label="选择祝福：' + esc(r.name) + '">'
+      const isSuit = r.cat === 'suit';
+      const suitStyle = isSuit ? (' style="--suit-acc:' + r.suitAccent + '"') : '';
+      const tierPipsHtml = isSuit
+        ? '<div class="rg-rew-tiers" aria-label="' + esc(r.suitLabel) + ' 第 ' + r.tier + ' 阶（共 4 阶）">'
+          + [1, 2, 3, 4].map((t) => '<i class="' + (t < r.tier ? 'is-past' : t === r.tier ? 'is-cur' : '') + '"></i>').join('')
+          + '<span>' + (r.tier === 1 ? '流派启蒙' : r.tier === 4 ? '终极质变' : ('进阶 · ' + TIER_ROMAN[r.tier] + ' 阶')) + '</span>'
+          + '</div>'
+        : '';
+
+      return '<article class="rg-rew-card is-' + r.cat + (isSuit ? (' s-' + r.suitKey + ' tier-' + r.tier) : '') + (isPicked ? ' is-claimed' : '') + flipCls + '"' + suitStyle + ' data-relic="' + esc(r.id) + '" tabindex="' + (isPicked ? '-1' : '0') + '" role="button" aria-label="选择祝福：' + esc(r.name) + '">'
         + '<span class="rg-rew-corner tl" aria-hidden="true"></span>'
         + '<span class="rg-rew-corner tr" aria-hidden="true"></span>'
         + '<span class="rg-rew-corner bl" aria-hidden="true"></span>'
         + '<span class="rg-rew-corner br" aria-hidden="true"></span>'
+        + (isPicked ? '<span class="rg-rew-claimed-stamp">已收下</span>' : '')
         + '<div class="rg-rew-top">'
         + '<span class="rg-rew-cat">' + esc(r.catName) + '</span>'
-        + '<span class="rg-rew-no">0' + (idx + 1) + '</span>'
+        + '<span class="rg-rew-no">' + (isSuit ? TIER_ROMAN[r.tier] : ('0' + (idx + 1))) + '</span>'
         + '</div>'
         + '<div class="rg-rew-medallion">'
         + '<span class="rg-rew-halo" aria-hidden="true"></span>'
         + '<div class="rg-rew-ico" aria-hidden="true">' + relicIconSvg(r.id) + '</div>'
         + '</div>'
         + '<h3>' + esc(r.name) + '</h3>'
+        + tierPipsHtml
         + '<p>' + esc(r.desc) + '</p>'
         + '<div class="rg-rew-actions">'
-        + '<button type="button" class="rg-rew-pick-btn" data-pick-relic="' + esc(r.id) + '">收下此祝福 →</button>'
-        + '<button type="button" class="rg-rew-reroll-btn' + (usedReroll ? ' is-used' : '') + '" data-reroll="' + idx + '"' + (canReroll ? '' : ' disabled') + ' title="' + (usedReroll ? '本张祝福已刷新过' : (hasRerollCandidates ? '单独刷新此祝福（限 1 次，绝不重复本次已见项）' : '暂无可替换的未见祝福')) + '">'
-        + (usedReroll ? '✓ 已刷新' : (hasRerollCandidates ? (refreshSvg + '<span>刷新 1/1</span>') : '无可换项'))
+        + '<button type="button" class="rg-rew-pick-btn" data-pick-relic="' + esc(r.id) + '"' + (isPicked ? ' disabled' : '') + '>'
+        + (isPicked ? '✓ 已收下' : '收下此祝福 →')
+        + '</button>'
+        + '<button type="button" class="rg-rew-reroll-btn' + (leftReroll <= 0 ? ' is-used' : '') + '" data-reroll="' + idx + '"' + (canReroll ? '' : ' disabled') + ' title="' + (isPicked ? '已收下不可刷新' : leftReroll <= 0 ? '本张祝福刷新次数已用完' : (hasRerollCandidates ? ('单独刷新此祝福（剩余 ' + leftReroll + '/' + maxRerolls + ' 次，绝不重复本次已见项）') : '暂无可替换的未见祝福')) + '">'
+        + (isPicked ? '已锁定' : leftReroll <= 0 ? '✓ 已刷新' : (hasRerollCandidates ? (refreshSvg + '<span>刷新 ' + leftReroll + '/' + maxRerolls + '</span>') : '无可换项'))
         + '</button>'
         + '</div>'
         + '</article>';
     }).join('');
     justRerolledSlot = -1;
+
+    const multiBannerHtml = totalPicks > 1
+      ? '<div class="rg-shrine-bonus-bar"><strong>✦ 双星祈愿生效中！</strong><span>本座神龛共可挑选 <b>' + totalPicks + '</b> 项祝福（还可再选 <b>' + picksLeft + '</b> 项）</span></div>'
+      : '';
 
     hostEl.innerHTML = '<div class="rg-reward-wrap">'
       + mapBarHtml(run)
@@ -1723,11 +2088,12 @@ window.RogueMode = (function () {
       + '<div class="rg-shrine-copy">'
       + '<span class="rg-kicker">REWARD SHRINE · ' + esc(node.label) + '</span>'
       + '<h2>' + esc(node.name) + ' · 梦境馈赠</h2>'
-      + '<p>从三张唯一祝福中任选 1 张立即生效；每张祝福卡均可单独 <b>刷新 1 次</b>，且不会再刷出本次出现过的选项。</p>'
+      + '<p>从三张唯一祝福中任选 <b>' + totalPicks + '</b> 张立即生效；每张祝福卡均可单独 <b>刷新 ' + maxRerolls + ' 次</b>（已开启花色的更高阶流派将高权重出现，绝不越级）。</p>'
       + '</div>'
       + '</section>'
+      + multiBannerHtml
       + '<div class="rg-rew-grid">' + cardsHtml + '</div>'
-      + '<section class="rg-relics-box"><h4>当前已持唯一祝福（' + run.relics.length + '）</h4>' + relicsStripHtml(run.relics) + '</section>'
+      + '<section class="rg-relics-box"><h4>当前已持祝福与流派（' + run.relics.length + ' 枚）</h4>' + relicsStripHtml(run.relics) + '</section>'
       + '</div>';
 
     hostEl.querySelectorAll('[data-reroll]').forEach((btn) => {
@@ -1739,10 +2105,12 @@ window.RogueMode = (function () {
     hostEl.querySelectorAll('[data-pick-relic]').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
+        if (btn.disabled) return;
         claimReward(btn.getAttribute('data-pick-relic'));
       });
     });
     hostEl.querySelectorAll('.rg-rew-card[data-relic]').forEach((card) => {
+      if (card.classList.contains('is-claimed')) return;
       card.addEventListener('click', () => claimReward(card.getAttribute('data-relic')));
       card.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') {

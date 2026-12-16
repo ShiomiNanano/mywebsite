@@ -4148,6 +4148,235 @@ html.hard .rg-logo-emblem {
 .rg-rm-pace b { color: var(--ink); font-weight: 600; }
 .rg-rm-foot { display: flex; justify-content: flex-end; }
 .rg-rm-foot .dc-btn-primary { min-width: 112px; height: 38px; border-radius: 999px !important; }
+
+/* 梦境祝福图鉴胶囊与宽屏弹层 */
+.rg-codex-pill {
+  border-color: color-mix(in srgb, var(--warm) 48%, var(--line-strong));
+  color: var(--ink);
+}
+.rg-codex-pill svg { color: var(--warm); }
+.rg-cx-modal-card {
+  max-width: 920px;
+  max-height: min(86vh, 820px);
+  padding: 20px 22px 18px;
+  gap: 12px;
+}
+.rg-cx-tabs {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.rg-cx-tab {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-soft);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+.rg-cx-tab:hover { border-color: var(--warm); color: var(--ink); }
+.rg-cx-tab.is-on {
+  background: var(--hanko);
+  border-color: transparent;
+  color: #fffdf8;
+}
+.rg-cx-scroll {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding-right: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.rg-cx-sec[hidden] { display: none; }
+.rg-cx-sec-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed var(--line);
+}
+.rg-cx-sec-head h4 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 15.5px;
+  color: var(--ink);
+  letter-spacing: 0.05em;
+}
+.rg-cx-sec-head span { font-size: 11.5px; color: var(--ink-3); }
+
+.rg-cx-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.rg-cx-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 11px 13px;
+  border-radius: 14px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+}
+.rg-cx-item.is-rule { border-color: color-mix(in srgb, var(--hanko) 34%, var(--line)); }
+.rg-cx-item.is-bless { border-color: color-mix(in srgb, var(--accent) 34%, var(--line)); }
+.rg-cx-item.is-supply { border-color: color-mix(in srgb, var(--warm) 36%, var(--line)); }
+.rg-cx-ico {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--surface-solid);
+  border: 1px solid var(--line);
+  color: var(--accent);
+}
+.rg-cx-item.is-rule .rg-cx-ico { color: var(--hanko); }
+.rg-cx-item.is-supply .rg-cx-ico { color: var(--warm); }
+.rg-cx-ico svg { width: 20px; height: 20px; display: block; }
+.rg-cx-body { min-width: 0; flex: 1; }
+.rg-cx-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 3px;
+}
+.rg-cx-top b { font-size: 13.5px; color: var(--ink); }
+.rg-cx-tag {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.rg-cx-tag.is-rule { background: var(--hanko-soft); color: var(--hanko); }
+.rg-cx-tag.is-supply { background: var(--warm-soft); color: var(--warm); }
+.rg-cx-rare {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--hanko) 16%, transparent);
+  color: var(--hanko);
+}
+.rg-cx-body p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.58;
+  color: var(--ink-2);
+}
+
+.rg-cx-suit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.rg-cx-suit-group {
+  border-radius: 16px;
+  padding: 12px 13px;
+  background: var(--surface-soft);
+  border: 1px solid color-mix(in srgb, var(--suit-acc, var(--accent)) 36%, var(--line));
+  border-top: 3px solid var(--suit-acc, var(--accent));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rg-cx-suit-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rg-cx-suit-ico {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--suit-acc, var(--accent)) 14%, var(--surface-solid));
+  color: var(--suit-acc, var(--accent));
+}
+.rg-cx-suit-ico svg { width: 16px; height: 16px; display: block; }
+.rg-cx-suit-head h4 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 14.5px;
+  color: var(--ink);
+}
+.rg-cx-suit-head small {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--suit-acc, var(--ink-3));
+  font-weight: 600;
+}
+.rg-cx-tier-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rg-cx-tier-row {
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: var(--surface-solid);
+  border: 1px solid var(--line);
+}
+.rg-cx-tier-row.tier-4 {
+  border-color: color-mix(in srgb, var(--suit-acc, var(--warm)) 52%, var(--line));
+  background: color-mix(in srgb, var(--suit-acc, var(--warm)) 7%, var(--surface-solid));
+}
+.rg-cx-tier-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 3px;
+}
+.rg-cx-tier-badge {
+  font-family: var(--font-serif);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--suit-acc, var(--accent)) 16%, transparent);
+  color: var(--suit-acc, var(--accent));
+}
+.rg-cx-tier-row.tier-4 .rg-cx-tier-badge {
+  background: var(--suit-acc, var(--warm));
+  color: #fffdf8;
+}
+.rg-cx-tier-head strong { font-size: 12.5px; color: var(--ink); }
+.rg-cx-dots {
+  margin-left: auto;
+  display: inline-flex;
+  gap: 3px;
+}
+.rg-cx-dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--line-strong);
+}
+.rg-cx-dots i.on { background: var(--suit-acc, var(--accent)); }
+.rg-cx-tier-row p {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+@media (max-width: 720px) {
+  .rg-cx-modal-card { padding: 16px 14px 14px; max-height: 88vh; }
+  .rg-cx-grid, .rg-cx-suit-grid { grid-template-columns: 1fr; }
+}
 .rg-hero-eyebrow {
   display: inline-flex;
   align-items: center;
@@ -4895,6 +5124,31 @@ html.hard .rg-c-sk { background: rgba(255, 255, 255, 0.12); color: var(--ink); }
 .rg-relic-pill.is-rule b { color: var(--ink); }
 .rg-relic-pill.is-bless { border-color: color-mix(in srgb, var(--accent) 68%, var(--line)); background: var(--accent-soft); color: var(--accent); }
 .rg-relic-pill.is-bless b { color: var(--ink); }
+.rg-relic-pill.is-suit {
+  border-color: color-mix(in srgb, var(--suit-acc, var(--accent)) 62%, var(--line));
+  background: color-mix(in srgb, var(--suit-acc, var(--accent)) 13%, var(--surface-solid));
+  color: var(--suit-acc, var(--accent));
+}
+.rg-relic-pill.is-suit b { color: var(--ink); }
+.rg-relic-pill.is-suit.tier-4 {
+  border-color: var(--suit-acc, var(--warm));
+  box-shadow: 0 3px 12px -5px var(--suit-acc, var(--warm));
+}
+.rg-rp-tier {
+  font-style: normal;
+  font-family: var(--font-serif);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--suit-acc, var(--accent)) 22%, transparent);
+  color: var(--suit-acc, var(--accent));
+  letter-spacing: 0.04em;
+}
+.rg-relic-pill.is-suit.tier-4 .rg-rp-tier {
+  background: var(--suit-acc, var(--warm));
+  color: #fffdf8;
+}
 
 .rg-camp-zone {
   padding: 18px 20px;
@@ -5253,6 +5507,127 @@ html.hard .rg-shrine-art img {
     var(--surface);
 }
 .rg-rew-card.is-supply:hover { border-color: var(--warm); }
+
+/* 八花色四阶流派卡专属样式（按花色色相 --suit-acc 与阶位逐级华丽） */
+.rg-rew-card.is-suit {
+  border-color: color-mix(in srgb, var(--suit-acc, var(--accent)) 52%, var(--line));
+  background:
+    radial-gradient(82% 65% at 50% 0%, color-mix(in srgb, var(--suit-acc, var(--accent)) 18%, transparent), transparent 72%),
+    var(--surface);
+}
+.rg-rew-card.is-suit:hover { border-color: var(--suit-acc, var(--accent)); }
+.rg-rew-card.is-suit.tier-4 {
+  border-width: 1.5px;
+  border-color: color-mix(in srgb, var(--suit-acc, var(--warm)) 78%, var(--warm));
+  box-shadow: 0 12px 28px -14px color-mix(in srgb, var(--suit-acc, var(--warm)) 48%, transparent), var(--shadow-sm);
+}
+.rg-rew-card.is-suit .rg-rew-cat {
+  background: color-mix(in srgb, var(--suit-acc, var(--accent)) 14%, transparent);
+  color: var(--suit-acc, var(--accent));
+}
+.rg-rew-card.is-suit .rg-rew-no {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  color: var(--suit-acc, var(--accent));
+  opacity: 0.92;
+}
+.rg-rew-card.is-suit .rg-rew-halo {
+  border-color: color-mix(in srgb, var(--suit-acc, var(--accent)) 52%, var(--line-strong));
+  background: radial-gradient(circle, color-mix(in srgb, var(--suit-acc, var(--accent)) 20%, transparent) 0%, transparent 72%);
+}
+.rg-rew-card.is-suit .rg-rew-ico {
+  color: var(--suit-acc, var(--accent));
+  border-color: color-mix(in srgb, var(--suit-acc, var(--accent)) 48%, var(--line-strong));
+}
+.rg-rew-card.is-suit .rg-rew-ico svg { width: 32px; height: 32px; }
+.rg-rew-card.is-suit .rg-rew-pick-btn {
+  background: color-mix(in srgb, var(--suit-acc, var(--accent)) 14%, transparent);
+  color: var(--suit-acc, var(--accent));
+  border-color: color-mix(in srgb, var(--suit-acc, var(--accent)) 48%, transparent);
+}
+.rg-rew-card.is-suit:hover:not(.is-claimed) .rg-rew-pick-btn {
+  background: var(--suit-acc, var(--accent));
+  color: #fffdf8;
+}
+
+/* 流派四阶进度圆点条 */
+.rg-rew-tiers {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--suit-acc, var(--accent)) 9%, var(--surface-soft));
+  border: 1px solid color-mix(in srgb, var(--suit-acc, var(--accent)) 22%, var(--line));
+}
+.rg-rew-tiers i {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--suit-acc, var(--accent)) 45%, var(--line-strong));
+  background: transparent;
+}
+.rg-rew-tiers i.is-past {
+  background: color-mix(in srgb, var(--suit-acc, var(--accent)) 55%, transparent);
+  border-color: transparent;
+}
+.rg-rew-tiers i.is-cur {
+  background: var(--suit-acc, var(--accent));
+  border-color: transparent;
+  box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--suit-acc, var(--accent)) 25%, transparent);
+}
+.rg-rew-tiers span {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--suit-acc, var(--accent));
+  margin-left: 3px;
+}
+
+/* 「双星祈愿」三选二横幅 & 已收下印章态 */
+.rg-shrine-bonus-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--warm-soft) 88%, var(--surface-solid)), color-mix(in srgb, var(--hanko-soft) 55%, var(--surface-solid)));
+  border: 1px solid color-mix(in srgb, var(--warm) 55%, var(--line));
+  font-size: 13px;
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+.rg-shrine-bonus-bar strong { color: var(--hanko); letter-spacing: 0.04em; }
+.rg-shrine-bonus-bar b { color: var(--hanko); }
+
+.rg-rew-card.is-claimed {
+  opacity: 0.62;
+  cursor: default;
+  transform: none !important;
+  filter: saturate(0.7);
+}
+.rg-rew-claimed-stamp {
+  position: absolute;
+  top: 44px;
+  right: 16px;
+  z-index: 3;
+  padding: 3px 10px;
+  border-radius: 8px;
+  border: 1.5px solid var(--hanko);
+  color: var(--hanko);
+  background: color-mix(in srgb, var(--surface-solid) 92%, transparent);
+  font-family: var(--font-serif);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  transform: rotate(10deg);
+  pointer-events: none;
+}
 
 .rg-rew-corner {
   position: absolute;
