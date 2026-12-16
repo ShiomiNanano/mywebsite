@@ -581,7 +581,7 @@ window.RogueMode = (function () {
     activeRun.lastRewardChoices = activeRun.rewardChoices.slice();
     justRerolledSlot = slotIdx;
     saveRun(activeRun);
-    playSfx('deal');
+    playSfx('shrine_reroll');
     renderReward();
   }
 
@@ -596,6 +596,92 @@ window.RogueMode = (function () {
   let lastToggledDropId = '';
   let isVanishingDiscard = false;
   let justRerolledSlot = -1;
+  let isTransitioning = false;
+  let transTimers = [];
+
+  const COMPASS_SVG = '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="14" r="10.2"/><circle cx="14" cy="14" r="6.8" stroke-dasharray="2.4 2.4" opacity="0.65"/><path d="M14 4.2v2.2M14 21.6v2.2M4.2 14h2.2M21.6 14h2.2"/><polygon points="14,7.4 16.4,14 14,20.6 11.6,14" fill="currentColor" fill-opacity="0.18"/></svg>';
+  const CAMP_LANTERN_SVG = '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 6.5h7M11.5 6.5V4.8a2.5 2.5 0 0 1 5 0v1.7"/><rect x="8" y="8.5" width="12" height="12.5" rx="3"/><path d="M14 11.5c1.5 1.8 2.1 3 2.1 4.1a2.1 2.1 0 1 1-4.2 0c0-1.1.6-2.3 2.1-4.1z" fill="currentColor" fill-opacity="0.22"/><path d="M6.5 23.2h15"/></svg>';
+
+  function prefersReducedMotion() {
+    try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
+  }
+
+  function ensureTransStage() {
+    if (typeof document === 'undefined' || !document.body) return null;
+    let el = document.getElementById('rgTransStage');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'rgTransStage';
+      el.className = 'rg-trans-stage';
+      el.setAttribute('aria-hidden', 'true');
+      el.innerHTML = '<div class="rg-tr-backdrop"></div>'
+        + '<div class="rg-tr-wing left"></div>'
+        + '<div class="rg-tr-wing right"></div>'
+        + '<div class="rg-tr-seam"></div>'
+        + '<div class="rg-tr-sheen"></div>'
+        + '<div class="rg-tr-crest">'
+        + '<div class="rg-tr-ring"><span class="rg-tr-orbit"></span><div class="rg-tr-ico" id="rgTrIco"></div></div>'
+        + '<span class="rg-tr-kicker" id="rgTrKicker"></span>'
+        + '<strong class="rg-tr-title" id="rgTrTitle"></strong>'
+        + '<div class="rg-tr-rule"><i></i><b></b><i></i></div>'
+        + '<span class="rg-tr-sub" id="rgTrSub"></span>'
+        + '</div>';
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+
+  /* 统一纯 GPU 转场幕帘：Enter(遮幕) → Swap(幕后无闪切屏) → Hold(轻停读题) → Exit(舒展散幕露出目标错峰入场) */
+  function playTransition(spec, onSwap, onDone) {
+    const runSwap = () => {
+      try { if (typeof onSwap === 'function') onSwap(); } catch (e) { console.error(e); }
+    };
+    const stage = ensureTransStage();
+    if (!stage || prefersReducedMotion()) {
+      runSwap();
+      if (typeof onDone === 'function') onDone();
+      return;
+    }
+    if (isTransitioning) return;
+    isTransitioning = true;
+    while (transTimers.length) clearTimeout(transTimers.shift());
+
+    const cfg = spec || {};
+    const kind = cfg.kind || 'depart';
+    const tone = cfg.tone || 'warm';
+    const swapMs = typeof cfg.swapMs === 'number' ? cfg.swapMs : 450;
+    const holdMs = typeof cfg.holdMs === 'number' ? cfg.holdMs : 340;
+    const outMs = typeof cfg.outMs === 'number' ? cfg.outMs : 500;
+
+    stage.setAttribute('data-kind', kind);
+    stage.setAttribute('data-tone', tone);
+    const icoEl = stage.querySelector('#rgTrIco');
+    const kickEl = stage.querySelector('#rgTrKicker');
+    const titleEl = stage.querySelector('#rgTrTitle');
+    const subEl = stage.querySelector('#rgTrSub');
+    if (icoEl) icoEl.innerHTML = cfg.iconSvg || COMPASS_SVG;
+    if (kickEl) kickEl.textContent = cfg.kicker || 'DREAM EXPEDITION';
+    if (titleEl) titleEl.textContent = cfg.title || '梦境远征';
+    if (subEl) { subEl.textContent = cfg.sub || ''; subEl.hidden = !cfg.sub; }
+
+    stage.classList.remove('is-exit', 'is-enter', 'is-live');
+    void stage.offsetWidth;
+    stage.classList.add('is-live', 'is-enter');
+    if (!cfg.silentSfx) playSfx('curtain', tone);
+
+    transTimers.push(setTimeout(() => {
+      runSwap();
+      transTimers.push(setTimeout(() => {
+        stage.classList.remove('is-enter');
+        stage.classList.add('is-exit');
+        transTimers.push(setTimeout(() => {
+          stage.classList.remove('is-live', 'is-exit');
+          isTransitioning = false;
+          if (typeof onDone === 'function') onDone();
+        }, outMs));
+      }, holdMs));
+    }, swapMs));
+  }
 
   /* FLIP：同步应用逆位移（杜绝 1 帧闪烁）→ 下一帧丝滑滑翔到目标卡槽 */
   function withCardFlip(mutateAndRender) {
@@ -651,37 +737,46 @@ window.RogueMode = (function () {
 
   /* 启动浓缩教学关（3 站畅快体验：跳过选牌直配 5 张 → T-1 战斗 → T-2 宝箱刷新 → 休整弃牌选牌 → T-3 精英结业） */
   function startTutorial() {
-    discardSel = [];
-    voluntaryDiscard = false;
-    lastToggledDropId = '';
-    isVanishingDiscard = false;
-    activeRun = {
-      ver: 1,
-      isTutorial: true,
-      screen: 'camp',
-      campPhase: 'equip',
-      act: 0,
-      nodeIdx: 0,
-      loadout: sortCardIds(['☀️|金|1', '☘️|金|1', '☕️|金|1', '🌙|普|1', '༄|普|1']),
-      pack: [],
-      surplus: [],
-      relics: [],
-      claimedRewards: [],
-      lastRewardChoices: [],
-      reviveUsed: false,
-      rewardChoices: null,
-      rewardRerolled: null,
-      rewardSeenThisShrine: null,
-      pendingNotice: null,
-      battlesWon: 0,
-      battlesLost: 0,
-      totalRounds: 0,
-      seed: (Date.now() & 0x7fffffff) || 1
-    };
-    view = 'camp';
-    playSfx('deal');
-    render();
-    notifyPlaque();
+    playTransition({
+      kind: 'depart',
+      tone: 'warm',
+      iconSvg: ACT_ICON_SVG[1],
+      kicker: 'TUTORIAL · 梦境远征教学关',
+      title: '见习牌桌 · 启程演练',
+      sub: '3 站快速熟悉卡包火种、宝箱刷新与两步休整',
+      swapMs: 420, holdMs: 290, outMs: 470
+    }, () => {
+      discardSel = [];
+      voluntaryDiscard = false;
+      lastToggledDropId = '';
+      isVanishingDiscard = false;
+      activeRun = {
+        ver: 1,
+        isTutorial: true,
+        screen: 'camp',
+        campPhase: 'equip',
+        act: 0,
+        nodeIdx: 0,
+        loadout: sortCardIds(['☀️|金|1', '☘️|金|1', '☕️|金|1', '🌙|普|1', '༄|普|1']),
+        pack: [],
+        surplus: [],
+        relics: [],
+        claimedRewards: [],
+        lastRewardChoices: [],
+        reviveUsed: false,
+        rewardChoices: null,
+        rewardRerolled: null,
+        rewardSeenThisShrine: null,
+        pendingNotice: null,
+        battlesWon: 0,
+        battlesLost: 0,
+        totalRounds: 0,
+        seed: (Date.now() & 0x7fffffff) || 1
+      };
+      view = 'camp';
+      render();
+      notifyPlaque();
+    });
   }
 
   /* 随时安全退出教学关，回到远征主页且完全不伤正式存档 */
@@ -696,8 +791,8 @@ window.RogueMode = (function () {
     notifyPlaque();
   }
 
-  function playSfx(name) {
-    if (bridge && bridge.sfx) bridge.sfx(name);
+  function playSfx(name, kind) {
+    if (bridge && bridge.sfx) bridge.sfx(name, kind);
   }
 
   function init(containerEl, callbacks) {
@@ -756,61 +851,91 @@ window.RogueMode = (function () {
   }
 
   function startNewDraft() {
-    draftSel = { '金': [], '普': [] };
-    view = 'draft';
-    playSfx('pick');
-    render();
+    playTransition({
+      kind: 'depart',
+      tone: 'warm',
+      iconSvg: COMPASS_SVG,
+      kicker: 'STARTING DECK',
+      title: '构筑起始行囊',
+      sub: '自选 3 金 · 2 普，踏上四幕梦境远征',
+      swapMs: 390, holdMs: 240, outMs: 440
+    }, () => {
+      draftSel = { '金': [], '普': [] };
+      view = 'draft';
+      render();
+    });
   }
 
   function continueSaved() {
     activeRun = loadSave();
     if (!activeRun) { startNewDraft(); return; }
-    discardSel = [];
-    voluntaryDiscard = false;
-    if (activeRun.screen === 'reward') view = 'reward';
-    else if (activeRun.screen === 'victory') view = 'victory';
-    else if (activeRun.screen === 'defeat') view = 'defeat';
-    else view = 'camp';
-    playSfx('pick');
-    render();
-    notifyPlaque();
+    const actObj = actOf(activeRun.act);
+    const node = nodeOf(activeRun.act, activeRun.nodeIdx);
+    const isShrine = activeRun.screen === 'reward';
+    playTransition({
+      kind: isShrine ? 'to_shrine' : 'depart',
+      tone: isShrine ? 'shrine' : 'warm',
+      iconSvg: isShrine ? nodeIconSvg('reward') : (ACT_ICON_SVG[actObj.act] || COMPASS_SVG),
+      kicker: isShrine ? ('REWARD SHRINE · ' + node.label) : ('ACT ' + actObj.roman + ' · ' + actObj.name),
+      title: isShrine ? (node.name + ' · 续行馈赠') : ('续行梦旅 · ' + node.label),
+      sub: node.name + '（' + NODE_FULL[node.type] + '）',
+      swapMs: 420, holdMs: 290, outMs: 470
+    }, () => {
+      discardSel = [];
+      voluntaryDiscard = false;
+      if (activeRun.screen === 'reward') view = 'reward';
+      else if (activeRun.screen === 'victory') view = 'victory';
+      else if (activeRun.screen === 'defeat') view = 'defeat';
+      else view = 'camp';
+      render();
+      notifyPlaque();
+    });
   }
 
   /* 开局选完 [3金 + 2普] 正式建立远征存档 */
   function commitDraft() {
     if (draftSel['金'].length !== 3 || draftSel['普'].length !== 2) return;
-    const st = loadStats();
-    st.runs++;
-    saveStats(st);
-    const loadout = sortCardIds([].concat(draftSel['金'], draftSel['普']));
-    activeRun = {
-      ver: 1,
-      screen: 'camp',
-      campPhase: 'equip',
-      act: 1,
-      nodeIdx: 0,
-      loadout,
-      pack: [],
-      surplus: [],
-      relics: [],
-      claimedRewards: [],
-      lastRewardChoices: [],
-      reviveUsed: false,
-      rewardChoices: null,
-      pendingNotice: { kind: 'info', title: '远征启程 · 第一幕 汐凪海雾', body: '已携 5 张自选起始手牌入场（可点卡牌存入牌包留作火种）。点击下方「出战 1-1」打响第一战！' },
-      battlesWon: 0,
-      battlesLost: 0,
-      totalRounds: 0,
-      seed: (Date.now() & 0x7fffffff) || 1
-    };
-    discardSel = [];
-    voluntaryDiscard = false;
-    saveRun(activeRun);
-    recordProgress(1, 0, false);
-    view = 'camp';
-    playSfx('deal');
-    render();
-    notifyPlaque();
+    playTransition({
+      kind: 'depart',
+      tone: 'warm',
+      iconSvg: ACT_ICON_SVG[1],
+      kicker: 'ACT I · SHIONAGI MIST',
+      title: '梦境启程 · 汐凪海雾',
+      sub: '已携 3 金 · 2 普入场 · 第一幕补牌 5 回合',
+      swapMs: 460, holdMs: 380, outMs: 520
+    }, () => {
+      const st = loadStats();
+      st.runs++;
+      saveStats(st);
+      const loadout = sortCardIds([].concat(draftSel['金'], draftSel['普']));
+      activeRun = {
+        ver: 1,
+        screen: 'camp',
+        campPhase: 'equip',
+        act: 1,
+        nodeIdx: 0,
+        loadout,
+        pack: [],
+        surplus: [],
+        relics: [],
+        claimedRewards: [],
+        lastRewardChoices: [],
+        reviveUsed: false,
+        rewardChoices: null,
+        pendingNotice: { kind: 'info', title: '远征启程 · 第一幕 汐凪海雾', body: '已携 5 张自选起始手牌入场（可点卡牌存入牌包留作火种）。点击下方「出战 1-1」打响第一战！' },
+        battlesWon: 0,
+        battlesLost: 0,
+        totalRounds: 0,
+        seed: (Date.now() & 0x7fffffff) || 1
+      };
+      discardSel = [];
+      voluntaryDiscard = false;
+      saveRun(activeRun);
+      recordProgress(1, 0, false);
+      view = 'camp';
+      render();
+      notifyPlaque();
+    });
   }
 
   /* 进入休整期：不自动帮玩家选牌，将全部持有牌（上局留存手牌 + 牌包 + 掉落/补给）统一收进「牌包」，
@@ -1096,7 +1221,7 @@ window.RogueMode = (function () {
     // 若「双星祈愿」生效且本座神龛还有待选次数，留在神龛继续选下一张！
     if (nextPicksLeft > 0 && remainingSlots.length > 0) {
       saveRun(activeRun);
-      playSfx('win');
+      playSfx('shrine_pick');
       renderReward();
       notifyPlaque();
       return;
@@ -1141,10 +1266,23 @@ window.RogueMode = (function () {
         };
     recordProgress(activeRun.act, activeRun.nodeIdx, false);
     saveRun(activeRun);
-    view = 'camp';
-    playSfx('win');
-    render();
-    notifyPlaque();
+    playSfx('shrine_pick');
+    const nextNodeAfter = nodeOf(activeRun.act, activeRun.nodeIdx);
+    const leadIcon = relicIconSvg(r.id);
+    playTransition({
+      kind: 'from_shrine',
+      tone: 'shrine',
+      silentSfx: true,
+      iconSvg: leadIcon,
+      kicker: multiPicked ? 'DOUBLE BLESSING ENGRAVED' : 'BLESSING ENGRAVED',
+      title: '祝福已刻入行囊',
+      sub: '✦ ' + pickedSummaryNames.join(' · ') + '　→　前往 ' + nextNodeAfter.label + ' ' + nextNodeAfter.name,
+      swapMs: 430, holdMs: 320, outMs: 480
+    }, () => {
+      view = 'camp';
+      render();
+      notifyPlaque();
+    });
   }
 
   /* 发起当前节点的战斗 */
@@ -1159,24 +1297,39 @@ window.RogueMode = (function () {
     const actObj = actOf(activeRun.act);
     const node = nodeOf(activeRun.act, activeRun.nodeIdx);
     if (node.type === 'reward') {
-      activeRun.rewardChoices = activeRun.rewardChoices || rollRewardChoices(activeRun);
-      activeRun.screen = 'reward';
-      view = 'reward';
-      saveRun(activeRun);
-      render();
+      playTransition({
+        kind: 'to_shrine',
+        tone: 'shrine',
+        iconSvg: nodeIconSvg('reward'),
+        kicker: 'REWARD SHRINE · ' + node.label,
+        title: node.name + ' · 梦境馈赠',
+        sub: '星辉启龛 · 三张唯一祝福即将显现',
+        swapMs: 440, holdMs: 330, outMs: 490
+      }, () => {
+        activeRun.rewardChoices = activeRun.rewardChoices || rollRewardChoices(activeRun);
+        activeRun.screen = 'reward';
+        view = 'reward';
+        saveRun(activeRun);
+        render();
+      });
       return;
     }
 
+    const ladder = ['easy', 'normal', 'hard', 'nightmare'];
+    const baseIdx = ladder.indexOf(node.ai || 'easy');
+    const effAi = (node.type !== 'boss' && mods.enemyAiDown > 0 && baseIdx >= 0)
+      ? ladder[Math.max(0, baseIdx - mods.enemyAiDown)]
+      : (node.ai || 'easy');
+
     activeRun.pendingNotice = null;
     saveRun(activeRun);
-    playSfx('deal');
     const tutTip = activeRun.isTutorial
       ? (activeRun.nodeIdx === 0
         ? '远征手牌上限高达 12 张，且牌包里的牌绝不会出现在对手手中。轻松赢下这局，就会带回全部手牌前往宝箱神龛！'
         : '你刚领取的唯一祝福已自动生效！打赢这位精英教官就能体验精英战利品掉落（15%普/80%金/5%彩）并圆满结业！')
       : '';
 
-    bridge.startBattle({
+    const battleOpts = {
       seed: (Date.now() & 0x7fffffff) || 1,
       act: activeRun.act,
       actName: actObj.name,
@@ -1193,6 +1346,18 @@ window.RogueMode = (function () {
       loadoutIds: activeRun.loadout.slice(),
       packIds: activeRun.pack.slice(),
       relics: activeRun.relics.slice()
+    };
+
+    playTransition({
+      kind: 'battle',
+      tone: node.type === 'boss' ? 'boss' : node.type === 'elite' ? 'elite' : 'battle',
+      iconSvg: nodeIconSvg(node.type),
+      kicker: (activeRun.isTutorial ? 'TUTORIAL · ' : ('ACT ' + actObj.roman + ' · ')) + node.label + ' ' + NODE_FULL[node.type],
+      title: node.name,
+      sub: AI_LABEL[effAi] + ' AI · 补牌 ' + actObj.dealWindow + ' 回合',
+      swapMs: 460, holdMs: node.type === 'boss' ? 370 : 330, outMs: 500
+    }, () => {
+      bridge.startBattle(battleOpts);
     });
   }
 
@@ -1465,7 +1630,7 @@ window.RogueMode = (function () {
         if (!m) return;
         m.hidden = false;
         requestAnimationFrame(() => m.classList.add('is-open'));
-        playSfx('pick');
+        playSfx('ui');
       };
       const closeM = () => {
         if (!m || m.hidden) return;
@@ -1490,7 +1655,7 @@ window.RogueMode = (function () {
         });
         const sc = hostEl.querySelector('#rgCodexBody');
         if (sc) sc.scrollTop = 0;
-        playSfx('pick');
+        playSfx('ui');
       });
     });
 
@@ -1563,17 +1728,18 @@ window.RogueMode = (function () {
         const t = btn.getAttribute('data-draft-t');
         const maxN = q === '金' ? 3 : 2;
         const arr = draftSel[q];
+        let removed = false;
         if (arr.length >= maxN) {
           // 若点已选过的则撤掉 1 张，否则提示已满
           const revIdx = arr.map((x) => x.indexOf(t + '|' + q + '|') === 0).lastIndexOf(true);
-          if (revIdx >= 0) arr.splice(revIdx, 1);
+          if (revIdx >= 0) { arr.splice(revIdx, 1); removed = true; }
           else return;
         } else {
           let k = 1;
           while (arr.indexOf(t + '|' + q + '|' + k) >= 0 && k <= RE.PER_TYPE[q]) k++;
           if (k <= RE.PER_TYPE[q]) arr.push(t + '|' + q + '|' + k);
         }
-        playSfx('pick');
+        playSfx(removed ? 'unpick' : 'pick');
         renderDraft();
       });
     });
@@ -1585,7 +1751,7 @@ window.RogueMode = (function () {
           const i = draftSel[q].indexOf(cid);
           if (i >= 0) { draftSel[q].splice(i, 1); break; }
         }
-        playSfx('pick');
+        playSfx('unpick');
         renderDraft();
       });
     });
@@ -1601,7 +1767,7 @@ window.RogueMode = (function () {
     });
     hostEl.querySelector('#rgDraftClear')?.addEventListener('click', () => {
       draftSel = { '金': [], '普': [] };
-      playSfx('pick');
+      playSfx('unpick');
       renderDraft();
     });
     hostEl.querySelector('#rgDraftCancel')?.addEventListener('click', openTitle);
@@ -1847,11 +2013,12 @@ window.RogueMode = (function () {
           if (idx >= 0) {
             discardSel.splice(idx, 1);
             lastToggledDropId = '';
+            playSfx('unpick');
           } else {
             discardSel.push(cid);
             lastToggledDropId = cid;
+            playSfx('pick');
           }
-          playSfx('pick');
           renderCamp();
         });
       });
@@ -1864,7 +2031,7 @@ window.RogueMode = (function () {
         });
         discardSel = lowFirst.slice(0, mustDrop);
         lastToggledDropId = discardSel[discardSel.length - 1] || '';
-        playSfx('pick');
+        playSfx('ui');
         renderCamp();
       });
 
@@ -1872,7 +2039,7 @@ window.RogueMode = (function () {
         if (isVanishingDiscard) return;
         discardSel = [];
         lastToggledDropId = '';
-        playSfx('pick');
+        playSfx('unpick');
         renderCamp();
       });
 
@@ -1881,7 +2048,7 @@ window.RogueMode = (function () {
         withCardFlip(() => {
           voluntaryDiscard = false;
           discardSel = [];
-          playSfx('pick');
+          playSfx('ui');
           renderCamp();
         });
       });
@@ -1892,7 +2059,7 @@ window.RogueMode = (function () {
         const kept = run.pack.filter((id) => !dropSet.has(id));
         if (kept.length < 1 || kept.length > totalCap) return;
         const droppedCount = run.pack.length - kept.length;
-        const commitDrop = () => {
+        const commitDrop = (alreadyPlayedSfx) => {
           isVanishingDiscard = false;
           withCardFlip(() => {
             run.pack = sortCardIds(kept);
@@ -1907,7 +2074,7 @@ window.RogueMode = (function () {
             voluntaryDiscard = false;
             saveRun(run);
             notifyPlaque();
-            playSfx('deal');
+            if (!alreadyPlayedSfx) playSfx('discard');
             renderCamp();
           });
         };
@@ -1915,10 +2082,10 @@ window.RogueMode = (function () {
         if (markedEls && markedEls.length && typeof window.setTimeout === 'function') {
           isVanishingDiscard = true;
           markedEls.forEach((el) => el.classList.add('is-vanishing'));
-          playSfx('pick');
-          setTimeout(commitDrop, 230);
+          playSfx('discard');
+          setTimeout(() => commitDrop(true), 230);
         } else {
-          commitDrop();
+          commitDrop(false);
         }
       });
     } else {
@@ -1933,7 +2100,7 @@ window.RogueMode = (function () {
             run.pack = sortCardIds(run.pack);
             saveRun(run);
             notifyPlaque();
-            playSfx('pick');
+            playSfx('unpick');
             renderCamp();
           });
         });
@@ -1963,7 +2130,7 @@ window.RogueMode = (function () {
           run.loadout = [];
           saveRun(run);
           notifyPlaque();
-          playSfx('pick');
+          playSfx('unpick');
           renderCamp();
         });
       });
@@ -1988,7 +2155,7 @@ window.RogueMode = (function () {
           voluntaryDiscard = true;
           saveRun(run);
           notifyPlaque();
-          playSfx('pick');
+          playSfx('ui');
           renderCamp();
         });
       });
@@ -2088,7 +2255,6 @@ window.RogueMode = (function () {
       + '<div class="rg-shrine-copy">'
       + '<span class="rg-kicker">REWARD SHRINE · ' + esc(node.label) + '</span>'
       + '<h2>' + esc(node.name) + ' · 梦境馈赠</h2>'
-      + '<p>从三张唯一祝福中任选 <b>' + totalPicks + '</b> 张立即生效；每张祝福卡均可单独 <b>刷新 ' + maxRerolls + ' 次</b>（已开启花色的更高阶流派将高权重出现，绝不越级）。</p>'
       + '</div>'
       + '</section>'
       + multiBannerHtml
@@ -2166,21 +2332,84 @@ window.RogueMode = (function () {
 
   function render() {
     if (!hostEl) return;
-    if (view === 'draft') renderDraft();
-    else if (view === 'camp') {
+    if (view === 'draft') {
+      renderDraft();
+      const dw = hostEl.querySelector('.rg-draft-wrap');
+      if (dw) dw.classList.add('rg-draft-enter');
+    } else if (view === 'camp') {
       renderCamp();
       const wrap = hostEl.querySelector('.rg-camp-wrap');
-      if (wrap) wrap.classList.add('rg-screen-enter');
-    } else if (view === 'reward') renderReward();
-    else if (view === 'victory') renderEnd(true);
-    else if (view === 'defeat') renderEnd(false);
-    else renderTitle();
+      if (wrap) wrap.classList.add('rg-camp-stagger');
+    } else if (view === 'reward') {
+      renderReward();
+      const rw = hostEl.querySelector('.rg-reward-wrap');
+      if (rw) rw.classList.add('rg-shrine-enter');
+    } else if (view === 'victory') {
+      renderEnd(true);
+      const ew = hostEl.querySelector('.rg-end-wrap');
+      if (ew) ew.classList.add('rg-end-enter');
+    } else if (view === 'defeat') {
+      renderEnd(false);
+      const ew = hostEl.querySelector('.rg-end-wrap');
+      if (ew) ew.classList.add('rg-end-enter');
+    } else renderTitle();
+  }
+
+  /* 供 game.js 战后返回休整区/神龛时自动匹配最贴合的转场文案与风格 */
+  function postBattleTransitionSpec(outcome) {
+    const run = activeRun;
+    if (!run) return { kind: 'depart', tone: 'warm', title: '返回梦境远征', iconSvg: COMPASS_SVG };
+    const node = nodeOf(run.act, run.nodeIdx);
+    const actObj = actOf(run.act);
+    if (run.screen === 'reward') {
+      return {
+        kind: 'to_shrine',
+        tone: 'shrine',
+        iconSvg: nodeIconSvg('reward'),
+        kicker: 'REWARD SHRINE · ' + node.label,
+        title: node.name + ' · 梦境馈赠',
+        sub: '星辉启龛 · 三张唯一祝福即将浮现',
+        swapMs: 440, holdMs: 330, outMs: 490
+      };
+    }
+    if (run.screen === 'victory') {
+      return {
+        kind: 'to_shrine',
+        tone: 'shrine',
+        iconSvg: nodeIconSvg('boss'),
+        kicker: run.isTutorial ? 'TUTORIAL COMPLETE' : 'EXPEDITION CLEARED',
+        title: run.isTutorial ? '远征教学 · 圆满结业' : '全四幕通关 · 梦境圆满',
+        sub: '终末守梦者已落幕',
+        swapMs: 460, holdMs: 380, outMs: 520
+      };
+    }
+    if (run.screen === 'defeat') {
+      return {
+        kind: 'to_camp',
+        tone: 'revive',
+        iconSvg: RELIC_ICON_SVG.revive_shield,
+        kicker: 'DREAM ENDED',
+        title: '火种燃尽 · 梦醒时分',
+        sub: '止步于 ' + node.label + ' ' + node.name,
+        swapMs: 450, holdMs: 350, outMs: 500
+      };
+    }
+    const isRevive = outcome === 'revive';
+    return {
+      kind: 'to_camp',
+      tone: isRevive ? 'revive' : 'camp',
+      iconSvg: isRevive ? RELIC_ICON_SVG.revive_shield : CAMP_LANTERN_SVG,
+      kicker: isRevive ? 'EMBER REKINDLED' : ('CAMP · ' + actObj.name),
+      title: isRevive ? '余烬重燃 · 重整旗鼓' : ('归营整备 · 前往 ' + node.label),
+      sub: isRevive ? ('携卡包火种返回营地，准备再战 ' + node.label) : ('下一站：' + node.name + '（' + NODE_FULL[node.type] + '）'),
+      swapMs: 440, holdMs: 320, outMs: 480
+    };
   }
 
   return {
     ACTS, TUTORIAL_ACT, RELICS, RELIC_MAP, AI_LABEL, NODE_FULL,
     init, openTitle, continueSaved, startNewDraft, startTutorial, exitTutorial,
-    isInTutorial, currentRun,
+    isInTutorial, currentRun, playTransition, postBattleTransitionSpec,
     onBattleFinish, proceedAfterBattle,
     loadSave, loadStats, actOf, nodeOf, relicsStripHtml, nodeIconSvg
   };

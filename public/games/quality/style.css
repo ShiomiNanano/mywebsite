@@ -5629,6 +5629,341 @@ html.hard .rg-shrine-art img {
   pointer-events: none;
 }
 
+/* ============================================================================
+   梦境远征 · 五大叙事场景纯 GPU 过渡动画系统（朝 / 夕 / 夜全适配）
+   1) depart       : 启航和纸展卷 + 星环罗盘（首页 → 选牌 / 第一幕）
+   2) battle       : 双扉漆金拉门合阵与斜切光带（营地 → 对战）
+   3) to_camp      : 暖雾灯火浮升归营（战后 → 营地 / 余烬重燃）
+   4) to_shrine    : 金辉启龛 + 三张祝福卡错峰落位（战后/营地 → 神龛）
+   5) from_shrine  : 祝福入笺星芒横扫（神龛 → 营地）
+   ============================================================================ */
+.rg-trans-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 210;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  contain: layout style paint;
+  --tr-acc: var(--warm);
+  --tr-wing: color-mix(in srgb, var(--surface-solid) 96%, var(--bg));
+  --tr-bg: color-mix(in srgb, var(--bg) 88%, transparent);
+}
+.rg-trans-stage.is-live {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+}
+.rg-trans-stage[data-tone="battle"] { --tr-acc: var(--accent); }
+.rg-trans-stage[data-tone="elite"]  { --tr-acc: var(--hanko); }
+.rg-trans-stage[data-tone="shrine"] { --tr-acc: var(--warm); }
+.rg-trans-stage[data-tone="camp"]   { --tr-acc: #b87a38; }
+.rg-trans-stage[data-tone="revive"] { --tr-acc: var(--hanko); }
+.rg-trans-stage[data-tone="boss"] {
+  --tr-acc: #e2a856;
+  --tr-wing: #110d1a;
+  --tr-bg: rgba(9, 6, 15, 0.94);
+}
+
+.rg-tr-backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--tr-bg);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  opacity: 0;
+  will-change: opacity, transform;
+}
+.rg-trans-stage[data-kind="to_shrine"] .rg-tr-backdrop,
+.rg-trans-stage[data-kind="from_shrine"] .rg-tr-backdrop {
+  background:
+    radial-gradient(60% 52% at 50% 48%, color-mix(in srgb, var(--warm) 20%, transparent), transparent 72%),
+    var(--tr-bg);
+}
+.rg-trans-stage[data-kind="to_camp"] .rg-tr-backdrop {
+  background:
+    radial-gradient(68% 58% at 50% 82%, color-mix(in srgb, var(--tr-acc) 22%, transparent), transparent 70%),
+    var(--tr-bg);
+}
+.rg-trans-stage[data-tone="boss"] .rg-tr-backdrop {
+  background:
+    radial-gradient(56% 48% at 50% 50%, rgba(168, 72, 92, 0.24), transparent 70%),
+    rgba(9, 6, 15, 0.95);
+}
+
+/* 双扉拉门和纸幕帘（两翼无边框微叠杜绝亚像素缝隙，合缝金线严格居中于 50%） */
+.rg-tr-wing {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50.2%;
+  background: var(--tr-wing);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.rg-tr-wing.left {
+  left: 0;
+  transform: translate3d(-102%, 0, 0);
+}
+.rg-tr-wing.right {
+  right: 0;
+  transform: translate3d(102%, 0, 0);
+}
+.rg-tr-seam {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  transform: translateX(-50%) scaleY(0.2);
+  background: linear-gradient(180deg, transparent 6%, color-mix(in srgb, var(--tr-acc) 58%, var(--line)) 50%, transparent 94%);
+  opacity: 0;
+  z-index: 2;
+  will-change: transform, opacity;
+}
+
+/* 光带横扫（from_shrine / to_shrine / battle 专属） */
+.rg-tr-sheen {
+  position: absolute;
+  inset: -12% -25%;
+  background: linear-gradient(108deg, transparent 36%, color-mix(in srgb, var(--tr-acc) 24%, transparent) 50%, transparent 64%);
+  opacity: 0;
+  transform: translate3d(-42%, 0, 0);
+  will-change: transform, opacity;
+}
+
+/* 中央纹章与衬线题签 */
+.rg-tr-crest {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 28px;
+  text-align: center;
+  opacity: 0;
+  transform: translate3d(0, 12px, 0) scale(0.93);
+  will-change: transform, opacity;
+}
+.rg-tr-ring {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 2px;
+}
+.rg-tr-orbit {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  border: 1.2px dashed color-mix(in srgb, var(--tr-acc) 62%, transparent);
+  background: radial-gradient(circle, color-mix(in srgb, var(--tr-acc) 18%, transparent) 0%, transparent 72%);
+  will-change: transform;
+}
+.rg-tr-ico {
+  position: relative;
+  z-index: 1;
+  width: 50px;
+  height: 50px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: var(--surface-solid);
+  border: 1.4px solid color-mix(in srgb, var(--tr-acc) 55%, var(--line-strong));
+  color: var(--tr-acc);
+  box-shadow: 0 8px 24px -10px color-mix(in srgb, var(--tr-acc) 55%, transparent);
+}
+.rg-trans-stage[data-tone="boss"] .rg-tr-ico {
+  background: #171024;
+  border-color: rgba(226, 168, 86, 0.56);
+}
+.rg-tr-ico svg { width: 25px; height: 25px; display: block; }
+.rg-tr-kicker {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  color: var(--tr-acc);
+}
+.rg-tr-title {
+  font-family: var(--font-serif);
+  font-size: clamp(20px, 3.2vw, 27px);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--ink);
+  line-height: 1.25;
+}
+.rg-trans-stage[data-tone="boss"] .rg-tr-title { color: #f7eedc; }
+.rg-tr-rule {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rg-tr-rule i {
+  display: block;
+  width: 56px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--tr-acc) 68%, transparent));
+}
+.rg-tr-rule i:last-child {
+  background: linear-gradient(270deg, transparent, color-mix(in srgb, var(--tr-acc) 68%, transparent));
+}
+.rg-tr-rule b {
+  display: block;
+  width: 5px;
+  height: 5px;
+  transform: rotate(45deg);
+  background: var(--tr-acc);
+}
+.rg-tr-sub {
+  font-size: 12.5px;
+  color: var(--ink-2);
+  letter-spacing: 0.04em;
+}
+.rg-trans-stage[data-tone="boss"] .rg-tr-sub { color: rgba(235, 224, 206, 0.78); }
+
+/* --- 进幕态 (is-enter) --- */
+.rg-trans-stage.is-enter .rg-tr-backdrop {
+  transition: opacity 400ms cubic-bezier(0.22, 1, 0.36, 1);
+  opacity: 1;
+}
+.rg-trans-stage.is-enter[data-kind="battle"] .rg-tr-wing,
+.rg-trans-stage.is-enter[data-kind="depart"] .rg-tr-wing {
+  transition: transform 440ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease;
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+.rg-trans-stage.is-enter[data-kind="battle"] .rg-tr-seam,
+.rg-trans-stage.is-enter[data-kind="depart"] .rg-tr-seam {
+  transition: opacity 280ms ease 260ms, transform 340ms cubic-bezier(0.22, 1, 0.36, 1) 240ms;
+  opacity: 1;
+  transform: translateX(-50%) scaleY(1);
+}
+.rg-trans-stage.is-enter .rg-tr-sheen {
+  animation: rgTrSheenSweep 980ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.rg-trans-stage.is-enter .rg-tr-crest {
+  transition: opacity 400ms ease 120ms, transform 440ms cubic-bezier(0.22, 1, 0.36, 1) 120ms;
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+.rg-trans-stage.is-enter .rg-tr-orbit,
+.rg-trans-stage.is-exit .rg-tr-orbit {
+  animation: rgTrOrbitSpin 6.5s linear infinite;
+}
+
+/* --- 散幕态 (is-exit) --- */
+.rg-trans-stage.is-exit { pointer-events: none; }
+.rg-trans-stage.is-exit .rg-tr-backdrop {
+  transition: opacity 470ms ease;
+  opacity: 0;
+}
+.rg-trans-stage.is-exit[data-kind="battle"] .rg-tr-wing.left,
+.rg-trans-stage.is-exit[data-kind="depart"] .rg-tr-wing.left {
+  transition: transform 500ms cubic-bezier(0.32, 0.72, 0, 1), opacity 420ms ease;
+  transform: translate3d(-104%, 0, 0);
+  opacity: 0;
+}
+.rg-trans-stage.is-exit[data-kind="battle"] .rg-tr-wing.right,
+.rg-trans-stage.is-exit[data-kind="depart"] .rg-tr-wing.right {
+  transition: transform 500ms cubic-bezier(0.32, 0.72, 0, 1), opacity 420ms ease;
+  transform: translate3d(104%, 0, 0);
+  opacity: 0;
+}
+.rg-trans-stage.is-exit .rg-tr-seam {
+  transition: opacity 200ms ease, transform 240ms ease;
+  opacity: 0;
+  transform: translateX(-50%) scaleY(0.5);
+}
+.rg-trans-stage.is-exit .rg-tr-crest {
+  transition: opacity 360ms ease, transform 400ms cubic-bezier(0.22, 1, 0.36, 1);
+  opacity: 0;
+  transform: translate3d(0, -10px, 0) scale(1.03);
+}
+
+@keyframes rgTrSheenSweep {
+  0%   { opacity: 0; transform: translate3d(-44%, 0, 0); }
+  35%  { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(44%, 0, 0); }
+}
+@keyframes rgTrOrbitSpin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+/* ============================================================================
+   各目标页面落幕后的错峰交错亮相（仅在切屏抵达时挂载，不影响页内点击与 FLIP）
+   ============================================================================ */
+.dc-shell.dc-battle-enter {
+  animation: rgBattleSettle 540ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes rgBattleSettle {
+  from { opacity: 0.45; transform: scale(0.985) translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* 营地错峰：地图条 → 左侧敌情卡 → 右侧行囊与卡槽 */
+.rg-camp-wrap.rg-camp-stagger .rg-map-bar {
+  animation: rgSoftRise 440ms cubic-bezier(0.22, 1, 0.36, 1) 30ms both;
+}
+.rg-camp-wrap.rg-camp-stagger .rg-camp-side {
+  animation: rgSoftRise 480ms cubic-bezier(0.22, 1, 0.36, 1) 110ms both;
+}
+.rg-camp-wrap.rg-camp-stagger .rg-camp-main {
+  animation: rgSoftRise 500ms cubic-bezier(0.22, 1, 0.36, 1) 185ms both;
+}
+
+/* 选牌界面错峰 */
+.rg-draft-wrap.rg-draft-enter .rg-draft-head,
+.rg-draft-wrap.rg-draft-enter .rg-draft-bar {
+  animation: rgSoftRise 440ms cubic-bezier(0.22, 1, 0.36, 1) 30ms both;
+}
+.rg-draft-wrap.rg-draft-enter .rg-draft-sec:nth-of-type(1) {
+  animation: rgSoftRise 480ms cubic-bezier(0.22, 1, 0.36, 1) 110ms both;
+}
+.rg-draft-wrap.rg-draft-enter .rg-draft-sec:nth-of-type(2) {
+  animation: rgSoftRise 500ms cubic-bezier(0.22, 1, 0.36, 1) 190ms both;
+}
+
+/* 奖励神龛：横幅轻入 + 三张塔罗祝福卡左→中→右 110ms 交错落位！ */
+.rg-reward-wrap.rg-shrine-enter .rg-shrine-hero {
+  animation: rgSoftRise 460ms cubic-bezier(0.22, 1, 0.36, 1) 30ms both;
+}
+.rg-reward-wrap.rg-shrine-enter .rg-rew-card {
+  animation: rgTarotDeal 540ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.rg-reward-wrap.rg-shrine-enter .rg-rew-card:nth-child(1) { animation-delay: 80ms; }
+.rg-reward-wrap.rg-shrine-enter .rg-rew-card:nth-child(2) { animation-delay: 190ms; }
+.rg-reward-wrap.rg-shrine-enter .rg-rew-card:nth-child(3) { animation-delay: 300ms; }
+
+/* 结局/结业卡仪式感落位 */
+.rg-end-wrap.rg-end-enter .rg-end-card {
+  animation: rgTarotDeal 560ms cubic-bezier(0.22, 1, 0.36, 1) 50ms both;
+}
+
+@keyframes rgSoftRise {
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes rgTarotDeal {
+  from { opacity: 0; transform: translate3d(0, 20px, 0) scale(0.955); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rg-trans-stage,
+  .rg-camp-wrap.rg-camp-stagger *,
+  .rg-draft-wrap.rg-draft-enter *,
+  .rg-reward-wrap.rg-shrine-enter *,
+  .dc-shell.dc-battle-enter {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
 .rg-rew-corner {
   position: absolute;
   width: 6px;

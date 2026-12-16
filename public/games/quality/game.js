@@ -376,13 +376,24 @@ function cycleMood() {
   const cur = currentMood();
   const next = MOODS[(MOODS.indexOf(cur) + 1) % MOODS.length];
   applyMood(next.id);
-  sfx('pick');
+  sfx('ui');
 }
 
-/* ===================== 音效（合成零延迟 + 406KB 采样异步懒加载） ===================== */
-const SFX = { ctx: null, master: null, dry: null, wet: null, noise: null, ir: null, on: true, vol: 0.72 };
+/* ===================== 音效（物理卡纸拟音零延迟 + 重演出采样分项配平） ===================== */
+const SFX = { ctx: null, master: null, dry: null, wet: null, sampleBus: null, noise: null, ir: null, on: true, vol: 0.62 };
 const SFX_KEY = 'qc_sound';
 const SFX_SAMPLE = { buf: {}, started: false, scriptLoaded: false };
+/* 保留的精华采样独立增益配平（压平峰值，与咖啡馆 BGM / 轻盈卡纸声和谐融合） */
+const SFX_SAMPLE_GAIN = {
+  skill_a: 0.36,
+  whale:   0.58,
+  umb:     0.40,
+  rainbow: 0.44,
+  moon:    0.52,
+  win:     0.46,
+  lose:    0.52,
+  tie:     0.36
+};
 
 function sfxLoad() {
   try { if (localStorage.getItem(SFX_KEY) === '0') SFX.on = false; } catch (e) {}
@@ -392,11 +403,11 @@ function sfxSave() {
 }
 function sfxIR(c) {
   if (SFX.ir) return SFX.ir;
-  const len = Math.floor(c.sampleRate * 1.8);
+  const len = Math.floor(c.sampleRate * 1.5);
   const buf = c.createBuffer(2, len, c.sampleRate);
   for (let ch = 0; ch < 2; ch++) {
     const d = buf.getChannelData(ch);
-    for (let i = 0; i < len; i++) { const t = i / len; d[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, 2.6); }
+    for (let i = 0; i < len; i++) { const t = i / len; d[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, 3.0); }
   }
   SFX.ir = buf;
   return buf;
@@ -411,9 +422,15 @@ function sfxCtx() {
     SFX.master = c.createGain();
     SFX.master.gain.value = SFX.vol;
     const lp = c.createBiquadFilter();
-    lp.type = 'lowpass'; lp.frequency.value = 7600;
+    lp.type = 'lowpass'; lp.frequency.value = 6400;
     SFX.dry = c.createGain(); SFX.dry.gain.value = 1;
-    SFX.wet = c.createGain(); SFX.wet.gain.value = 0.36;
+    SFX.wet = c.createGain(); SFX.wet.gain.value = 0.28;
+    /* 采样独立温润低通总线，柔化老采样的尖锐高频瞬态 */
+    SFX.sampleBus = c.createBiquadFilter();
+    SFX.sampleBus.type = 'lowpass';
+    SFX.sampleBus.frequency.value = 5400;
+    SFX.sampleBus.Q.value = 0.65;
+    SFX.sampleBus.connect(SFX.dry);
     const conv = c.createConvolver();
     conv.buffer = sfxIR(c);
     SFX.dry.connect(SFX.master);
@@ -421,8 +438,8 @@ function sfxCtx() {
     SFX.master.connect(lp);
     if (c.createDynamicsCompressor) {
       const cp = c.createDynamicsCompressor();
-      cp.threshold.value = -18; cp.knee.value = 16; cp.ratio.value = 3.2;
-      cp.attack.value = 0.004; cp.release.value = 0.24;
+      cp.threshold.value = -20; cp.knee.value = 18; cp.ratio.value = 3.5;
+      cp.attack.value = 0.004; cp.release.value = 0.22;
       lp.connect(cp); cp.connect(c.destination);
     } else {
       lp.connect(c.destination);
@@ -432,7 +449,7 @@ function sfxCtx() {
 }
 function sfxNoise(c) {
   if (SFX.noise) return SFX.noise;
-  const len = Math.floor(c.sampleRate * 0.5);
+  const len = Math.floor(c.sampleRate * 1.5);
   const b = c.createBuffer(1, len, c.sampleRate);
   const d = b.getChannelData(0);
   for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
@@ -463,46 +480,100 @@ function sfxTone(c, f, dur, type, gain, at, glide, wet, detune) {
   if (detune) mk(detune);
 }
 function sfxNoiseHit(c, dur, gain, freq, q, at, wet, f2) {
+  const buf = sfxNoise(c);
   const src = c.createBufferSource(), bp = c.createBiquadFilter(), gn = c.createGain();
-  src.buffer = sfxNoise(c);
+  src.buffer = buf;
   bp.type = 'bandpass'; bp.frequency.setValueAtTime(freq, at); bp.Q.value = q || 1;
   if (f2 && f2 !== freq) bp.frequency.exponentialRampToValueAtTime(f2, at + dur * 0.9);
   gn.gain.setValueAtTime(0.0001, at);
   gn.gain.exponentialRampToValueAtTime(gain, at + Math.min(0.02, dur * 0.3));
   gn.gain.exponentialRampToValueAtTime(0.0001, at + dur);
   src.connect(bp); bp.connect(gn); sfxOut(c, gn, wet || 0);
-  src.start(at); src.stop(at + dur + 0.04);
+  const off = Math.random() * Math.max(0.01, buf.duration - dur - 0.06);
+  src.start(at, off, dur + 0.04);
+}
+/* 物理亚麻卡纸摩擦微粒（Bandpass 扫频 + Highpass 去闷 + Lowpass 去齿音 + 随机噪声切片） */
+function sfxPaperBurst(c, dur, fStart, fEnd, q, atk, gain, at, wet, hpFreq, lpFreq) {
+  const buf = sfxNoise(c);
+  const src = c.createBufferSource();
+  src.buffer = buf;
+  const bp = c.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.setValueAtTime(fStart, at);
+  bp.Q.value = q || 1.3;
+  if (fEnd && fEnd !== fStart) bp.frequency.exponentialRampToValueAtTime(fEnd, at + dur);
+  const hp = c.createBiquadFilter();
+  hp.type = 'highpass'; hp.frequency.value = hpFreq || 480; hp.Q.value = 0.7;
+  const lp = c.createBiquadFilter();
+  lp.type = 'lowpass'; lp.frequency.value = lpFreq || 5600; lp.Q.value = 0.7;
+  const gn = c.createGain();
+  const a = Math.max(0.0015, Math.min(atk || 0.006, dur * 0.45));
+  gn.gain.setValueAtTime(0.0001, at);
+  gn.gain.linearRampToValueAtTime(gain, at + a);
+  gn.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  src.connect(bp); bp.connect(hp); hp.connect(lp); lp.connect(gn);
+  sfxOut(c, gn, wet || 0);
+  const off = Math.random() * Math.max(0.01, buf.duration - dur - 0.05);
+  src.start(at, off, dur + 0.03);
+}
+/* 极短厚卡纸/木桌接触体感脉冲（<26ms，非乐音、无电子嘀声） */
+function sfxCardBody(c, dur, fStart, fEnd, gain, at, wet) {
+  const o = c.createOscillator(), gn = c.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(fStart, at);
+  if (fEnd && fEnd !== fStart) o.frequency.exponentialRampToValueAtTime(fEnd, at + dur);
+  gn.gain.setValueAtTime(0.0001, at);
+  gn.gain.linearRampToValueAtTime(gain, at + Math.min(0.003, dur * 0.2));
+  gn.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  o.connect(gn); sfxOut(c, gn, wet || 0);
+  o.start(at); o.stop(at + dur + 0.015);
+}
+/* 温润咖啡馆八音盒/风铃泛音（基频 + 极柔二次泛音） */
+function sfxWarmTone(c, dur, fStart, fEnd, gain, at, atk, wet) {
+  const a = Math.max(0.008, atk || 0.015);
+  [[1, 0.84], [2, 0.16]].forEach(([mul, ratio]) => {
+    const o = c.createOscillator(), gn = c.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(fStart * mul, at);
+    if (fEnd && fEnd !== fStart) o.frequency.exponentialRampToValueAtTime(fEnd * mul, at + dur * 0.92);
+    gn.gain.setValueAtTime(0.0001, at);
+    gn.gain.linearRampToValueAtTime(gain * ratio, at + a);
+    gn.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    o.connect(gn); sfxOut(c, gn, wet || 0);
+    o.start(at); o.stop(at + dur + 0.03);
+  });
 }
 function sfxArp(c, freqs, dur, type, gain, at, step, wet, detune) {
   freqs.forEach((f, i) => sfxTone(c, f, dur, type, gain, at + i * step, 0, wet || 0, detune || 0));
 }
 function sfxKind(c, t, kind) {
   if (kind === 'whale') {
-    sfxTone(c, 58, 1.05, 'sine', 0.24, t, 34, 0.12, 6);
-    sfxTone(c, 186, 0.95, 'sine', 0.10, t + 0.06, 122, 0.5, 9);
-    sfxTone(c, 372, 0.7, 'triangle', 0.035, t + 0.1, 248, 0.55);
-    sfxNoiseHit(c, 0.55, 0.10, 520, 0.7, t, 0.5, 180);
+    sfxTone(c, 58, 1.05, 'sine', 0.20, t, 34, 0.12, 6);
+    sfxTone(c, 186, 0.95, 'sine', 0.085, t + 0.06, 122, 0.48, 9);
+    sfxTone(c, 372, 0.7, 'triangle', 0.03, t + 0.1, 248, 0.52);
+    sfxNoiseHit(c, 0.55, 0.085, 520, 0.7, t, 0.45, 180);
   } else if (kind === 'umb') {
-    sfxNoiseHit(c, 0.62, 0.34, 4200, 0.5, t, 0.35, 2400);
-    sfxTone(c, 74, 0.5, 'sine', 0.14, t, 52, 0.1);
-    [1760, 2349, 2637].forEach((f, i) => sfxTone(c, f, 0.16, 'sine', 0.14, t + 0.1 + i * 0.11, f * 0.86, 0.6));
+    sfxNoiseHit(c, 0.62, 0.22, 3800, 0.55, t, 0.32, 2100);
+    sfxTone(c, 74, 0.5, 'sine', 0.11, t, 52, 0.1);
+    [1760, 2349, 2637].forEach((f, i) => sfxTone(c, f, 0.16, 'sine', 0.095, t + 0.1 + i * 0.11, f * 0.86, 0.52));
   } else if (kind === 'rainbow') {
-    sfxArp(c, [523.25, 659.25, 783.99, 1046.5, 1318.51], 0.62, 'triangle', 0.12, t + 0.02, 0.062, 0.55, 5);
-    sfxTone(c, 261.63, 1.05, 'sine', 0.10, t, 0, 0.3);
+    sfxArp(c, [523.25, 659.25, 783.99, 1046.5, 1318.51], 0.62, 'triangle', 0.09, t + 0.02, 0.062, 0.5, 5);
+    sfxTone(c, 261.63, 1.05, 'sine', 0.08, t, 0, 0.28);
   } else if (kind === 'moon') {
-    sfxTone(c, 196, 1.2, 'sine', 0.15, t, 0, 0.6, 4);
-    sfxTone(c, 392, 0.9, 'sine', 0.075, t + 0.01, 0, 0.6);
-    sfxNoiseHit(c, 0.34, 0.13, 2600, 0.9, t + 0.5, 0.35, 700);
-    sfxTone(c, 78, 0.42, 'sine', 0.22, t + 0.98, 44, 0.18);
+    sfxTone(c, 196, 1.2, 'sine', 0.12, t, 0, 0.55, 4);
+    sfxTone(c, 392, 0.9, 'sine', 0.06, t + 0.01, 0, 0.55);
+    sfxNoiseHit(c, 0.34, 0.10, 2400, 0.9, t + 0.5, 0.32, 700);
+    sfxTone(c, 78, 0.42, 'sine', 0.17, t + 0.98, 44, 0.16);
   } else {
-    sfxTone(c, 148, 0.55, 'sine', 0.16, t, 62, 0.2);
-    sfxNoiseHit(c, 0.22, 0.14, 900, 0.8, t, 0.3);
+    sfxTone(c, 148, 0.55, 'sine', 0.13, t, 62, 0.18);
+    sfxNoiseHit(c, 0.22, 0.11, 900, 0.8, t, 0.28);
   }
 }
+/* 仅将重演出技能与胜负结算映射到外部采样；卡牌交互(pick/deal/reveal等)全面改用真实物理卡纸拟音 */
 function sfxKeyOf(name, kind) {
   if (name === 'heavy') return ['whale', 'umb', 'rainbow', 'moon'].indexOf(kind) >= 0 ? kind : '';
   if (name === 'skill') return 'skill_a';
-  return ['pick', 'deal', 'reveal', 'win', 'lose', 'tie'].indexOf(name) >= 0 ? name : '';
+  return ['win', 'lose', 'tie'].indexOf(name) >= 0 ? name : '';
 }
 function sfxB64Buf(b64) {
   const bin = atob(b64), n = bin.length, u8 = new Uint8Array(n);
@@ -515,6 +586,7 @@ function sfxPreload() {
   if (!c || !c.decodeAudioData) return;
   SFX_SAMPLE.started = true;
   Object.keys(window.QC_SFX).forEach((k) => {
+    if (!(k in SFX_SAMPLE_GAIN)) return;
     try {
       const p = c.decodeAudioData(sfxB64Buf(window.QC_SFX[k]));
       if (p && p.then) p.then((b) => { SFX_SAMPLE.buf[k] = b; }).catch(() => {});
@@ -537,8 +609,10 @@ function sfxPlaySample(key) {
   try {
     const src = c.createBufferSource();
     src.buffer = b;
-    const gn = c.createGain(); gn.gain.value = 1;
-    src.connect(gn); gn.connect(SFX.dry || SFX.master || c.destination);
+    const gn = c.createGain();
+    gn.gain.value = SFX_SAMPLE_GAIN[key] || 0.45;
+    src.connect(gn);
+    gn.connect(SFX.sampleBus || SFX.dry || SFX.master || c.destination);
     src.start();
     return true;
   } catch (e) { return false; }
@@ -552,35 +626,99 @@ function sfx(name, kind) {
   const key = sfxKeyOf(name, kind);
   if (key && sfxPlaySample(key)) return;
   const t = c.currentTime + 0.001;
+  const jit = 0.94 + Math.random() * 0.12; /* ±6% 微音高浮动，连点牌像真纸牌般有机自然 */
+
   if (name === 'pick') {
-    sfxNoiseHit(c, 0.05, 0.30, 3400, 1.9, t);
-    sfxTone(c, 1240, 0.035, 'triangle', 0.07, t + 0.002, 0);
+    /* 抽起/选中卡牌：厚亚麻卡纸上行轻滑 + 指尖轻弹（柔、脆、不刺耳） */
+    sfxPaperBurst(c, 0.056, 1380 * jit, 2860 * jit, 1.35, 0.006, 0.34, t, 0.04, 560, 5400);
+    sfxPaperBurst(c, 0.022, 3050 * jit, 2150 * jit, 2.1, 0.002, 0.19, t + 0.013, 0.03, 1200, 5800);
+    sfxCardBody(c, 0.017, 220 * jit, 115 * jit, 0.062, t + 0.005, 0.02);
+  } else if (name === 'unpick') {
+    /* 取消选牌/放回卡包：柔和下行轻压落位 */
+    sfxPaperBurst(c, 0.050, 2200 * jit, 1100 * jit, 1.25, 0.005, 0.28, t, 0.03, 420, 4600);
+    sfxCardBody(c, 0.019, 168 * jit, 94 * jit, 0.062, t + 0.007, 0.02);
+  } else if (name === 'place') {
+    /* 两张牌轻盖上木桌：错落 64ms 柔和落桌 */
+    [0, 0.064].forEach((off, i) => {
+      const j = (i === 0 ? 1.0 : 0.94) * (0.97 + Math.random() * 0.06);
+      sfxPaperBurst(c, 0.058, 1520 * j, 960 * j, 1.15, 0.011, 0.20, t + off, 0.03, 400, 3500);
+      sfxCardBody(c, 0.020, 192 * j, 98 * j, 0.058, t + off + 0.016, 0.02);
+    });
   } else if (name === 'deal') {
-    sfxNoiseHit(c, 0.16, 0.46, 2400, 0.65, t, 0.08, 900);
-    sfxTone(c, 300, 0.12, 'sine', 0.10, t, 210, 0);
+    /* 丝滑 3 张连发纸牌：咖啡馆木桌轻扫发牌 */
+    [0, 0.072, 0.144].forEach((off, i) => {
+      const j = (0.94 + i * 0.06) * (0.97 + Math.random() * 0.06);
+      sfxPaperBurst(c, 0.082, 1020 * j, 2150 * j, 1.05, 0.016, 0.21, t + off, 0.04, 400, 3800);
+      sfxCardBody(c, 0.018, 176 * j, 96 * j, 0.038, t + off + 0.040, 0.02);
+    });
   } else if (name === 'reveal') {
-    sfxNoiseHit(c, 0.055, 0.38, 2600, 1.8, t, 0.05);
-    sfxTone(c, 784, 0.1, 'triangle', 0.10, t + 0.015, 940, 0.1);
+    /* 翻牌亮底：单次极轻、干净丝滑的纸面轻翻（高频高频次触发零噪耳感） */
+    sfxPaperBurst(c, 0.070, 1050 * jit, 1900 * jit, 1.05, 0.016, 0.16, t, 0.04, 380, 2900);
+    sfxCardBody(c, 0.015, 160 * jit, 96 * jit, 0.032, t + 0.026, 0.02);
+  } else if (name === 'discard') {
+    /* 弃牌放回公共牌堆：轻盈下行纸面扫出 */
+    sfxPaperBurst(c, 0.135, 2380 * jit, 760 * jit, 0.95, 0.016, 0.27, t, 0.05, 340, 4400);
+    sfxPaperBurst(c, 0.088, 1480 * jit, 620 * jit, 1.1, 0.012, 0.20, t + 0.045, 0.04, 280, 3600);
+  } else if (name === 'shrine_reroll') {
+    /* 神龛单卡刷新：3 张连贯轻洗牌 Riffle + 一缕微弱星光泛音 */
+    [0, 0.044, 0.088].forEach((off, i) => {
+      const f = (1450 + i * 500) * jit;
+      sfxPaperBurst(c, 0.040, f, f * 1.42, 1.55, 0.003, 0.28, t + off, 0.06, 650, 5800);
+      sfxCardBody(c, 0.013, 210 + i * 26, 118, 0.042, t + off + 0.007, 0.02);
+    });
+    sfxWarmTone(c, 0.28, 1046.5, 1046.5, 0.036, t + 0.11, 0.014, 0.35);
+  } else if (name === 'shrine_pick') {
+    /* 神龛收下祝福：温润火漆压印 + 咖啡馆八音盒柔美和弦（不炸耳） */
+    sfxPaperBurst(c, 0.052, 1180, 700, 1.1, 0.008, 0.19, t, 0.04, 320, 3400);
+    sfxCardBody(c, 0.030, 162, 86, 0.082, t + 0.003, 0.04);
+    sfxWarmTone(c, 0.65, 523.25, 523.25, 0.072, t + 0.02, 0.014, 0.38);
+    sfxWarmTone(c, 0.60, 659.25, 659.25, 0.058, t + 0.085, 0.014, 0.40);
+    sfxWarmTone(c, 0.72, 783.99, 783.99, 0.064, t + 0.155, 0.016, 0.44);
+    sfxWarmTone(c, 0.62, 1046.5, 1046.5, 0.042, t + 0.225, 0.018, 0.46);
+  } else if (name === 'curtain') {
+    /* 远征幕帘转场：按场景气氛切换丝绒/亚麻轻拂 + 极柔和声 */
+    if (kind === 'boss' || kind === 'elite') {
+      sfxPaperBurst(c, 0.40, 340, 780, 0.85, 0.095, 0.22, t, 0.14, 140, 2200);
+      sfxWarmTone(c, 0.72, 98.0, 92.5, 0.078, t + 0.04, 0.075, 0.30);
+      sfxWarmTone(c, 0.65, 146.83, 138.59, 0.046, t + 0.12, 0.09, 0.35);
+    } else if (kind === 'shrine') {
+      sfxPaperBurst(c, 0.34, 520, 1420, 0.85, 0.085, 0.21, t, 0.14, 240, 3400);
+      sfxWarmTone(c, 0.56, 523.25, 523.25, 0.046, t + 0.08, 0.055, 0.42);
+      sfxWarmTone(c, 0.54, 783.99, 783.99, 0.036, t + 0.15, 0.065, 0.45);
+    } else if (kind === 'battle') {
+      sfxPaperBurst(c, 0.32, 460, 1280, 0.9, 0.075, 0.22, t, 0.12, 200, 3000);
+      sfxCardBody(c, 0.034, 155, 86, 0.068, t + 0.09, 0.08);
+      sfxWarmTone(c, 0.46, 293.66, 293.66, 0.045, t + 0.07, 0.05, 0.30);
+    } else {
+      sfxPaperBurst(c, 0.34, 480, 1220, 0.85, 0.085, 0.21, t, 0.12, 220, 3100);
+      sfxPaperBurst(c, 0.26, 1120, 440, 0.9, 0.05, 0.14, t + 0.21, 0.10, 200, 2700);
+      sfxWarmTone(c, 0.52, 392.0, 392.0, 0.044, t + 0.07, 0.055, 0.36);
+      sfxWarmTone(c, 0.48, 587.33, 587.33, 0.034, t + 0.13, 0.065, 0.38);
+    }
+  } else if (name === 'ui') {
+    /* 弹窗/模式切换/按钮：极克制的温润陶瓷木轻响 */
+    sfxCardBody(c, 0.014, 920 * jit, 460 * jit, 0.048, t, 0.03);
+    sfxPaperBurst(c, 0.020, 1820 * jit, 1220 * jit, 1.8, 0.002, 0.12, t, 0.02, 700, 4000);
   } else if (name === 'skill') {
-    sfxTone(c, 880, 0.52, 'sine', 0.15, t, 0, 0.45, 4);
-    sfxTone(c, 1320, 0.38, 'sine', 0.08, t + 0.03, 0, 0.5);
+    sfxWarmTone(c, 0.48, 880, 880, 0.085, t, 0.015, 0.40);
+    sfxWarmTone(c, 0.38, 1318.5, 1318.5, 0.052, t + 0.035, 0.015, 0.44);
   } else if (name === 'heavy') {
     sfxKind(c, t, kind);
   } else if (name === 'win') {
-    sfxArp(c, [523.25, 659.25, 783.99, 1046.5], 0.72, 'triangle', 0.13, t, 0.085, 0.4, 4);
-    sfxTone(c, 130.81, 1.0, 'sine', 0.09, t, 0, 0.25);
+    sfxArp(c, [523.25, 659.25, 783.99, 1046.5], 0.68, 'triangle', 0.095, t, 0.085, 0.38, 4);
+    sfxTone(c, 130.81, 0.95, 'sine', 0.07, t, 0, 0.22);
   } else if (name === 'lose') {
-    sfxTone(c, 311.13, 0.58, 'sine', 0.13, t, 259.66, 0.4);
-    sfxTone(c, 207.65, 0.82, 'sine', 0.07, t + 0.12, 0, 0.45);
+    sfxTone(c, 311.13, 0.58, 'sine', 0.10, t, 259.66, 0.38);
+    sfxTone(c, 207.65, 0.82, 'sine', 0.058, t + 0.12, 0, 0.42);
   } else if (name === 'tie') {
-    sfxTone(c, 392, 0.52, 'sine', 0.10, t, 0, 0.5);
-    sfxTone(c, 523.25, 0.48, 'sine', 0.065, t + 0.06, 0, 0.5);
+    sfxTone(c, 392, 0.48, 'sine', 0.075, t, 0, 0.44);
+    sfxTone(c, 523.25, 0.44, 'sine', 0.05, t + 0.06, 0, 0.44);
   } else if (name === 'omen') {
     /* 噩梦降临：深海低沉共鸣 + 幽暗五度泛音 */
-    sfxTone(c, 54, 1.35, 'sine', 0.22, t, 34, 0.25, 5);
-    sfxTone(c, 155.56, 1.05, 'triangle', 0.065, t + 0.08, 146.83, 0.65);
-    sfxTone(c, 220, 0.9, 'sine', 0.035, t + 0.16, 207.65, 0.7);
-    sfxNoiseHit(c, 0.65, 0.08, 360, 0.8, t, 0.55, 140);
+    sfxTone(c, 54, 1.32, 'sine', 0.18, t, 34, 0.22, 5);
+    sfxTone(c, 155.56, 1.02, 'triangle', 0.055, t + 0.08, 146.83, 0.58);
+    sfxTone(c, 220, 0.88, 'sine', 0.03, t + 0.16, 207.65, 0.62);
+    sfxNoiseHit(c, 0.62, 0.065, 360, 0.8, t, 0.48, 140);
   }
 }
 
@@ -1352,7 +1490,8 @@ function paintModeUi() {
 
 function paintRoguePlaque(run) {
   if (!window.RogueMode) return;
-  const r = run || (RogueMode.isInTutorial && RogueMode.isInTutorial() ? RogueMode.currentRun() : RogueMode.loadSave());
+  const cur = RogueMode.currentRun ? RogueMode.currentRun() : null;
+  const r = run || (cur && (cur.isTutorial || cur.isDemo) ? cur : (RogueMode.loadSave() || cur));
   const tEl = $('roguePlaqueTitle'), sEl = $('roguePlaqueSub');
   const dotEl = document.querySelector('#roguePlaque .dc-rogue-dot');
   if (r && r.isTutorial) {
@@ -1410,23 +1549,34 @@ function paintRogueOppBar() {
 
 function openRogueHub(openCampDirect) {
   if (!window.RogueMode) return;
-  if (window.TeaTable) TeaTable.bgm.stop();
-  stopTeaType();
-  clearPlayTimers();
-  clearFx();
-  clashState = null;
-  STARTED = false;
-  g = null;
-  if ($('ov')) $('ov').classList.remove('on');
-  document.documentElement.classList.remove('hard');
-  const metaTc = document.querySelector('meta[name="theme-color"]');
-  if (metaTc) metaTc.setAttribute('content', currentMood().tc);
-  if ($('teaSalon')) $('teaSalon').hidden = true;
-  if ($('gameShell')) $('gameShell').hidden = true;
-  if ($('rogueStage')) $('rogueStage').hidden = false;
-  if (openCampDirect) RogueMode.proceedAfterBattle();
-  else RogueMode.openTitle();
-  paintRoguePlaque();
+  const doSwitch = () => {
+    if (window.TeaTable) TeaTable.bgm.stop();
+    stopTeaType();
+    clearPlayTimers();
+    clearFx();
+    clashState = null;
+    STARTED = false;
+    g = null;
+    if ($('ov')) $('ov').classList.remove('on');
+    document.documentElement.classList.remove('hard');
+    const metaTc = document.querySelector('meta[name="theme-color"]');
+    if (metaTc) metaTc.setAttribute('content', currentMood().tc);
+    if ($('teaSalon')) $('teaSalon').hidden = true;
+    if ($('gameShell')) $('gameShell').hidden = true;
+    if ($('rogueStage')) $('rogueStage').hidden = false;
+    if (openCampDirect) RogueMode.proceedAfterBattle();
+    else RogueMode.openTitle();
+    paintRoguePlaque();
+  };
+
+  if (openCampDirect && typeof RogueMode.playTransition === 'function' && typeof RogueMode.postBattleTransitionSpec === 'function') {
+    const outcome = g && g._rogueRes ? g._rogueRes.outcome : '';
+    const spec = RogueMode.postBattleTransitionSpec(outcome);
+    if ($('ov')) $('ov').classList.remove('on');
+    RogueMode.playTransition(spec, doSwitch);
+  } else {
+    doSwitch();
+  }
 }
 
 function startRogueBattle(battleOpts) {
@@ -1438,7 +1588,14 @@ function startRogueBattle(battleOpts) {
   paintModeUi();
   if ($('rogueStage')) $('rogueStage').hidden = true;
   if ($('teaSalon')) $('teaSalon').hidden = true;
-  if ($('gameShell')) $('gameShell').hidden = false;
+  const shell = $('gameShell');
+  if (shell) {
+    shell.hidden = false;
+    shell.classList.remove('dc-battle-enter');
+    void shell.offsetWidth;
+    shell.classList.add('dc-battle-enter');
+    setTimeout(() => shell.classList.remove('dc-battle-enter'), 520);
+  }
   g = RogueEngine.newBattle(battleOpts);
   closeLog();
   sel = []; msg = '';
@@ -1556,7 +1713,7 @@ function seatTeaChar(charId) {
   paintModeUi();
   if ($('teaSalon')) $('teaSalon').hidden = true;
   if ($('gameShell')) $('gameShell').hidden = false;
-  sfx('pick');
+  sfx('ui');
   TeaTable.bgm.playForChar(TEA_CHAR);
   start();
 }
@@ -1600,7 +1757,7 @@ function setGameMode(nextMode) {
   GAME_MODE = nextMode;
   syncModeUrl(nextMode);
   paintModeUi();
-  sfx('pick');
+  sfx('ui');
   if (nextMode === 'tea') {
     if ($('rogueStage')) $('rogueStage').hidden = true;
     openTeaSalon();
@@ -1920,7 +2077,7 @@ function onPick(id) {
   const i = g.me.hand.findIndex((c) => c.id === id);
   if (i < 0) return;
   const k = sel.indexOf(i);
-  if (k >= 0) { sel.splice(k, 1); sfx('pick'); return paintSelection(); }
+  if (k >= 0) { sel.splice(k, 1); sfx('unpick'); return paintSelection(); }
   const max = phase === 'discard' ? engDiscardNeed(g) : 2;
   if (sel.length >= max) {
     if (phase !== 'discard') return;
@@ -1995,7 +2152,7 @@ function primary() {
     engApplyDiscard(g, 'me', cards);
     const lh2 = lastHist(g);
     if (lh2) lh2.dropMe = cards.map(cTxt);
-    sfx('deal');
+    sfx('discard');
     sel = [];
     if (engTailCheck(g)) { phase = 'over'; return render(); }
     phase = 'select'; msg = '';
@@ -2056,7 +2213,7 @@ function playPair() {
   phase = 'deal';
   clashState = null;
   msg = '';
-  sfx('deal');
+  sfx('place');
 
   const mineSet = new Set(mine);
   g.me.hand = g.me.hand.filter((c) => !mineSet.has(c));
@@ -2528,7 +2685,7 @@ if ($('sfxBtn')) {
   $('sfxBtn').onclick = () => {
     SFX.on = !SFX.on;
     sfxSave(); paintSfx();
-    if (SFX.on) sfx('pick');
+    if (SFX.on) sfx('ui');
   };
 }
 
