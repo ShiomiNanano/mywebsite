@@ -128,18 +128,21 @@ window.RogueEngine = (function () {
     return { id, type, q, pts: QUAL[q], cdL: CDL[q], blank: false, seen: false, cdUntil: undefined };
   }
 
-  /* 计算全部祝福叠加后的规则参数（含 8 花色最高已解锁阶位 0~4） */
+  /* 计算全部祝福叠加后的规则参数（含 8 花色最高已解锁阶位 0~4、织梦工坊奇物与隐藏彩蛋「世界」） */
   function compileMods(relicIds) {
     const ids = Array.isArray(relicIds) ? relicIds : [];
     const count = (k) => ids.filter((x) => x === k).length;
+    const hasWorld = count('the_world') > 0;
     const suitTier = {};
-    for (const t of TYPES) suitTier[t] = 0;
-    for (const id of ids) {
-      const m = /^suit_([a-z]+)_([1-4])$/.exec(String(id || ''));
-      if (m && SUIT_KEY_MAP[m[1]]) {
-        const sym = SUIT_KEY_MAP[m[1]];
-        const lv = Number(m[2]) | 0;
-        if (lv > suitTier[sym]) suitTier[sym] = lv;
+    for (const t of TYPES) suitTier[t] = hasWorld ? 4 : 0;
+    if (!hasWorld) {
+      for (const id of ids) {
+        const m = /^suit_([a-z]+)_([1-4])$/.exec(String(id || ''));
+        if (m && SUIT_KEY_MAP[m[1]]) {
+          const sym = SUIT_KEY_MAP[m[1]];
+          const lv = Number(m[2]) | 0;
+          if (lv > suitTier[sym]) suitTier[sym] = lv;
+        }
       }
     }
     return {
@@ -148,6 +151,11 @@ window.RogueEngine = (function () {
       enemyHandMinus: count('enemy_hand_minus_1'),
       enemyAiDown: count('enemy_ai_down'),
       shrineRerolls: 1 + count('shrine_reroll_plus_1'),
+      wsBrewMax: count('ws_brew_99') > 0 ? 99 : 3,
+      wsHermesCai: count('ws_hermes_cai') > 0,
+      wsCardMax: 5 + 5 * count('ws_card_plus_5'),
+      wsRelicMax: 1 + count('ws_relic_plus_1'),
+      hasWorld,
       goldFastCd: count('gold_fast_cd') > 0,
       caiFastCd: count('cai_cd_minus_1') > 0,
       firstRoundBonus: count('first_round_plus_1'),

@@ -2,9 +2,9 @@
    幻梦牌 · 梦境远征 Roguelike 完整流程控制 (rogue.js)
    ----------------------------------------------------------------------------
    · 严格与经典段位、星愿茶话厅隔离（独立存档 qc_rogue_v1 / qc_rogue_stats_v1）
-   · 4 大关 × 7 固定节点（28 站）：战 / 战 / 赏 / 精 / 赏 / 精 / 王
+   · 4 大关 × 7 固定节点（28 站）：战 / 赏 / 战 / 工坊 / 精 / 赏 / 王
    · 起手自选 [3金 + 2普]，卡包即生命与全局守恒控池保险箱
-   · 奖励关三选一（含打破规则底层祝福 + 流派奇物 + 守恒补牌淬炼）
+   · 织梦工坊：祝福重铸(1次·流派整系转职) + 同品质卡牌重洗(5次) + 秘酿淬炼(3次)
    ============================================================================ */
 window.RogueMode = (function () {
   'use strict';
@@ -12,7 +12,7 @@ window.RogueMode = (function () {
   const SAVE_KEY = 'qc_rogue_v1';
   const STATS_KEY = 'qc_rogue_stats_v1';
 
-  /* ---------- 4 大关 × 7 节点配置（与世界观海图四大地域呼应） ---------- */
+  /* ---------- 4 大关 × 7 节点配置（战 → 赏 → 战 → 工坊 → 精 → 赏 → 王） ---------- */
   const ACTS = [
     {
       act: 1,
@@ -22,13 +22,13 @@ window.RogueMode = (function () {
       tagline: '薄雾海港与灯塔回响',
       dealWindow: 5,
       nodes: [
-        { type: 'battle', label: '1-1', name: '雾港牌客',     ai: 'easy',      recipe: ['普', '普', '普', '普'] },
-        { type: 'battle', label: '1-2', name: '潮汐旅人',     ai: 'easy',      recipe: ['普', '普', '普', '普'] },
-        { type: 'reward', label: '1-3', name: '海雾神龛' },
-        { type: 'elite',  label: '1-4', name: '守渊巡夜者',   ai: 'hard',      recipe: ['金', '普', '普', '普'] },
-        { type: 'reward', label: '1-5', name: '灯塔赠礼' },
-        { type: 'elite',  label: '1-6', name: '雾钟摆渡人',   ai: 'hard',      recipe: ['彩', '金', '普', '普'] },
-        { type: 'boss',   label: '1-7', name: '汐凪潮主',     ai: 'nightmare', recipe: ['金', '金', '金', '金'] }
+        { type: 'battle',   label: '1-1', name: '雾港牌客',     ai: 'easy',      recipe: ['普', '普', '普', '普'] },
+        { type: 'reward',   label: '1-2', name: '海雾神龛' },
+        { type: 'battle',   label: '1-3', name: '潮汐旅人',     ai: 'easy',      recipe: ['普', '普', '普', '普'] },
+        { type: 'workshop', label: '1-4', name: '雾港调梦亭' },
+        { type: 'elite',    label: '1-5', name: '守渊巡夜者',   ai: 'hard',      recipe: ['金', '金', '普', '普'] },
+        { type: 'reward',   label: '1-6', name: '灯塔赠礼' },
+        { type: 'boss',     label: '1-7', name: '汐凪潮主',     ai: 'nightmare', recipe: ['金', '金', '金', '金'] }
       ]
     },
     {
@@ -39,13 +39,13 @@ window.RogueMode = (function () {
       tagline: '暮色海峡与鎏金筹码',
       dealWindow: 6,
       nodes: [
-        { type: 'battle', label: '2-1', name: '镜湾霓虹客',   ai: 'easy',      recipe: ['金', '普', '普', '普'] },
-        { type: 'battle', label: '2-2', name: '暮色筹码师',   ai: 'easy',      recipe: ['金', '金', '普', '普'] },
-        { type: 'reward', label: '2-3', name: '霓虹典当行' },
-        { type: 'elite',  label: '2-4', name: '云端执事官',   ai: 'hard',      recipe: ['彩', '金', '普', '普'] },
-        { type: 'reward', label: '2-5', name: '镜湾秘藏' },
-        { type: 'elite',  label: '2-6', name: '镀金赌徒',     ai: 'hard',      recipe: ['彩', '金', '金', '普'] },
-        { type: 'boss',   label: '2-7', name: '霓虹幻影卿',   ai: 'nightmare', recipe: ['金', '金', '金', '金'] }
+        { type: 'battle',   label: '2-1', name: '镜湾霓虹客',   ai: 'easy',      recipe: ['金', '普', '普', '普'] },
+        { type: 'reward',   label: '2-2', name: '霓虹典当行' },
+        { type: 'battle',   label: '2-3', name: '暮色筹码师',   ai: 'easy',      recipe: ['金', '金', '普', '普'] },
+        { type: 'workshop', label: '2-4', name: '霓虹精炼阁' },
+        { type: 'elite',    label: '2-5', name: '云端执事官',   ai: 'hard',      recipe: ['彩', '金', '普', '普'] },
+        { type: 'reward',   label: '2-6', name: '镜湾秘藏' },
+        { type: 'boss',     label: '2-7', name: '霓虹幻影卿',   ai: 'nightmare', recipe: ['金', '金', '金', '金'] }
       ]
     },
     {
@@ -56,13 +56,13 @@ window.RogueMode = (function () {
       tagline: '枯山神社与天上宫阙',
       dealWindow: 7,
       nodes: [
-        { type: 'battle', label: '3-1', name: '泉崎守灯人',   ai: 'normal',    recipe: ['金', '金', '普', '普'] },
-        { type: 'battle', label: '3-2', name: '古庭棋客',     ai: 'normal',    recipe: ['金', '金', '金', '普'] },
-        { type: 'reward', label: '3-3', name: '古社绘马架' },
-        { type: 'elite',  label: '3-4', name: '枯山水剑客',   ai: 'hard',      recipe: ['彩', '金', '金', '普'] },
-        { type: 'reward', label: '3-5', name: '清水雅集' },
-        { type: 'elite',  label: '3-6', name: '天阙司礼官',   ai: 'hard',      recipe: ['彩', '金', '金', '金'] },
-        { type: 'boss',   label: '3-7', name: '辰海宫阙主',   ai: 'nightmare', recipe: ['彩', '彩', '金', '金'] }
+        { type: 'battle',   label: '3-1', name: '泉崎守灯人',   ai: 'normal',    recipe: ['金', '金', '普', '普'] },
+        { type: 'reward',   label: '3-2', name: '古社绘马架' },
+        { type: 'battle',   label: '3-3', name: '古庭棋客',     ai: 'normal',    recipe: ['金', '金', '金', '普'] },
+        { type: 'workshop', label: '3-4', name: '泉崎锻印社' },
+        { type: 'elite',    label: '3-5', name: '枯山水剑客',   ai: 'hard',      recipe: ['彩', '金', '金', '普'] },
+        { type: 'reward',   label: '3-6', name: '清水雅集' },
+        { type: 'boss',     label: '3-7', name: '辰海宫阙主',   ai: 'nightmare', recipe: ['彩', '彩', '金', '金'] }
       ]
     },
     {
@@ -73,13 +73,13 @@ window.RogueMode = (function () {
       tagline: '冷白钢塔与终末星环',
       dealWindow: 8,
       nodes: [
-        { type: 'battle', label: '4-1', name: '银塔演算员',   ai: 'normal',    recipe: ['金', '金', '金', '普'] },
-        { type: 'battle', label: '4-2', name: '钢铁哨兵',     ai: 'normal',    recipe: ['金', '金', '金', '金'] },
-        { type: 'reward', label: '4-3', name: '高塔补给舱' },
-        { type: 'elite',  label: '4-4', name: '高塔仲裁者',   ai: 'hard',      recipe: ['彩', '彩', '金', '金'] },
-        { type: 'reward', label: '4-5', name: '彼岸星龛' },
-        { type: 'elite',  label: '4-6', name: '灰烬巡礼者',   ai: 'hard',      recipe: ['彩', '彩', '金', '金'] },
-        { type: 'boss',   label: '4-7', name: '终末守梦者',   ai: 'nightmare', recipe: ['彩', '彩', '彩', '金'] }
+        { type: 'battle',   label: '4-1', name: '银塔演算员',   ai: 'normal',    recipe: ['金', '金', '金', '普'] },
+        { type: 'reward',   label: '4-2', name: '高塔补给舱' },
+        { type: 'battle',   label: '4-3', name: '钢铁哨兵',     ai: 'normal',    recipe: ['金', '金', '金', '金'] },
+        { type: 'workshop', label: '4-4', name: '银塔重构室' },
+        { type: 'elite',    label: '4-5', name: '高塔仲裁者',   ai: 'hard',      recipe: ['彩', '彩', '金', '金'] },
+        { type: 'reward',   label: '4-6', name: '彼岸星龛' },
+        { type: 'boss',     label: '4-7', name: '终末守梦者',   ai: 'nightmare', recipe: ['彩', '彩', '彩', '金'] }
       ]
     }
   ];
@@ -99,13 +99,14 @@ window.RogueMode = (function () {
   };
 
   const AI_LABEL = { easy: '简单', normal: '普通', hard: '困难', nightmare: '噩梦' };
-  const NODE_FULL = { battle: '普通战斗', reward: '奖励神龛', elite: '精英战', boss: '首领战' };
-  const NODE_SHORT = { battle: '战斗', reward: '宝箱', elite: '精英', boss: '首领' };
+  const NODE_FULL = { battle: '普通战斗', reward: '奖励神龛', workshop: '织梦工坊', elite: '精英战', boss: '首领战' };
+  const NODE_SHORT = { battle: '战斗', reward: '宝箱', workshop: '工坊', elite: '精英', boss: '首领' };
 
-  /* 精致矢量节点图标（普通=细剑 / 奖励=宝箱 / 精英=交叉双剑 / 首领=王冠 / 已通=对勾） */
+  /* 精致矢量节点图标（普通=细剑 / 奖励=宝箱 / 工坊=星纹虹吸炉 / 精英=交叉双剑 / 首领=王冠 / 已通=对勾） */
   const NODE_ICON_SVG = {
     battle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 4.5l-1.4 4.8-7.1 7.1-2.4-2.4 7.1-7.1L19 4.5z"/><path d="M7.2 12.2l4.6 4.6"/><path d="M8.1 15.9L4.8 19.2"/><circle cx="4.5" cy="19.5" r="1.1" fill="currentColor" stroke="none"/></svg>',
     reward: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5V8.6C4 6.5 6.8 5 12 5s8 1.5 8 3.6v1.9"/><rect x="4" y="10.5" width="16" height="8.5" rx="2"/><path d="M4 11h16"/><rect x="10.2" y="9.1" width="3.6" height="4.2" rx="0.9" fill="currentColor" fill-opacity="0.16"/><circle cx="12" cy="11.2" r="0.7" fill="currentColor" stroke="none"/></svg>',
+    workshop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 4h5"/><path d="M10.5 4v4.4L6.3 15.6A2.6 2.6 0 0 0 8.5 19.5h7a2.6 2.6 0 0 0 2.2-3.9L13.5 8.4V4"/><path d="M8.2 14.4h7.6" opacity="0.72"/><circle cx="11" cy="16.5" r="0.8" fill="currentColor" stroke="none"/><circle cx="14.2" cy="15.9" r="0.65" fill="currentColor" stroke="none"/><path d="M18.6 5.2l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6.6-1.5z" fill="currentColor" stroke="none"/></svg>',
     elite: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5L15.8 15.3"/><path d="M19 4.5L8.2 15.3"/><path d="M5 4.5l3.2.6"/><path d="M19 4.5l-3.2.6"/><path d="M13.5 17.6l4.1-4.1"/><path d="M10.5 17.6l-4.1-4.1"/><path d="M15.8 15.8L19.2 19.2"/><path d="M8.2 15.8L4.8 19.2"/></svg>',
     boss: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 17.2L5.3 8.4l4.7 4L12 6l2 6.4 4.7-4 1.8 8.8H3.5z"/><path d="M4.2 19.8h15.6"/><circle cx="12" cy="4.2" r="1.1" fill="currentColor" stroke="none"/></svg>',
     done: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2L18.5 7.8"/></svg>'
@@ -137,7 +138,12 @@ window.RogueMode = (function () {
     enemy_hand_minus_1: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 18.8A8.2 8.2 0 0 1 9.2 8.5a8.5 8.5 0 1 0 10.3 10.3z"/><path d="M16.5 9.5h5.5"/></svg>',
     enemy_ai_down: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12c2.5-2 5.5-2 8 0s5.5 2 8 0"/><path d="M4 17c2.8-2 6-2 8.8 0s6 2 8.8 0"/><circle cx="10" cy="7.5" r="2"/><circle cx="18.5" cy="8.5" r="1.4"/><path d="M14 20.5v3.5m0 0-2-2m2 2 2-2"/></svg>',
     shrine_reroll_plus_1: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4.5h12M8 23.5h12"/><path d="M9.5 4.5v3.5c0 2.5 2.2 4.3 4.5 6 2.3-1.7 4.5-3.5 4.5-6V4.5"/><path d="M9.5 23.5V20c0-2.5 2.2-4.3 4.5-6 2.3 1.7 4.5 3.5 4.5 6v3.5"/><path d="M12 20.5h4"/></svg>',
-    shrine_extra_pick: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6l1.4 3.6L15 11l-3.6 1.4L10 16l-1.4-3.6L5 11l3.6-1.4L10 6z"/><path d="M19 12l1.2 3.1L23.3 16.3l-3.1 1.2L19 20.6l-1.2-3.1-3.1-1.2 3.1-1.2L19 12z"/></svg>',
+    shrine_extra_pick: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4.2l1.6 4.2 4.2 1.6-4.2 1.6L14 15.8l-1.6-4.2-4.2-1.6 4.2-1.6L14 4.2z"/><path d="M7.4 16.4l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1 1-2.5z"/><path d="M20.6 16.4l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1 1-2.5z"/></svg>',
+    ws_brew_99: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 4.5h7M11.5 4.5v5.2L6.8 18.8A3 3 0 0 0 9.4 23.2h9.2a3 3 0 0 0 2.6-4.4l-4.7-9.1V4.5"/><path d="M9.6 17.8c1.1-1.6 3.1-1.6 4.4 0 1.3 1.6 3.3 1.6 4.4 0"/><path d="M9.6 17.8c1.1 1.6 3.1 1.6 4.4 0 1.3-1.6 3.3-1.6 4.4 0"/></svg>',
+    ws_hermes_cai: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4v20"/><path d="M5 10.5c3-2.6 6-2 9 0 3-2 6-2.6 9 0-2.5 2.4-5.5 3.1-9 2-3.5 1.1-6.5.4-9-2z"/><path d="M10.5 16.2c2.2-1.4 4.8-1.4 7 0-2.2 1.8-4.8 1.8-7 0z"/><path d="M11 20.4c1.9-1.2 4.1-1.2 6 0"/></svg>',
+    ws_card_plus_5: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="7.5" width="10.5" height="14.5" rx="2" transform="rotate(-10 9.8 14.8)"/><rect x="12.5" y="6.2" width="10.5" height="14.5" rx="2" transform="rotate(9 17.8 13.5)"/><path d="M19.8 4.4l2.2 2-2.2 2"/><path d="M8.2 23.6l-2.2-2 2.2-2"/></svg>',
+    ws_relic_plus_1: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="14" r="9.2"/><circle cx="14" cy="14" r="5.2" stroke-dasharray="2.6 2.6"/><path d="M14 4.8v2.6M14 20.6v2.6M4.8 14h2.6M20.6 14h2.6"/><circle cx="14" cy="14" r="1.5" fill="currentColor" stroke="none"/></svg>',
+    the_world: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="14" r="10.5"/><ellipse cx="14" cy="14" rx="10.5" ry="4.2" transform="rotate(-28 14 14)"/><ellipse cx="14" cy="14" rx="10.5" ry="4.2" transform="rotate(28 14 14)"/><path d="M14 6.8l1.6 4.6 4.6 1.6-4.6 1.6-1.6 4.6-1.6-4.6-4.6-1.6 4.6-1.6L14 6.8z" fill="currentColor" fill-opacity="0.22"/></svg>',
     gold_fast_cd: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4v20"/><path d="M5.3 9l17.4 10"/><path d="M22.7 9L5.3 19"/><path d="M11.5 6.2L14 8.5l2.5-2.3"/><path d="M11.5 21.8L14 19.5l2.5 2.3"/></svg>',
     cai_cd_minus_1: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="14" cy="14" rx="10.5" ry="4.6" transform="rotate(-24 14 14)"/><path d="M14 6.5l1.6 4.9L20.5 13l-4.9 1.6L14 19.5l-1.6-4.9L7.5 13l4.9-1.6L14 6.5z"/></svg>',
     first_round_plus_1: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.8 4L7.5 15.2h6.2L12.2 24l8.3-11.2h-6.2L15.8 4z"/></svg>',
@@ -262,8 +268,28 @@ window.RogueMode = (function () {
     },
     {
       id: 'shrine_extra_pick', cat: 'rule', catName: '打破规则', icon: '✦', stackable: false,
-      name: '双星祈愿',
-      desc: '打破神龛单选规则：在下一座奖励神龛中可以额外多挑选 1 个祝福（三选二！）。'
+      name: '星辰之愿',
+      desc: '打破神龛单选规则：在下一座奖励神龛中可以额外多挑选 2 个祝福（三张全都要！）。'
+    },
+    {
+      id: 'ws_brew_99', cat: 'rule', catName: '打破规则', icon: '⚗️', stackable: false, isWorkshopRelic: true,
+      name: '全款梭哈',
+      desc: '打破织梦工坊限次规则：在「秘酿淬炼」中，每站可淬炼次数提高至 99 次！'
+    },
+    {
+      id: 'ws_hermes_cai', cat: 'rule', catName: '打破规则', icon: '🪽', stackable: false, isWorkshopRelic: true,
+      name: '赫尔墨斯之赐',
+      desc: '在织梦工坊「秘酿淬炼」中，酿出「彩卡」的概率提升 5 倍（普+普 5% / 普+金 15% / 金+金 25%）！'
+    },
+    {
+      id: 'ws_card_plus_5', cat: 'rule', catName: '打破规则', icon: '🃏', stackable: false, isWorkshopRelic: true,
+      name: '万象洗牌手',
+      desc: '在织梦工坊「卡牌重洗」中，每站同品质重洗次数永久 +5 次（5 → 10 次）。'
+    },
+    {
+      id: 'ws_relic_plus_1', cat: 'rule', catName: '打破规则', icon: '❖', stackable: false, isWorkshopRelic: true,
+      name: '命轨双铸印',
+      desc: '在织梦工坊「祝福重铸」中，每站祝福重铸次数永久 +1 次（1 → 2 次）。'
     },
     {
       id: 'gold_fast_cd', cat: 'bless', catName: '梦境祝福', icon: '❄️', stackable: false,
@@ -312,8 +338,21 @@ window.RogueMode = (function () {
     }
   ].concat(SUIT_RELICS);
 
+  /* 终极条件隐藏彩蛋祝福「世界」（仅在单局集齐 8 种花色流派时自动触发合成，绝不进入常规神龛/重铸池） */
+  const THE_WORLD_RELIC = {
+    id: 'the_world',
+    cat: 'secret',
+    catName: '终极彩蛋 · 大阿尔克那 XXI',
+    icon: '🌐',
+    stackable: false,
+    secret: true,
+    name: '世界',
+    desc: '八曜归穹的终极奇迹：合成时立即获得牌海中的全部 8 张「彩卡」，并永久享有全部 8 种花色流派 IV 阶的完整效果！'
+  };
+
   const RELIC_MAP = Object.create(null);
   RELICS.forEach((r) => { RELIC_MAP[r.id] = r; });
+  RELIC_MAP[THE_WORLD_RELIC.id] = THE_WORLD_RELIC;
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -360,14 +399,28 @@ window.RogueMode = (function () {
     try {
       const s = JSON.parse(localStorage.getItem(STATS_KEY) || 'null');
       if (s && typeof s === 'object') {
-        return { runs: s.runs | 0, clears: s.clears | 0, bestOrder: s.bestOrder | 0, bestLabel: s.bestLabel || '—' };
+        return {
+          runs: s.runs | 0,
+          clears: s.clears | 0,
+          bestOrder: s.bestOrder | 0,
+          bestLabel: s.bestLabel || '—',
+          worldUnlocked: !!s.worldUnlocked
+        };
       }
     } catch (e) {}
-    return { runs: 0, clears: 0, bestOrder: 0, bestLabel: '—' };
+    return { runs: 0, clears: 0, bestOrder: 0, bestLabel: '—', worldUnlocked: false };
   }
 
   function saveStats(st) {
     try { localStorage.setItem(STATS_KEY, JSON.stringify(st)); } catch (e) {}
+  }
+
+  function markWorldUnlocked() {
+    const st = loadStats();
+    if (!st.worldUnlocked) {
+      st.worldUnlocked = true;
+      saveStats(st);
+    }
   }
 
   function recordProgress(act, nodeIdx, clearedAll) {
@@ -432,10 +485,11 @@ window.RogueMode = (function () {
     return parts.join('');
   }
 
-  /* 统计玩家当前已解锁的各花色最高阶位（0~4） */
+  /* 统计玩家当前已解锁的各花色最高阶位（0~4；已合成「世界」则全花色视为满阶 4） */
   function suitTierOfRun(run, suitSym) {
-    let lv = 0;
     const list = (run && run.relics) || [];
+    if (list.indexOf('the_world') >= 0) return 4;
+    let lv = 0;
     for (let i = 0; i < list.length; i++) {
       const r = RELIC_MAP[list[i]];
       if (r && r.cat === 'suit' && r.suit === suitSym && r.tier > lv) lv = r.tier;
@@ -443,23 +497,64 @@ window.RogueMode = (function () {
     return lv;
   }
 
-  /* 判断前方是否还有后续奖励神龛（避免在全趟最后一座神龛 4-5 或教学关唯一神龛刷出「双星祈愿」） */
+  /* 判断是否已集齐全部 8 种不同花色流派（至少 I 阶）且尚未合成「世界」 */
+  function canSynthesizeTheWorld(run) {
+    if (!run || !Array.isArray(run.relics)) return false;
+    if (run.relics.indexOf('the_world') >= 0) return false;
+    const syms = Object.keys(SUIT_META);
+    for (let i = 0; i < syms.length; i++) {
+      if (suitTierOfRun(run, syms[i]) < 1) return false;
+    }
+    return true;
+  }
+
+  /* 执行「世界」终极合成：吞并全部花色流派祝福 → 授予「世界」→ 补齐 64 张牌海中全部 8 张彩卡 → 解锁隐藏图鉴 */
+  function applyTheWorldSynthesis(run) {
+    const RE = window.RogueEngine;
+    if (!run || !Array.isArray(run.relics)) return { ok: false };
+    const consumedCount = run.relics.filter((id) => RELIC_MAP[id] && RELIC_MAP[id].cat === 'suit').length;
+    run.relics = run.relics.filter((id) => !(RELIC_MAP[id] && RELIC_MAP[id].cat === 'suit'));
+    if (run.relics.indexOf('the_world') < 0) run.relics.push('the_world');
+    if (!Array.isArray(run.claimedRewards)) run.claimedRewards = [];
+    if (run.claimedRewards.indexOf('the_world') < 0) run.claimedRewards.push('the_world');
+
+    const ownedSet = new Set(allOwnedIds(run));
+    const missingCai = RE.TYPES.map((t) => t + '|彩|1').filter((id) => !ownedSet.has(id));
+    if (missingCai.length) {
+      run.pack = sortCardIds((run.pack || []).concat(missingCai));
+    }
+    markWorldUnlocked();
+    return { ok: true, consumedCount, gainedCai: missingCai };
+  }
+
+  /* 判断前方是否还有后续奖励神龛（避免在全趟最后一座神龛 4-6 或教学关唯一神龛刷出「星辰之愿」） */
   function hasFutureShrine(run) {
     if (!run || run.isTutorial) return false;
     if ((run.act | 0) < 4) return true;
-    return (run.nodeIdx | 0) < 4; // 第 4 幕 4-3(idx=2) 前方还有 4-5(idx=4)；4-5 之后不再有神龛
+    return (run.nodeIdx | 0) < 5; // 第 4 幕 4-2(idx=1) 与 4-4(idx=3) 前方仍有 4-6(idx=5)；4-6 之后不再有神龛
+  }
+
+  /* 判断前方是否还有织梦工坊（includeCurrent=true 时包含当前 4-4 工坊内部重铸） */
+  function hasFutureWorkshop(run, includeCurrent) {
+    if (!run || run.isTutorial) return false;
+    if ((run.act | 0) < 4) return true;
+    return includeCurrent ? (run.nodeIdx | 0) <= 3 : (run.nodeIdx | 0) < 3;
   }
 
   /* 严格资格检查：全局唯一 + 严禁花色越级出现（必须拿到 k 阶才放出 k+1 阶） */
   function isRelicEligible(r, run, blockedSet) {
-    if (!r || (blockedSet && blockedSet.has(r.id))) return false;
+    if (!r || r.secret || (blockedSet && blockedSet.has(r.id))) return false;
     if (r.id === 'upgrade_pu_to_jin') {
       if (!allOwnedIds(run).some((id) => id.indexOf('|普|') >= 0)) return false;
     }
     if (r.id === 'shrine_extra_pick') {
       if (!hasFutureShrine(run)) return false;
     }
+    if (r.isWorkshopRelic) {
+      if (!hasFutureWorkshop(run, false)) return false;
+    }
     if (r.cat === 'suit') {
+      if (run && Array.isArray(run.relics) && run.relics.indexOf('the_world') >= 0) return false;
       const curTier = suitTierOfRun(run, r.suit);
       if (r.tier !== curTier + 1) return false;
     }
@@ -473,7 +568,7 @@ window.RogueMode = (function () {
   function relicWeightForRun(r, run, ownedSuitCounts) {
     if (r && typeof r.weight === 'number' && r.weight > 0) return r.weight;
     if (r && r.cat === 'suit') {
-      if (r.tier >= 2) return 3.2;
+      if (r.tier >= 2) return 3.6;
       const cnt = (ownedSuitCounts && ownedSuitCounts[r.suit]) || 0;
       return 1.0 + Math.min(3, cnt) * 0.2;
     }
@@ -585,17 +680,264 @@ window.RogueMode = (function () {
     renderReward();
   }
 
+  /* ---------- 织梦工坊核心逻辑（祝福整系重铸 / 守恒同品质重洗 / 秘酿淬炼） ---------- */
+  const BREW_TABLE = {
+    2: { label: '普 + 普', empty: 0.20, pu: 0.50, jin: 0.29, cai: 0.01 },
+    3: { label: '普 + 金', empty: 0.10, pu: 0.30, jin: 0.57, cai: 0.03 },
+    4: { label: '金 + 金', empty: 0.05, pu: 0.15, jin: 0.75, cai: 0.05 }
+  };
+
+  function getEffectiveBrewTable(run, comboPts) {
+    const base = BREW_TABLE[comboPts] || BREW_TABLE[2];
+    const mods = (run && window.RogueEngine) ? window.RogueEngine.compileMods(run.relics) : null;
+    if (!mods || !mods.wsHermesCai) return base;
+    /* 「赫尔墨斯之赐」：彩卡概率 ×5，增加量优先从「空」扣减，其次从「普」扣减，严格守恒 100% */
+    const cai = Math.min(1, Number((base.cai * 5).toFixed(4)));
+    let need = Number((cai - base.cai).toFixed(4));
+    const cutEmpty = Math.min(base.empty, need);
+    const empty = Number((base.empty - cutEmpty).toFixed(4));
+    need = Number((need - cutEmpty).toFixed(4));
+    const cutPu = Math.min(base.pu, need);
+    const pu = Number((base.pu - cutPu).toFixed(4));
+    need = Number((need - cutPu).toFixed(4));
+    const jin = Math.max(0, Number((base.jin - need).toFixed(4)));
+    return { label: base.label, empty, pu, jin, cai, hermes: true };
+  }
+
+  function createWorkshopState(run) {
+    const mods = (run && window.RogueEngine) ? window.RogueEngine.compileMods(run.relics) : null;
+    return {
+      relicLeft: mods ? mods.wsRelicMax : 1,
+      cardLeft: mods ? mods.wsCardMax : 5,
+      brewLeft: mods ? mods.wsBrewMax : 3,
+      lastRelicLog: null,
+      lastCardId: '',
+      lastCardLog: null,
+      lastBrew: null
+    };
+  }
+
+  function ensureWorkshopState(run) {
+    if (!run) return null;
+    if (!run.workshop || typeof run.workshop !== 'object') {
+      run.workshop = createWorkshopState(run);
+    }
+    return run.workshop;
+  }
+
+  /* 1) 祝福重铸（每站 1 次，纯随机一锤定音；流派祝福走 A1 整系同阶转职，绝不断链） */
+  function reforgeWorkshopRelic(run, targetKey, rng) {
+    const RE = window.RogueEngine;
+    const ws = ensureWorkshopState(run);
+    const rand = typeof rng === 'function' ? rng : Math.random;
+    if (!run || !ws || (ws.relicLeft | 0) <= 0) return { ok: false, reason: '本站祝福重铸次数已用完' };
+    if (!Array.isArray(run.relics)) run.relics = [];
+    if (!Array.isArray(run.claimedRewards)) run.claimedRewards = [];
+
+    if (String(targetKey || '').indexOf('suit:') === 0) {
+      const sym = String(targetKey).slice(5);
+      const srcMeta = SUIT_META[sym];
+      if (!srcMeta) return { ok: false, reason: '无效的花色流派' };
+      const ownedSuitRelics = run.relics
+        .map((id) => RELIC_MAP[id])
+        .filter((r) => r && r.cat === 'suit' && r.suit === sym)
+        .sort((a, b) => a.tier - b.tier);
+      if (!ownedSuitRelics.length) return { ok: false, reason: '当前未持有该花色流派' };
+
+      const candidateSyms = Object.keys(SUIT_META).filter((s) => s !== sym && suitTierOfRun(run, s) === 0);
+      if (!candidateSyms.length) return { ok: false, reason: '全部 8 个花色流派均已开启，暂无未开启花色可供转职' };
+
+      const dstSym = candidateSyms[Math.floor(rand() * candidateSyms.length)];
+      const dstMeta = SUIT_META[dstSym];
+      const tiers = ownedSuitRelics.map((r) => r.tier);
+      const oldIds = ownedSuitRelics.map((r) => r.id);
+      const newIds = tiers.map((t) => 'suit_' + dstMeta.key + '_' + t);
+      const newRelics = newIds.map((id) => RELIC_MAP[id]).filter(Boolean);
+
+      const oldSet = new Set(oldIds);
+      run.relics = run.relics.filter((id) => !oldSet.has(id)).concat(newIds);
+      run.claimedRewards = Array.from(new Set(run.claimedRewards.filter((id) => !oldSet.has(id)).concat(newIds)));
+      ws.relicLeft = Math.max(0, (ws.relicLeft | 0) - 1);
+      const maxTier = tiers[tiers.length - 1];
+      ws.lastRelicLog = {
+        kind: 'suit',
+        fromSuit: sym,
+        toSuit: dstSym,
+        fromLabel: srcMeta.label + '流派（' + (tiers.length > 1 ? ('I ~ ' + TIER_ROMAN[maxTier] + ' 阶') : (TIER_ROMAN[maxTier] + ' 阶')) + '）',
+        toLabel: dstMeta.label + '流派（' + (tiers.length > 1 ? ('I ~ ' + TIER_ROMAN[maxTier] + ' 阶') : (TIER_ROMAN[maxTier] + ' 阶')) + '）',
+        toNames: newRelics.map((r) => TIER_ROMAN[r.tier] + '·' + r.name),
+        toAccent: dstMeta.accent,
+        tiers,
+        oldIds,
+        newIds
+      };
+      return { ok: true, log: ws.lastRelicLog };
+    }
+
+    if (String(targetKey || '').indexOf('base:') === 0) {
+      const oldId = String(targetKey).slice(5);
+      const oldR = RELIC_MAP[oldId];
+      if (!oldR || oldR.secret || oldR.cat === 'suit' || oldR.instant) return { ok: false, reason: '该祝福不可重铸' };
+      const idx = run.relics.indexOf(oldId);
+      if (idx < 0) return { ok: false, reason: '当前未持有该祝福' };
+
+      const candidates = RELICS.filter((r) => {
+        if (!r || r.secret || r.cat === 'suit' || r.instant) return false;
+        if (r.id === oldId || run.relics.indexOf(r.id) >= 0) return false;
+        if (r.id === 'shrine_extra_pick' && !hasFutureShrine(run)) return false;
+        if (r.isWorkshopRelic && !hasFutureWorkshop(run, true)) return false;
+        return true;
+      });
+      if (!candidates.length) return { ok: false, reason: '已集齐全部可重铸的常驻祝福' };
+
+      const nextR = candidates[Math.floor(rand() * candidates.length)];
+      run.relics.splice(idx, 1, nextR.id);
+      run.claimedRewards = Array.from(new Set(run.claimedRewards.filter((id) => id !== oldId).concat(nextR.id)));
+      if (oldId === 'shrine_extra_pick' && (run.extraShrinePicksPending | 0) > 0) {
+        run.extraShrinePicksPending = Math.max(0, (run.extraShrinePicksPending | 0) - 2);
+      }
+      if (nextR.id === 'shrine_extra_pick') {
+        run.extraShrinePicksPending = (run.extraShrinePicksPending | 0) + 2;
+      }
+      /* 同步工坊专属祝福被重铸获得/失去时的即时次数变化 */
+      if (nextR.id === 'ws_brew_99') ws.brewLeft = Math.max(ws.brewLeft, 99);
+      if (oldId === 'ws_brew_99') ws.brewLeft = Math.min(ws.brewLeft, 3);
+      if (nextR.id === 'ws_card_plus_5') ws.cardLeft = (ws.cardLeft | 0) + 5;
+      if (oldId === 'ws_card_plus_5') ws.cardLeft = Math.min(ws.cardLeft | 0, 5);
+      if (nextR.id === 'ws_relic_plus_1') ws.relicLeft = (ws.relicLeft | 0) + 1;
+      if (oldId === 'ws_relic_plus_1') ws.relicLeft = Math.min(ws.relicLeft | 0, 1);
+      if (RE && typeof RE.compileMods === 'function') {
+        run.rewardMaxRerolls = RE.compileMods(run.relics).shrineRerolls || 1;
+      }
+      ws.relicLeft = Math.max(0, (ws.relicLeft | 0) - 1);
+      ws.lastRelicLog = {
+        kind: 'base',
+        fromId: oldId,
+        toId: nextR.id,
+        fromLabel: oldR.name,
+        toLabel: nextR.name,
+        toDesc: nextR.desc
+      };
+      return { ok: true, log: ws.lastRelicLog };
+    }
+    return { ok: false, reason: '未知的重铸目标' };
+  }
+
+  /* 2) 同品质卡牌重洗（每站 5 次，严格 64 张守恒，优先换不同花色，支持对同一张牌连续重洗） */
+  function reforgeWorkshopCard(run, cardId, rng) {
+    const RE = window.RogueEngine;
+    const ws = ensureWorkshopState(run);
+    const rand = typeof rng === 'function' ? rng : Math.random;
+    if (!run || !ws || (ws.cardLeft | 0) <= 0) return { ok: false, reason: '本站卡牌重洗次数已用完' };
+    const idx = (run.pack || []).indexOf(cardId);
+    if (idx < 0) return { ok: false, reason: '未在行囊中找到该卡牌' };
+    const src = RE.cardFromId(cardId);
+    if (!src) return { ok: false, reason: '无效卡牌' };
+
+    const ownedSet = new Set(allOwnedIds(run));
+    const remPool = RE.makePool64().filter((c) => !ownedSet.has(c.id) && c.q === src.q);
+    const diffSuit = remPool.filter((c) => c.type !== src.type);
+    const pool = diffSuit.length ? diffSuit : remPool;
+    if (!pool.length) return { ok: false, reason: '剩余 64 张牌海中已无同品质可替换卡牌' };
+
+    const picked = pool[Math.floor(rand() * pool.length)];
+    run.pack.splice(idx, 1, picked.id);
+    run.pack = sortCardIds(run.pack);
+    ws.cardLeft = Math.max(0, (ws.cardLeft | 0) - 1);
+    ws.lastCardId = picked.id;
+    ws.lastCardLog = { fromId: cardId, toId: picked.id };
+    return { ok: true, fromId: cardId, toId: picked.id };
+  }
+
+  /* 3) 秘酿淬炼（每站 3 次：投入 2 张非彩卡 → 按总点数滚动 空/普/金/彩 + 90%/9.9%/0.1% 同品质加赠） */
+  function brewWorkshopCards(run, id1, id2, rng) {
+    const RE = window.RogueEngine;
+    const ws = ensureWorkshopState(run);
+    const rand = typeof rng === 'function' ? rng : Math.random;
+    if (!run || !ws || (ws.brewLeft | 0) <= 0) return { ok: false, reason: '本站秘酿淬炼次数已用完' };
+    if ((run.pack || []).length <= 2) return { ok: false, reason: '至少持有 3 张牌方可开炉（防止炉空断炊）' };
+    if (!id1 || !id2 || id1 === id2) return { ok: false, reason: '请投入两张不同的非彩卡' };
+    const i1 = run.pack.indexOf(id1);
+    const i2 = run.pack.indexOf(id2);
+    if (i1 < 0 || i2 < 0) return { ok: false, reason: '所选卡牌已不在行囊中' };
+    const c1 = RE.cardFromId(id1);
+    const c2 = RE.cardFromId(id2);
+    if (!c1 || !c2 || c1.q === '彩' || c2.q === '彩') return { ok: false, reason: '仅支持投入普卡或金卡（彩卡不可投入）' };
+
+    const comboPts = c1.pts + c2.pts; // 2 (普+普), 3 (普+金), 4 (金+金)
+    const table = getEffectiveBrewTable(run, comboPts);
+
+    // 先将投入的 2 张牌归还 64 张剩余牌海
+    run.pack = run.pack.filter((id) => id !== id1 && id !== id2);
+
+    const r1 = rand();
+    let outcome = '彩';
+    if (r1 < table.empty) outcome = 'empty';
+    else if (r1 < table.empty + table.pu) outcome = '普';
+    else if (r1 < table.empty + table.pu + table.jin) outcome = '金';
+
+    let bonus = 0;
+    let drawnIds = [];
+    let downgraded = false;
+    if (outcome !== 'empty') {
+      const r2 = rand();
+      if (r2 < 0.001) bonus = 2;       // 0.1% 额外 +2 张（共 3 张）
+      else if (r2 < 0.100) bonus = 1;  // 9.9% 额外 +1 张（共 2 张）
+      else bonus = 0;                  // 90.0% 额外 +0 张（共 1 张）
+
+      const totalCount = 1 + bonus;
+      const ownedAfter = new Set(allOwnedIds(run));
+      const remPool = RE.makePool64().filter((c) => !ownedAfter.has(c.id));
+      const order = outcome === '彩' ? ['彩', '金', '普'] : outcome === '金' ? ['金', '普', '彩'] : ['普', '金', '彩'];
+      for (let k = 0; k < totalCount; k++) {
+        let picked = null;
+        for (let oi = 0; oi < order.length; oi++) {
+          const wantQ = order[oi];
+          const bucket = remPool.filter((c) => c.q === wantQ);
+          if (bucket.length) {
+            picked = bucket[Math.floor(rand() * bucket.length)];
+            if (wantQ !== outcome) downgraded = true;
+            const rmAt = remPool.indexOf(picked);
+            if (rmAt >= 0) remPool.splice(rmAt, 1);
+            break;
+          }
+        }
+        if (picked) drawnIds.push(picked.id);
+      }
+      run.pack = sortCardIds(run.pack.concat(drawnIds));
+    }
+
+    ws.brewLeft = Math.max(0, (ws.brewLeft | 0) - 1);
+    ws.lastBrew = {
+      inputs: [id1, id2],
+      comboPts,
+      outcome,
+      bonus,
+      cards: drawnIds,
+      downgraded
+    };
+    return { ok: true, result: ws.lastBrew };
+  }
+
   /* ---------- UI 控制器 & FLIP 丝滑移牌动画 ---------- */
   let hostEl = null;
   let bridge = null; // { startBattle(opts), onPlaqueUpdate(run), sfx(name) }
   let activeRun = null;
-  let view = 'title'; // 'title' | 'draft' | 'camp' | 'reward' | 'victory' | 'defeat'
+  let view = 'title'; // 'title' | 'draft' | 'camp' | 'reward' | 'workshop' | 'victory' | 'defeat'
   let draftSel = { '金': [], '普': [] };
   let discardSel = [];
   let voluntaryDiscard = false;
   let lastToggledDropId = '';
   let isVanishingDiscard = false;
   let justRerolledSlot = -1;
+  let wsTab = 'brew'; // 'brew' | 'card' | 'relic'
+  let wsPrevTabIdx = 0;
+  let wsBrewSel = [];
+  let wsBrewBusy = false;
+  let wsActionBusy = false;
+  let wsLastBar = [0, 0, 0, 0];
+  let wsBornRelicKey = '';
+  let wsNotice = '';
   let isTransitioning = false;
   let transTimers = [];
 
@@ -683,16 +1025,16 @@ window.RogueMode = (function () {
     }, swapMs));
   }
 
-  /* FLIP：同步应用逆位移（杜绝 1 帧闪烁）→ 下一帧丝滑滑翔到目标卡槽 */
+  /* FLIP：同步应用逆位移（杜绝 1 帧闪烁）→ 下一帧丝滑滑翔到目标卡槽（忽略纯展示用 .is-no-flip 预览卡） */
   function withCardFlip(mutateAndRender) {
     if (!hostEl) { mutateAndRender(); return; }
     const before = new Map();
-    hostEl.querySelectorAll('.rg-card[data-cid]').forEach((el) => {
+    hostEl.querySelectorAll('.rg-card[data-cid]:not(.is-no-flip)').forEach((el) => {
       before.set(el.getAttribute('data-cid'), el.getBoundingClientRect());
     });
     mutateAndRender();
     const moved = [];
-    hostEl.querySelectorAll('.rg-card[data-cid]').forEach((el) => {
+    hostEl.querySelectorAll('.rg-card[data-cid]:not(.is-no-flip)').forEach((el) => {
       const cid = el.getAttribute('data-cid');
       const oldR = before.get(cid);
       if (!oldR) return;
@@ -802,20 +1144,172 @@ window.RogueMode = (function () {
     notifyPlaque();
   }
 
+  /* 终极条件彩蛋「世界」全屏八曜星轨汇聚合成仪式（先播星海汇聚炫酷演出，再由玩家亲手点击收下！） */
+  function showWorldCeremony(onClaimed) {
+    if (typeof document === 'undefined' || !document.body) {
+      if (activeRun) applyTheWorldSynthesis(activeRun);
+      if (typeof onClaimed === 'function') onClaimed();
+      return;
+    }
+    const existing = document.getElementById('rgWorldCeremony');
+    if (existing) existing.remove();
+
+    const syms = Object.keys(SUIT_META);
+    const orbitItemsHtml = syms.map((sym, i) => {
+      const sm = SUIT_META[sym];
+      const ang = (i * 45) - 90;
+      const ico = window.CardArt ? CardArt.miniIconSvg(sym) : esc(sym);
+      return '<span class="rg-wc-orb" style="--ang:' + ang + 'deg;--i:' + i + ';--suit-acc:' + sm.accent + '">'
+        + '<i>' + ico + '</i></span>';
+    }).join('');
+
+    const el = document.createElement('div');
+    el.id = 'rgWorldCeremony';
+    el.className = 'rg-world-ceremony is-converging';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-label', '终极合成祝福：世界');
+    el.innerHTML = '<div class="rg-wc-backdrop"></div>'
+      + '<div class="rg-wc-starfield" aria-hidden="true"></div>'
+      + '<div class="rg-wc-stage">'
+      + '<div class="rg-wc-converge" aria-hidden="true">'
+      + '<span class="rg-wc-halo-outer"></span>'
+      + '<span class="rg-wc-halo-inner"></span>'
+      + '<div class="rg-wc-orbs">' + orbitItemsHtml + '</div>'
+      + '<span class="rg-wc-flash"></span>'
+      + '</div>'
+      + '<div class="rg-wc-card">'
+      + '<span class="rg-wc-corner tl" aria-hidden="true"></span>'
+      + '<span class="rg-wc-corner tr" aria-hidden="true"></span>'
+      + '<span class="rg-wc-corner bl" aria-hidden="true"></span>'
+      + '<span class="rg-wc-corner br" aria-hidden="true"></span>'
+      + '<span class="rg-wc-arcana">MAJOR ARCANA · XXI</span>'
+      + '<div class="rg-wc-emblem"><span class="rg-wc-emblem-ring"></span>' + relicIconSvg('the_world') + '</div>'
+      + '<h2>世 界</h2>'
+      + '<span class="rg-wc-sub">八曜归穹 · 终极隐藏祝福</span>'
+      + '<div class="rg-wc-divider"><i></i><b>✦</b><i></i></div>'
+      + '<p class="rg-wc-desc">八种花色流派融为一体：<br>立即获得牌海中的<strong>全部 8 张彩卡</strong>，并永久享有<strong>全部 8 种花色流派 IV 阶</strong>的完整效果！</p>'
+      + '<button type="button" class="rg-wc-claim-btn" id="rgWorldClaimBtn"><span>✦ 收下「世界」</span></button>'
+      + '</div>'
+      + '</div>';
+    document.body.appendChild(el);
+
+    playSfx('world_ascend');
+    requestAnimationFrame(() => el.classList.add('is-live'));
+
+    const revealMs = prefersReducedMotion() ? 60 : 1280;
+    setTimeout(() => {
+      if (!document.body.contains(el)) return;
+      el.classList.remove('is-converging');
+      el.classList.add('is-unveiled');
+      playSfx('brew_jackpot');
+    }, revealMs);
+
+    const claimBtn = el.querySelector('#rgWorldClaimBtn');
+    let claimed = false;
+    claimBtn?.addEventListener('click', () => {
+      if (claimed) return;
+      claimed = true;
+      claimBtn.disabled = true;
+      playSfx('world_claim');
+      if (activeRun) applyTheWorldSynthesis(activeRun);
+      el.classList.add('is-closing');
+      setTimeout(() => {
+        el.remove();
+        if (typeof onClaimed === 'function') onClaimed();
+      }, prefersReducedMotion() ? 30 : 420);
+    });
+  }
+
   let demoConsumed = false;
   function openTitle() {
     if (!demoConsumed && typeof location !== 'undefined'
         && /^(localhost|127\.0\.0\.1|::1)$/.test(location.hostname || '')
         && (location.pathname || '').indexOf('/.preview/') >= 0
-        && /(?:^|[?&])demo=shrine(?:&|$)/.test(location.search || '')) {
+        && /(?:^|[?&])demo=(shrine|workshop|world)(?:&|$)/.test(location.search || '')) {
+      const dm = (location.search.match(/(?:^|[?&])demo=(shrine|workshop|world)(?:&|$)/) || [])[1];
       demoConsumed = true;
+      if (dm === 'world') {
+        activeRun = {
+          ver: 1,
+          isDemo: true,
+          screen: 'reward',
+          campPhase: 'equip',
+          act: 3,
+          nodeIdx: 5,
+          loadout: sortCardIds(['༄|金|1', '☘️|金|1', '☀️|金|1', '🌙|普|1', '☕️|普|1']),
+          pack: sortCardIds(['☂|金|1', '🌈|普|1']),
+          surplus: [],
+          relics: ['suit_coffee_1', 'suit_clover_1', 'suit_wind_1', 'suit_sun_1', 'suit_rain_1', 'suit_rainbow_1', 'suit_moon_1'],
+          claimedRewards: ['suit_coffee_1', 'suit_clover_1', 'suit_wind_1', 'suit_sun_1', 'suit_rain_1', 'suit_rainbow_1', 'suit_moon_1'],
+          lastRewardChoices: [],
+          reviveUsed: false,
+          rewardChoices: ['suit_whale_1', 'ws_hermes_cai', 'shrine_extra_pick'],
+          rewardMaxRerolls: 1,
+          rewardRerollsLeft: [1, 1, 1],
+          rewardRerolled: [false, false, false],
+          rewardSeenThisShrine: ['suit_whale_1', 'ws_hermes_cai', 'shrine_extra_pick'],
+          shrinePickedIds: [],
+          shrinePickedNames: [],
+          shrineTotalPicks: 1,
+          shrinePicksLeft: 1,
+          extraShrinePicksPending: 0,
+          pendingNotice: null,
+          battlesWon: 10,
+          battlesLost: 0,
+          totalRounds: 48,
+          seed: 779
+        };
+        view = 'reward';
+        render();
+        notifyPlaque();
+        return;
+      }
+      if (dm === 'workshop') {
+        wsTab = 'brew';
+        wsPrevTabIdx = 0;
+        wsBrewSel = [];
+        wsBrewBusy = false;
+        wsActionBusy = false;
+        wsLastBar = [0, 0, 0, 0];
+        wsBornRelicKey = '';
+        wsNotice = '';
+        activeRun = {
+          ver: 1,
+          isDemo: true,
+          screen: 'workshop',
+          campPhase: 'equip',
+          act: 1,
+          nodeIdx: 3,
+          loadout: [],
+          pack: sortCardIds(['༄|金|1', '☘️|金|1', '☀️|金|1', '🌙|金|1', '☕️|普|1', '☂|普|1', '🌈|普|1', '🐋|普|1', '☘️|普|1', '☀️|普|1', '༄|普|1', '🐋|彩|1']),
+          surplus: [],
+          relics: ['suit_wind_1', 'suit_wind_2', 'suit_clover_1', 'pack_plus_2', 'shrine_reroll_plus_1'],
+          claimedRewards: ['suit_wind_1', 'suit_wind_2', 'suit_clover_1', 'pack_plus_2', 'shrine_reroll_plus_1'],
+          lastRewardChoices: [],
+          reviveUsed: false,
+          rewardChoices: null,
+          workshop: null,
+          extraShrinePicksPending: 0,
+          pendingNotice: null,
+          battlesWon: 2,
+          battlesLost: 0,
+          totalRounds: 11,
+          seed: 778
+        };
+        activeRun.workshop = createWorkshopState(activeRun);
+        view = 'workshop';
+        render();
+        notifyPlaque();
+        return;
+      }
       activeRun = {
         ver: 1,
         isDemo: true,
         screen: 'reward',
         campPhase: 'equip',
         act: 2,
-        nodeIdx: 2,
+        nodeIdx: 1,
         loadout: sortCardIds(['༄|金|1', '☘️|金|1', '☀️|金|1', '🌙|普|1', '༄|普|1']),
         pack: sortCardIds(['🐋|金|1', '☂|普|1']),
         surplus: [],
@@ -823,15 +1317,15 @@ window.RogueMode = (function () {
         claimedRewards: ['shrine_reroll_plus_1', 'suit_wind_1', 'suit_clover_1', 'suit_clover_2', 'suit_clover_3'],
         lastRewardChoices: [],
         reviveUsed: false,
-        rewardChoices: ['suit_wind_2', 'suit_clover_4', 'shrine_extra_pick'],
+        rewardChoices: ['suit_wind_2', 'ws_hermes_cai', 'shrine_extra_pick'],
         rewardMaxRerolls: 2,
         rewardRerollsLeft: [2, 2, 2],
         rewardRerolled: [false, false, false],
-        rewardSeenThisShrine: ['suit_wind_2', 'suit_clover_4', 'shrine_extra_pick'],
+        rewardSeenThisShrine: ['suit_wind_2', 'ws_hermes_cai', 'shrine_extra_pick'],
         shrinePickedIds: [],
         shrinePickedNames: [],
-        shrineTotalPicks: 2,
-        shrinePicksLeft: 2,
+        shrineTotalPicks: 3,
+        shrinePicksLeft: 3,
         extraShrinePicksPending: 0,
         pendingNotice: null,
         battlesWon: 4,
@@ -872,18 +1366,23 @@ window.RogueMode = (function () {
     const actObj = actOf(activeRun.act);
     const node = nodeOf(activeRun.act, activeRun.nodeIdx);
     const isShrine = activeRun.screen === 'reward';
+    const isWorkshop = activeRun.screen === 'workshop';
     playTransition({
-      kind: isShrine ? 'to_shrine' : 'depart',
-      tone: isShrine ? 'shrine' : 'warm',
-      iconSvg: isShrine ? nodeIconSvg('reward') : (ACT_ICON_SVG[actObj.act] || COMPASS_SVG),
-      kicker: isShrine ? ('REWARD SHRINE · ' + node.label) : ('ACT ' + actObj.roman + ' · ' + actObj.name),
-      title: isShrine ? (node.name + ' · 续行馈赠') : ('续行梦旅 · ' + node.label),
+      kind: isShrine ? 'to_shrine' : isWorkshop ? 'to_workshop' : 'depart',
+      tone: isShrine ? 'shrine' : isWorkshop ? 'workshop' : 'warm',
+      iconSvg: isShrine ? nodeIconSvg('reward') : isWorkshop ? nodeIconSvg('workshop') : (ACT_ICON_SVG[actObj.act] || COMPASS_SVG),
+      kicker: isShrine ? ('REWARD SHRINE · ' + node.label) : isWorkshop ? ('DREAM WORKSHOP · ' + node.label) : ('ACT ' + actObj.roman + ' · ' + actObj.name),
+      title: isShrine ? (node.name + ' · 续行馈赠') : isWorkshop ? (node.name + ' · 织梦工坊') : ('续行梦旅 · ' + node.label),
       sub: node.name + '（' + NODE_FULL[node.type] + '）',
       swapMs: 420, holdMs: 290, outMs: 470
     }, () => {
       discardSel = [];
       voluntaryDiscard = false;
+      wsBrewSel = [];
+      wsBrewBusy = false;
+      wsNotice = '';
       if (activeRun.screen === 'reward') view = 'reward';
+      else if (activeRun.screen === 'workshop') { ensureWorkshopState(activeRun); view = 'workshop'; }
       else if (activeRun.screen === 'victory') view = 'victory';
       else if (activeRun.screen === 'defeat') view = 'defeat';
       else view = 'camp';
@@ -1098,6 +1597,17 @@ window.RogueMode = (function () {
     if (nextNode.type === 'reward') {
       activeRun.rewardChoices = rollRewardChoices(activeRun);
       activeRun.screen = 'reward';
+    } else if (nextNode.type === 'workshop') {
+      activeRun.workshop = createWorkshopState(activeRun);
+      wsTab = 'brew';
+      wsPrevTabIdx = 0;
+      wsBrewSel = [];
+      wsBrewBusy = false;
+      wsActionBusy = false;
+      wsLastBar = [0, 0, 0, 0];
+      wsBornRelicKey = '';
+      wsNotice = '';
+      activeRun.screen = 'workshop';
     } else {
       activeRun.screen = 'camp';
     }
@@ -1133,17 +1643,84 @@ window.RogueMode = (function () {
     };
   }
 
-  /* 从战斗结算弹层点击「继续远征」进入下一屏幕（营地 / 奖励 / 通关 / 失败） */
+  /* 从战斗结算弹层点击「继续远征」进入下一屏幕（营地 / 奖励 / 工坊 / 通关 / 失败） */
   function proceedAfterBattle() {
     if (!activeRun) { openTitle(); return; }
     discardSel = [];
     voluntaryDiscard = false;
+    wsBrewSel = [];
+    wsBrewBusy = false;
+    wsActionBusy = false;
+    wsLastBar = [0, 0, 0, 0];
+    wsBornRelicKey = '';
+    wsNotice = '';
     if (activeRun.screen === 'reward') view = 'reward';
+    else if (activeRun.screen === 'workshop') { ensureWorkshopState(activeRun); view = 'workshop'; }
     else if (activeRun.screen === 'victory') view = 'victory';
     else if (activeRun.screen === 'defeat') view = 'defeat';
     else view = 'camp';
     render();
     notifyPlaque();
+  }
+
+  /* 离开织梦工坊 → 若还有未用完次数则弹出二次确认；确认后推进至下一节点（X-5 精英营地） */
+  function leaveWorkshop() {
+    if (!activeRun || wsBrewBusy || wsActionBusy) return;
+    const ws = ensureWorkshopState(activeRun);
+    if (ws && typeof window !== 'undefined' && typeof window.confirm === 'function') {
+      const rem = [];
+      if ((ws.brewLeft | 0) > 0 && (activeRun.pack || []).length >= 3) rem.push('秘酿淬炼 ' + ws.brewLeft + ' 次');
+      if ((ws.cardLeft | 0) > 0 && (activeRun.pack || []).length > 0) rem.push('卡牌重洗 ' + ws.cardLeft + ' 次');
+      const hasReforgeableRelic = (activeRun.relics || []).some((id) => {
+        const r = RELIC_MAP[id];
+        return r && !r.instant && !r.secret;
+      });
+      if ((ws.relicLeft | 0) > 0 && hasReforgeableRelic) rem.push('祝福重铸 ' + ws.relicLeft + ' 次');
+      if (rem.length) {
+        if (!window.confirm('当前织梦工坊尚有未使用的次数（' + rem.join('、') + '），离开后将无法返回本站。确定要离开工坊吗？')) {
+          return;
+        }
+      }
+    }
+    const RE = window.RogueEngine;
+    activeRun.workshop = null;
+    wsBrewSel = [];
+    wsBrewBusy = false;
+    wsActionBusy = false;
+    wsLastBar = [0, 0, 0, 0];
+    wsBornRelicKey = '';
+    wsNotice = '';
+    const maxNodeIdx = activeRun.isTutorial ? (TUTORIAL_ACT.nodes.length - 1) : 6;
+    activeRun.nodeIdx = Math.min(maxNodeIdx, activeRun.nodeIdx + 1);
+    activeRun.screen = 'camp';
+    enterCampPool(activeRun, []);
+
+    const modsAfter = RE.compileMods(activeRun.relics);
+    const totalCapAfter = RE.MAX_LOADOUT + modsAfter.packCap;
+    const overAfter = Math.max(0, activeRun.pack.length - totalCapAfter);
+    const nextNode = nodeOf(activeRun.act, activeRun.nodeIdx);
+    activeRun.pendingNotice = {
+      kind: 'info',
+      title: '织梦工坊整备完毕 · 前往 ' + nextNode.label + ' ' + nextNode.name,
+      body: overAfter > 0
+        ? ('当前行囊共 ' + activeRun.pack.length + ' 张牌，超出总上限 ' + totalCapAfter + ' 张，请先至少弃置 ' + overAfter + ' 张回公共牌堆后再挑出战手牌。')
+        : ('行囊共 ' + activeRun.pack.length + ' 张牌已整理完毕，请挑选下一战的出战手牌迎战 ' + nextNode.name + '！')
+    };
+    recordProgress(activeRun.act, activeRun.nodeIdx, false);
+    saveRun(activeRun);
+    playTransition({
+      kind: 'from_workshop',
+      tone: 'workshop',
+      iconSvg: CAMP_LANTERN_SVG,
+      kicker: 'WORKSHOP COMPLETE',
+      title: overAfter > 0 ? '工坊闭炉 · 前往弃牌整备' : ('整装出发 · 前往 ' + nextNode.label),
+      sub: nextNode.name + '（' + NODE_FULL[nextNode.type] + '）',
+      swapMs: 430, holdMs: 310, outMs: 480
+    }, () => {
+      view = 'camp';
+      render();
+      notifyPlaque();
+    });
   }
 
   /* 领取奖励关选项（严格唯一，支持「双星祈愿」三选二与「重铸沙漏」多刷新） */
@@ -1199,7 +1776,7 @@ window.RogueMode = (function () {
     } else {
       activeRun.relics.push(r.id);
       if (r.id === 'shrine_extra_pick') {
-        activeRun.extraShrinePicksPending = (activeRun.extraShrinePicksPending | 0) + 1;
+        activeRun.extraShrinePicksPending = (activeRun.extraShrinePicksPending | 0) + 2;
       }
       if (r.id === 'shrine_reroll_plus_1') {
         activeRun.rewardMaxRerolls = (activeRun.rewardMaxRerolls || 1) + 1;
@@ -1218,71 +1795,95 @@ window.RogueMode = (function () {
     activeRun.shrinePicksLeft = nextPicksLeft;
     const remainingSlots = (activeRun.rewardChoices || []).filter((cid) => activeRun.shrinePickedIds.indexOf(cid) < 0);
 
-    // 若「双星祈愿」生效且本座神龛还有待选次数，留在神龛继续选下一张！
-    if (nextPicksLeft > 0 && remainingSlots.length > 0) {
+    const finalizeAfterPick = (synthesizedWorld) => {
+      if (synthesizedWorld) {
+        if (activeRun.shrinePickedNames.indexOf('世界') < 0) activeRun.shrinePickedNames.push('世界');
+        bodyNote = '八曜归穹！已合成隐藏终极祝福「世界」，获得牌海全部 8 张彩卡并激活全花色 IV 阶效果！';
+      }
+      // 若「星辰之愿」生效且本座神龛还有待选次数，留在神龛继续选下一张！
+      const availAfter = (activeRun.rewardChoices || []).filter((cid) => {
+        if (activeRun.shrinePickedIds.indexOf(cid) >= 0) return false;
+        // 合成「世界」后，槽位里若还剩其它花色流派卡则自动跳过
+        if (activeRun.relics.indexOf('the_world') >= 0 && RELIC_MAP[cid] && RELIC_MAP[cid].cat === 'suit') return false;
+        return true;
+      });
+      if (nextPicksLeft > 0 && availAfter.length > 0) {
+        saveRun(activeRun);
+        if (!synthesizedWorld) playSfx('shrine_pick');
+        renderReward();
+        notifyPlaque();
+        return;
+      }
+
+      const pickedSummaryNames = activeRun.shrinePickedNames.slice();
+      activeRun.rewardChoices = null;
+      activeRun.rewardRerolled = null;
+      activeRun.rewardRerollsLeft = null;
+      activeRun.rewardSeenThisShrine = null;
+      activeRun.shrinePickedIds = null;
+      activeRun.shrinePickedNames = null;
+      activeRun.shrinePicksLeft = 0;
+      activeRun.shrineTotalPicks = 1;
+
+      const maxNodeIdx = activeRun.isTutorial ? (TUTORIAL_ACT.nodes.length - 1) : 6;
+      activeRun.nodeIdx = Math.min(maxNodeIdx, activeRun.nodeIdx + 1);
+      activeRun.screen = 'camp';
+      enterCampPool(activeRun, []);
+      const modsAfter = RE.compileMods(activeRun.relics);
+      const totalCapAfter = RE.MAX_LOADOUT + modsAfter.packCap;
+      /* 教学关专属：若步入 T-3 营地前牌数未超上限，顺手补足至 totalCap + 2 张演示牌，保证玩家亲手体验一次「步骤 ① 强制弃牌 → 步骤 ② 手动挑牌」 */
+      if (activeRun.isTutorial && activeRun.pack.length <= totalCapAfter) {
+        const needDemo = (totalCapAfter + 2) - activeRun.pack.length;
+        const demoRecipe = [];
+        for (let di = 0; di < needDemo; di++) demoRecipe.push(di === 0 ? '金' : '普');
+        const demoCards = RE.rollCardsFromRemaining(allOwnedIds(activeRun), demoRecipe);
+        if (demoCards.length) enterCampPool(activeRun, demoCards.map((c) => c.id));
+      }
+      const overAfter = Math.max(0, activeRun.pack.length - totalCapAfter);
+      if (overAfter > 0) {
+        bodyNote += ' · 当前共 ' + activeRun.pack.length + ' 张牌（总上限 ' + totalCapAfter + ' 张），请先至少弃置 ' + overAfter + ' 张。';
+      }
+      const multiPicked = pickedSummaryNames.length > 1;
+      activeRun.pendingNotice = activeRun.isTutorial
+        ? null
+        : {
+            kind: 'win',
+            title: synthesizedWorld
+              ? '✦ 终极合成 · 获得「世界」（全 8 彩卡 + 全流派 IV 阶）'
+              : multiPicked
+                ? ('✦ 星辰之愿 · 获得「' + pickedSummaryNames.join('」「') + '」')
+                : (r.icon + ' 获得「' + r.name + '」'),
+            body: bodyNote
+          };
+      recordProgress(activeRun.act, activeRun.nodeIdx, false);
       saveRun(activeRun);
-      playSfx('shrine_pick');
-      renderReward();
+      if (!synthesizedWorld) playSfx('shrine_pick');
+      const nextNodeAfter = nodeOf(activeRun.act, activeRun.nodeIdx);
+      const leadIcon = synthesizedWorld ? relicIconSvg('the_world') : relicIconSvg(r.id);
+      playTransition({
+        kind: 'from_shrine',
+        tone: 'shrine',
+        silentSfx: true,
+        iconSvg: leadIcon,
+        kicker: synthesizedWorld ? 'MAJOR ARCANA · XXI' : multiPicked ? 'STAR WISH ENGRAVED' : 'BLESSING ENGRAVED',
+        title: synthesizedWorld ? '「世界」已降临行囊' : '祝福已刻入行囊',
+        sub: '✦ ' + pickedSummaryNames.join(' · ') + '　→　前往 ' + nextNodeAfter.label + ' ' + nextNodeAfter.name,
+        swapMs: 430, holdMs: 320, outMs: 480
+      }, () => {
+        view = 'camp';
+        render();
+        notifyPlaque();
+      });
+    };
+
+    /* 检查是否刚刚集齐全部 8 种不同花色流派 → 立即奏响终极彩蛋「世界」合成仪式！ */
+    if (canSynthesizeTheWorld(activeRun)) {
+      saveRun(activeRun);
       notifyPlaque();
+      showWorldCeremony(() => finalizeAfterPick(true));
       return;
     }
-
-    const pickedSummaryNames = activeRun.shrinePickedNames.slice();
-    activeRun.rewardChoices = null;
-    activeRun.rewardRerolled = null;
-    activeRun.rewardRerollsLeft = null;
-    activeRun.rewardSeenThisShrine = null;
-    activeRun.shrinePickedIds = null;
-    activeRun.shrinePickedNames = null;
-    activeRun.shrinePicksLeft = 0;
-    activeRun.shrineTotalPicks = 1;
-
-    const maxNodeIdx = activeRun.isTutorial ? (TUTORIAL_ACT.nodes.length - 1) : 6;
-    activeRun.nodeIdx = Math.min(maxNodeIdx, activeRun.nodeIdx + 1);
-    activeRun.screen = 'camp';
-    const modsAfter = RE.compileMods(activeRun.relics);
-    const totalCapAfter = RE.MAX_LOADOUT + modsAfter.packCap;
-    /* 教学关专属：若步入 T-3 营地前牌数未超上限，顺手补足至 totalCap + 2 张演示牌，保证玩家亲手体验一次「步骤 ① 强制弃牌 → 步骤 ② 手动挑牌」 */
-    if (activeRun.isTutorial && activeRun.pack.length <= totalCapAfter) {
-      const needDemo = (totalCapAfter + 2) - activeRun.pack.length;
-      const demoRecipe = [];
-      for (let di = 0; di < needDemo; di++) demoRecipe.push(di === 0 ? '金' : '普');
-      const demoCards = RE.rollCardsFromRemaining(allOwnedIds(activeRun), demoRecipe);
-      if (demoCards.length) enterCampPool(activeRun, demoCards.map((c) => c.id));
-    }
-    const overAfter = Math.max(0, activeRun.pack.length - totalCapAfter);
-    if (overAfter > 0) {
-      bodyNote += ' · 当前共 ' + activeRun.pack.length + ' 张牌（总上限 ' + totalCapAfter + ' 张），请先至少弃置 ' + overAfter + ' 张。';
-    }
-    const multiPicked = pickedSummaryNames.length > 1;
-    activeRun.pendingNotice = activeRun.isTutorial
-      ? null
-      : {
-          kind: 'win',
-          title: multiPicked
-            ? ('✦ 双星祈愿 · 获得「' + pickedSummaryNames.join('」与「') + '」')
-            : (r.icon + ' 获得「' + r.name + '」'),
-          body: bodyNote
-        };
-    recordProgress(activeRun.act, activeRun.nodeIdx, false);
-    saveRun(activeRun);
-    playSfx('shrine_pick');
-    const nextNodeAfter = nodeOf(activeRun.act, activeRun.nodeIdx);
-    const leadIcon = relicIconSvg(r.id);
-    playTransition({
-      kind: 'from_shrine',
-      tone: 'shrine',
-      silentSfx: true,
-      iconSvg: leadIcon,
-      kicker: multiPicked ? 'DOUBLE BLESSING ENGRAVED' : 'BLESSING ENGRAVED',
-      title: '祝福已刻入行囊',
-      sub: '✦ ' + pickedSummaryNames.join(' · ') + '　→　前往 ' + nextNodeAfter.label + ' ' + nextNodeAfter.name,
-      swapMs: 430, holdMs: 320, outMs: 480
-    }, () => {
-      view = 'camp';
-      render();
-      notifyPlaque();
-    });
+    finalizeAfterPick(false);
   }
 
   /* 发起当前节点的战斗 */
@@ -1309,6 +1910,33 @@ window.RogueMode = (function () {
         activeRun.rewardChoices = activeRun.rewardChoices || rollRewardChoices(activeRun);
         activeRun.screen = 'reward';
         view = 'reward';
+        saveRun(activeRun);
+        render();
+      });
+      return;
+    }
+
+    if (node.type === 'workshop') {
+      playTransition({
+        kind: 'to_workshop',
+        tone: 'workshop',
+        iconSvg: nodeIconSvg('workshop'),
+        kicker: 'DREAM WORKSHOP · ' + node.label,
+        title: node.name + ' · 织梦工坊',
+        sub: '祝福重铸 · 卡牌重洗 · 秘酿淬炼',
+        swapMs: 440, holdMs: 330, outMs: 490
+      }, () => {
+        ensureWorkshopState(activeRun);
+        wsTab = 'brew';
+        wsPrevTabIdx = 0;
+        wsBrewSel = [];
+        wsBrewBusy = false;
+        wsActionBusy = false;
+        wsLastBar = [0, 0, 0, 0];
+        wsBornRelicKey = '';
+        wsNotice = '';
+        activeRun.screen = 'workshop';
+        view = 'workshop';
         saveRun(activeRun);
         render();
       });
@@ -1459,8 +2087,10 @@ window.RogueMode = (function () {
     }).join('');
 
     const baseHtml = baseItems.map((r) =>
-      '<span class="rg-relic-pill is-' + r.cat + '" title="' + esc(r.desc) + '">'
-      + '<i class="rg-rp-ico" aria-hidden="true">' + relicIconSvg(r.id) + '</i><b>' + esc(r.name) + '</b></span>'
+      '<span class="rg-relic-pill is-' + (r.id === 'the_world' ? 'world' : r.cat) + '" title="' + esc(r.desc) + '">'
+      + '<i class="rg-rp-ico" aria-hidden="true">' + relicIconSvg(r.id) + '</i><b>' + esc(r.name) + '</b>'
+      + (r.id === 'the_world' ? '<em class="rg-rp-tier">XXI</em>' : '')
+      + '</span>'
     ).join('');
 
     return '<div class="rg-relics-list">' + suitHtml + baseHtml + '</div>';
@@ -1475,7 +2105,7 @@ window.RogueMode = (function () {
     const rulesData = [
       { no: '01', title: '64 张大牌池全局守恒', desc: '8 花色 ×（4 普 · 3 金 · 1 彩）；卡包里的牌物理封存，绝不会落入敌手。' },
       { no: '02', title: '牌包即命条与保险箱', desc: '战后全数入包整理，每战携 1~5 张出战、留存至多 5 张火种；牌尽包空方为梦醒。' },
-      { no: '03', title: '唯一梦境祝福与破局奇物', desc: '宝箱神龛三选一且永不重复，精英掉落 15% 普 / 80% 金 / 5% 彩，构筑专属流派。' }
+      { no: '03', title: '神龛祝福与织梦工坊', desc: '每幕历经神龛三选一与「织梦工坊」（祝福整系重铸 / 5 次同品质重洗 / 3 次秘酿淬炼），打造专属构筑。' }
     ];
     const rulesListHtml = rulesData.map((p, i) =>
       '<div class="rg-ledger-item">'
@@ -1523,12 +2153,14 @@ window.RogueMode = (function () {
     const codexStarSvg = '<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.6l1.8 4.6L16.4 9l-4.6 1.8L10 15.4l-1.8-4.6L3.6 9l4.6-1.8L10 2.6z"/><path d="M15.4 13.4l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8z"/></svg>';
     const playTutSvg = '<svg viewBox="0 0 20 20" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M6.2 4.6a1 1 0 0 1 1.5-.86l8.1 4.9a1 1 0 0 1 0 1.72l-8.1 4.9A1 1 0 0 1 6.2 14.4V4.6z"/></svg>';
 
-    /* 构建祝福图鉴弹窗内容（直接读取 RELICS + SUIT_META，保证与游戏规则 100% 同步） */
+    /* 构建祝福图鉴弹窗内容（直接读取 RELICS + SUIT_META；隐藏彩蛋「世界」仅在获得过 1 次后显现） */
     const baseByCat = (cat) => RELICS.filter((r) => r.cat === cat);
     const codexRuleList = baseByCat('rule');
     const codexBlessList = baseByCat('bless');
     const codexSupList = baseByCat('supply');
     const codexSuitList = RELICS.filter((r) => r.cat === 'suit');
+    const showSecretWorld = !!st.worldUnlocked;
+    const codexVisibleTotal = RELICS.length + (showSecretWorld ? 1 : 0);
 
     const renderBaseCodexCards = (list) => list.map((r) =>
       '<article class="rg-cx-item is-' + r.cat + '">'
@@ -1539,6 +2171,18 @@ window.RogueMode = (function () {
       + '<p>' + esc(r.desc) + '</p>'
       + '</div></article>'
     ).join('');
+
+    const codexWorldHtml = showSecretWorld
+      ? '<div class="rg-cx-sec rg-cx-world-sec" data-cx-sec="secret">'
+        + '<div class="rg-cx-sec-head"><h4>隐藏彩蛋 · 大阿尔克那 XXI</h4><span>集齐全部 8 种不同花色流派时自动触发合成</span></div>'
+        + '<article class="rg-cx-item is-world">'
+        + '<div class="rg-cx-ico" aria-hidden="true">' + relicIconSvg('the_world') + '</div>'
+        + '<div class="rg-cx-body">'
+        + '<div class="rg-cx-top"><b>' + esc(THE_WORLD_RELIC.name) + '</b><span class="rg-cx-tag is-world">已解锁彩蛋</span></div>'
+        + '<p>' + esc(THE_WORLD_RELIC.desc) + '</p>'
+        + '</div></article>'
+        + '</div>'
+      : '';
 
     const codexSuitGroupsHtml = Object.keys(SUIT_META).map((sym) => {
       const sm = SUIT_META[sym];
@@ -1567,7 +2211,7 @@ window.RogueMode = (function () {
       + '<div class="rg-hero-eyebrow"><span class="rg-star-dot" aria-hidden="true">✦</span><span>DREAM EXPEDITION</span></div>'
       + '<div class="rg-hero-pills">'
       + '<button type="button" class="rg-tut-pill' + (st.runs === 0 ? ' is-fresh' : '') + '" id="rgTutStartBtn" title="3 站浓缩教学关，随时可退出，不影响正式存档">' + playTutSvg + '<span>新手教学</span></button>'
-      + '<button type="button" class="rg-rules-pill rg-codex-pill" id="rgCodexOpenBtn" title="查看全部 47 项梦境祝福、奇物与八花色四阶流派说明">' + codexStarSvg + '<span>祝福图鉴</span></button>'
+      + '<button type="button" class="rg-rules-pill rg-codex-pill" id="rgCodexOpenBtn" title="查看全部 ' + codexVisibleTotal + ' 项梦境祝福、奇物与八花色四阶流派说明">' + codexStarSvg + '<span>祝福图鉴</span></button>'
       + '<button type="button" class="rg-rules-pill" id="rgRulesOpenBtn" title="查看梦境远征规则">' + rulesBookSvg + '<span>远征规则</span></button>'
       + '</div>'
       + '</div>'
@@ -1604,18 +2248,20 @@ window.RogueMode = (function () {
       + '<div class="rg-rules-modal" id="rgCodexModal" role="dialog" aria-modal="true" aria-labelledby="rgCodexTitle" hidden>'
       + '<div class="rg-rm-card rg-cx-modal-card">'
       + '<div class="rg-rm-head">'
-      + '<div><span class="rg-kicker">BLESSINGS ARCHIVE · 共 ' + RELICS.length + ' 项</span><h3 id="rgCodexTitle">梦境祝福图鉴</h3></div>'
+      + '<div><span class="rg-kicker">BLESSINGS ARCHIVE · 共 ' + codexVisibleTotal + ' 项</span><h3 id="rgCodexTitle">梦境祝福图鉴</h3></div>'
       + '<button type="button" class="rg-rm-close" id="rgCodexCloseBtn" aria-label="关闭祝福图鉴">✕</button>'
       + '</div>'
       + '<div class="rg-cx-tabs" id="rgCodexTabs" role="tablist">'
-      + '<button type="button" class="rg-cx-tab is-on" data-cx-tab="all">全部 (' + RELICS.length + ')</button>'
+      + '<button type="button" class="rg-cx-tab is-on" data-cx-tab="all">全部 (' + codexVisibleTotal + ')</button>'
+      + (showSecretWorld ? '<button type="button" class="rg-cx-tab is-world-tab" data-cx-tab="secret">✦ 隐藏彩蛋 (1)</button>' : '')
       + '<button type="button" class="rg-cx-tab" data-cx-tab="suit">八花色流派 (' + codexSuitList.length + ')</button>'
       + '<button type="button" class="rg-cx-tab" data-cx-tab="rule">打破规则 (' + codexRuleList.length + ')</button>'
       + '<button type="button" class="rg-cx-tab" data-cx-tab="bless">梦境祝福 (' + codexBlessList.length + ')</button>'
       + '<button type="button" class="rg-cx-tab" data-cx-tab="supply">牌库补给 (' + codexSupList.length + ')</button>'
       + '</div>'
       + '<div class="rg-cx-scroll" id="rgCodexBody">'
-      + '<div class="rg-cx-sec" data-cx-sec="rule"><div class="rg-cx-sec-head"><h4>打破规则</h4><span>改写牌包、手牌、敌人或神龛底层规则</span></div><div class="rg-cx-grid">' + renderBaseCodexCards(codexRuleList) + '</div></div>'
+      + codexWorldHtml
+      + '<div class="rg-cx-sec" data-cx-sec="rule"><div class="rg-cx-sec-head"><h4>打破规则</h4><span>改写牌包、手牌、敌人、神龛或工坊底层规则</span></div><div class="rg-cx-grid">' + renderBaseCodexCards(codexRuleList) + '</div></div>'
       + '<div class="rg-cx-sec" data-cx-sec="bless"><div class="rg-cx-sec-head"><h4>梦境祝福</h4><span>全局常驻战斗增益与信息优势</span></div><div class="rg-cx-grid">' + renderBaseCodexCards(codexBlessList) + '</div></div>'
       + '<div class="rg-cx-sec" data-cx-sec="supply"><div class="rg-cx-sec-head"><h4>牌库补给与淬炼</h4><span>即时扩充或淬炼你的 64 张守恒行囊</span></div><div class="rg-cx-grid">' + renderBaseCodexCards(codexSupList) + '</div></div>'
       + '<div class="rg-cx-sec" data-cx-sec="suit"><div class="rg-cx-sec-head"><h4>八花色四阶流派</h4><span>严格按 I → II → III → IV 阶解锁（绝不越级），已开启花色更高阶享有高权重，同趟自由混搭不限数量</span></div><div class="rg-cx-suit-grid">' + codexSuitGroupsHtml + '</div></div>'
@@ -1779,6 +2425,9 @@ window.RogueMode = (function () {
     const run = activeRun;
     if (!run) { openTitle(); return; }
     const mods = RE.compileMods(run.relics);
+    const brewMax = mods.wsBrewMax || 3;
+    const cardMax = mods.wsCardMax || 5;
+    const relicMax = mods.wsRelicMax || 1;
     const totalCap = RE.MAX_LOADOUT + mods.packCap;
     const actObj = actOf(run.act);
     const node = nodeOf(run.act, run.nodeIdx);
@@ -1801,6 +2450,33 @@ window.RogueMode = (function () {
     if (!isBoss && mods.enemyHandMinus > 0 && effRecipe.length > 2) {
       effRecipe = effRecipe.slice(0, effRecipe.length - Math.min(mods.enemyHandMinus, effRecipe.length - 2));
     }
+    if (node.type === 'workshop') {
+      playTransition({
+        kind: 'to_workshop',
+        tone: 'workshop',
+        iconSvg: nodeIconSvg('workshop'),
+        kicker: 'DREAM WORKSHOP · ' + node.label,
+        title: node.name + ' · 织梦工坊',
+        sub: '祝福重铸 · 卡牌重洗 · 秘酿淬炼',
+        swapMs: 440, holdMs: 330, outMs: 490
+      }, () => {
+        ensureWorkshopState(activeRun);
+        wsTab = 'brew';
+        wsPrevTabIdx = 0;
+        wsBrewSel = [];
+        wsBrewBusy = false;
+        wsActionBusy = false;
+        wsLastBar = [0, 0, 0, 0];
+        wsBornRelicKey = '';
+        wsNotice = '';
+        activeRun.screen = 'workshop';
+        view = 'workshop';
+        saveRun(activeRun);
+        render();
+      });
+      return;
+    }
+
     const ladder = ['easy', 'normal', 'hard', 'nightmare'];
     const baseIdx = ladder.indexOf(node.ai || 'easy');
     const effAi = (!isBoss && mods.enemyAiDown > 0 && baseIdx >= 0)
@@ -2244,7 +2920,7 @@ window.RogueMode = (function () {
     justRerolledSlot = -1;
 
     const multiBannerHtml = totalPicks > 1
-      ? '<div class="rg-shrine-bonus-bar"><strong>✦ 双星祈愿生效中！</strong><span>本座神龛共可挑选 <b>' + totalPicks + '</b> 项祝福（还可再选 <b>' + picksLeft + '</b> 项）</span></div>'
+      ? '<div class="rg-shrine-bonus-bar"><strong>✦ 星辰之愿生效中！</strong><span>本座神龛共可挑选 <b>' + totalPicks + '</b> 项祝福（还可再选 <b>' + picksLeft + '</b> 项）</span></div>'
       : '';
 
     hostEl.innerHTML = '<div class="rg-reward-wrap">'
@@ -2330,6 +3006,444 @@ window.RogueMode = (function () {
     });
   }
 
+  /* ---------- 织梦工坊界面（方案 A 海畔虹吸秘酿氛围 + 方案 B 三标签清爽和纸工作台） ---------- */
+  function cardShortName(cid) {
+    const c = window.RogueEngine ? window.RogueEngine.cardFromId(cid) : null;
+    if (!c) return String(cid || '');
+    const m = window.CardArt ? CardArt.meta(c.type) : { title: c.type };
+    return m.title + '·' + c.q;
+  }
+
+  function renderWorkshop(opts) {
+    const run = activeRun;
+    if (!run) { openTitle(); return; }
+    const RE = window.RogueEngine;
+    const ws = ensureWorkshopState(run);
+    const node = nodeOf(run.act, run.nodeIdx);
+    const mods = RE.compileMods(run.relics);
+    const brewMax = mods.wsBrewMax || 3;
+    const cardMax = mods.wsCardMax || 5;
+    const relicMax = mods.wsRelicMax || 1;
+    const totalCap = RE.MAX_LOADOUT + mods.packCap;
+    const overCnt = Math.max(0, (run.pack || []).length - totalCap);
+    const tabSwapCls = (opts && opts.tabSwap) ? ' is-tab-swap' : '';
+    const brewJustFinished = !!(opts && opts.brewReveal);
+
+    // 清理失效的秘酿已选卡 ID
+    wsBrewSel = wsBrewSel.filter((id) => (run.pack || []).indexOf(id) >= 0 && id.indexOf('|彩|') < 0).slice(0, 2);
+
+    const tabIcons = {
+      brew: '<svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 3h5M8.5 3v3.8L5 13.4A2.2 2.2 0 0 0 6.9 16.8h6.2A2.2 2.2 0 0 0 15 13.4l-3.5-6.6V3"/><path d="M6.6 12.2h6.8" opacity="0.7"/></svg>',
+      card: '<svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.2" y="4.5" width="9.2" height="12.5" rx="1.8"/><path d="M12.4 6.6h2.6a1.8 1.8 0 0 1 1.8 1.8v6.8a1.8 1.8 0 0 1-1.8 1.8h-4.6"/><path d="M14.2 3.2l1.8 1.6-1.8 1.6"/></svg>',
+      relic: '<svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.6l1.9 4.7 4.7 1.9-4.7 1.9-1.9 4.7-1.9-4.7-4.7-1.9 4.7-1.9L10 2.6z"/><circle cx="15.6" cy="4.4" r="1.1" fill="currentColor" stroke="none"/></svg>'
+    };
+
+    const siphonSvg = '<svg class="rg-ws-siphon-svg" viewBox="0 0 120 120" fill="none" aria-hidden="true">'
+      + '<defs>'
+      + '<radialGradient id="wsOrbGlow" cx="50%" cy="52%" r="50%"><stop offset="0%" stop-color="#f8d284" stop-opacity="0.92"/><stop offset="55%" stop-color="#d88f38" stop-opacity="0.48"/><stop offset="100%" stop-color="#b26824" stop-opacity="0"/></radialGradient>'
+      + '<linearGradient id="wsBrass" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#e4be74"/><stop offset="50%" stop-color="#b8843c"/><stop offset="100%" stop-color="#8a5d24"/></linearGradient>'
+      + '</defs>'
+      + '<circle class="ws-aura" cx="60" cy="60" r="46" fill="url(#wsOrbGlow)"/>'
+      + '<circle class="ws-ring-out" cx="60" cy="60" r="44" stroke="url(#wsBrass)" stroke-width="1.2" stroke-dasharray="3.5 4.5" opacity="0.72"/>'
+      + '<path d="M36 96h48M42 96V76c0-6 4-10 10-10h16c6 0 10 4 10 10v20" stroke="url(#wsBrass)" stroke-width="2.1" stroke-linecap="round"/>'
+      + '<path d="M47 22h26l-3.5 22c-.6 4.8-4.5 8.5-9.5 8.5s-8.9-3.7-9.5-8.5L47 22z" stroke="url(#wsBrass)" stroke-width="2" fill="rgba(255,248,232,0.22)"/>'
+      + '<path class="ws-liq-top" d="M49.5 34h21l-1.5 9.5c-.5 3.6-3.7 6.3-9 6.3s-8.5-2.7-9-6.3L49.5 34z" fill="#c9802e" fill-opacity="0.58"/>'
+      + '<circle cx="60" cy="72" r="15.5" stroke="url(#wsBrass)" stroke-width="2" fill="rgba(255,248,232,0.18)"/>'
+      + '<path class="ws-liq-bot" d="M46 73.5c3-2 7-2 14 0s11 2 14 0a14.5 14.5 0 0 1-28 0z" fill="#e5a23e" fill-opacity="0.68"/>'
+      + '<line x1="60" y1="48" x2="60" y2="82" stroke="url(#wsBrass)" stroke-width="1.8" stroke-linecap="round"/>'
+      + '<circle class="ws-b1" cx="55" cy="40" r="2.1" fill="#fff2cf"/>'
+      + '<circle class="ws-b2" cx="64" cy="36" r="1.5" fill="#fff2cf"/>'
+      + '<circle class="ws-b3" cx="59" cy="27" r="1.8" fill="#fbe0a0"/>'
+      + '<path class="ws-flame" d="M60 88c2.6 2.8 3.6 4.6 3.6 6.2a3.6 3.6 0 1 1-7.2 0c0-1.6 1-3.4 3.6-6.2z" fill="#e68932"/>'
+      + '</svg>';
+
+    let panelHtml = '';
+    let targetBar = [0, 0, 0, 0];
+
+    if (wsTab === 'brew') {
+      const canOpenCrucible = (run.pack || []).length >= 3;
+      const c1 = wsBrewSel[0] ? RE.cardFromId(wsBrewSel[0]) : null;
+      const c2 = wsBrewSel[1] ? RE.cardFromId(wsBrewSel[1]) : null;
+      const ready = !!(c1 && c2 && ws.brewLeft > 0 && canOpenCrucible && !wsBrewBusy);
+      const pts = (c1 && c2) ? (c1.pts + c2.pts) : 0;
+      const tbl = pts ? getEffectiveBrewTable(run, pts) : null;
+      targetBar = tbl
+        ? [Math.round(tbl.empty * 100), Math.round(tbl.pu * 100), Math.round(tbl.jin * 100), Math.round(tbl.cai * 100)]
+        : [0, 0, 0, 0];
+      const initBar = wsLastBar;
+
+      const slotHtml = (idx, cid) => cid
+        ? '<div class="rg-ws-slot is-filled is-side-' + (idx === 0 ? 'l' : 'r') + '">' + cardTileHtml(cid, 'data-ws-unbrew="' + idx + '"', 'is-brew-sel') + '<span class="rg-ws-slot-tag">点击取下</span></div>'
+        : '<div class="rg-ws-slot is-empty is-side-' + (idx === 0 ? 'l' : 'r') + '"><i>' + (idx === 0 ? 'Ⅰ' : 'Ⅱ') + '</i><span>投入非彩卡</span></div>';
+
+      /* 纯四色进度条（黑=空 / 白=普 / 金=金 / 紫=彩），零文字说明，放牌/换牌丝滑伸缩过渡 */
+      const probBarHtml = '<div class="rg-ws-gauge' + (tbl ? ' is-active' : '') + '" id="rgWsGauge" role="img" aria-label="秘酿结果概率分布条">'
+        + '<span class="rg-ws-gseg seg-empty" data-seg="0" style="width:' + initBar[0] + '%" title="空 ' + targetBar[0] + '%"></span>'
+        + '<span class="rg-ws-gseg seg-pu" data-seg="1" style="width:' + initBar[1] + '%" title="普 ' + targetBar[1] + '%"></span>'
+        + '<span class="rg-ws-gseg seg-jin" data-seg="2" style="width:' + initBar[2] + '%" title="金 ' + targetBar[2] + '%"></span>'
+        + '<span class="rg-ws-gseg seg-cai" data-seg="3" style="width:' + initBar[3] + '%" title="彩 ' + targetBar[3] + '%"></span>'
+        + '</div>';
+
+      let lastBrewHtml = '';
+      if (ws.lastBrew) {
+        const lb = ws.lastBrew;
+        const isEmpty = lb.outcome === 'empty';
+        const resCls = isEmpty ? 'is-empty'
+          : lb.bonus >= 2 ? 'is-miracle'
+          : lb.bonus === 1 ? 'is-crit'
+          : lb.outcome === '彩' ? 'is-cai'
+          : lb.outcome === '金' ? 'is-jin' : 'is-pu';
+        const titleTxt = isEmpty
+          ? '烟尘逸散 · 炉中空空'
+          : lb.bonus >= 2 ? ('✦ 传说奇迹！' + lb.outcome + '卡 ×3 降临！')
+          : lb.bonus === 1 ? ('✦ 秘酿暴击！同品质 ' + lb.outcome + '卡 ×2！')
+          : lb.outcome === '彩' ? '✦ 虹彩出炉！秘酿大成！'
+          : lb.outcome === '金' ? '✦ 鎏金出炉！淬炼成功'
+          : '✦ 普卡出炉 · 稳妥凝形';
+        const subTxt = isEmpty
+          ? ('投入的「' + cardShortName(lb.inputs[0]) + '」与「' + cardShortName(lb.inputs[1]) + '」已化作星尘归还牌海')
+          : ('已收入行囊' + (lb.downgraded ? '（剩余池该品质已罄，已自动顺延保底补齐）' : ''));
+        const resCardsHtml = isEmpty
+          ? '<div class="rg-ws-smoke-pill">☁ 本次淬炼未凝成新牌</div>'
+          : '<div class="rg-ws-res-cards">' + lb.cards.map((cid, i) => cardTileHtml(cid, 'disabled style="animation-delay:' + (i * 95) + 'ms"', 'is-no-flip' + (brewJustFinished ? ' is-ws-reveal' : ''))).join('') + '</div>';
+        lastBrewHtml = '<div class="rg-ws-brew-result ' + resCls + (brewJustFinished ? ' is-fresh-pop' : '') + '">'
+          + '<div class="rg-ws-br-head"><strong>' + esc(titleTxt) + '</strong><span>' + esc(subTxt) + '</span></div>'
+          + resCardsHtml
+          + '</div>';
+      }
+
+      /* 已投入原料槽的牌从下方牌垫移入上方槽位，保证同 data-cid 唯一节点，支持 FLIP 真飞牌过渡动画！ */
+      const trayCardsHtml = (run.pack || []).filter((cid) => wsBrewSel.indexOf(cid) < 0).map((cid) => {
+        const isCai = cid.indexOf('|彩|') >= 0;
+        const cantPick = isCai || ws.brewLeft <= 0 || !canOpenCrucible || wsBrewBusy || wsBrewSel.length >= 2;
+        return cardTileHtml(
+          cid,
+          (isCai ? 'disabled title="彩卡不可投入秘酿炉"' : ('data-ws-brew-pick="1"' + (cantPick ? ' disabled' : ''))),
+          isCai ? 'is-ws-locked' : ''
+        );
+      }).join('');
+
+      panelHtml = '<div class="rg-ws-panel is-brew' + tabSwapCls + '">'
+        + '<div class="rg-ws-crucible-stage' + (wsBrewBusy ? ' is-brewing' : '') + '">'
+        + '<div class="rg-ws-slots-row">'
+        + slotHtml(0, wsBrewSel[0])
+        + '<div class="rg-ws-siphon-core">' + siphonSvg + '<span class="rg-ws-core-lbl">' + (wsBrewBusy ? '秘酿沸腾中…' : '虹吸秘酿炉') + '</span></div>'
+        + slotHtml(1, wsBrewSel[1])
+        + '</div>'
+        + probBarHtml
+        + '<div class="rg-ws-brew-cta">'
+        + (!canOpenCrucible ? '<span class="rg-ws-warn">⚠ 至少持有 3 张牌方可开炉（防止炉空断炊）</span>' : '')
+        + '<button type="button" class="dc-btn-primary rg-ws-go-btn" id="rgWsBrewGoBtn"' + (ready ? '' : ' disabled') + '>'
+        + (wsBrewBusy ? '正在萃取星尘…' : ws.brewLeft <= 0 ? ('本站秘酿次数已用完 (0/' + brewMax + ')') : (ready ? ('开启秘酿淬炼（剩余 ' + ws.brewLeft + '/' + brewMax + ' 次）') : '请先从下方行囊投入 2 张非彩卡'))
+        + '</button>'
+        + (wsBrewSel.length && !wsBrewBusy ? '<button type="button" class="dc-btn-ghost" id="rgWsBrewClearBtn">清空原料</button>' : '')
+        + '</div>'
+        + '</div>'
+        + lastBrewHtml
+        + '<div class="rg-ws-tray-box">'
+        + '<div class="rg-ws-tray-head"><h4>行囊原料池（共 ' + (run.pack || []).length + ' 张 · 仅普/金可投入）</h4><small>点击卡牌装入或取出秘酿槽</small></div>'
+        + '<div class="rg-cz-cards is-velvet-tray">' + (trayCardsHtml || '<div class="rg-empty-tip">行囊中暂无可投入卡牌</div>') + '</div>'
+        + '</div>'
+        + '</div>';
+    } else if (wsTab === 'card') {
+      const diffHtml = ws.lastCardLog
+        ? '<div class="rg-ws-log-pill">✦ 最近重洗：<span>' + esc(cardShortName(ws.lastCardLog.fromId)) + '</span> <i>→</i> <b>' + esc(cardShortName(ws.lastCardLog.toId)) + '</b></div>'
+        : '';
+      const trayCardsHtml = (run.pack || []).map((cid) => {
+        const isFresh = ws.lastCardId && ws.lastCardId === cid;
+        return cardTileHtml(
+          cid,
+          'data-ws-reforge-card="1"' + (ws.cardLeft <= 0 || wsActionBusy ? ' disabled' : ''),
+          isFresh ? 'is-ws-fresh' : ''
+        );
+      }).join('');
+      panelHtml = '<div class="rg-ws-panel is-card' + tabSwapCls + '">'
+        + '<div class="rg-ws-subhead">'
+        + '<div><h3>同品质卡牌重洗</h3><p>点选任意卡牌放回 64 张牌海，立即换取 1 张<strong>同品质、不同花色</strong>的新牌；支持连续重洗同一张牌。</p></div>'
+        + '<span class="rg-ws-charge' + (ws.cardLeft <= 0 ? ' is-empty' : '') + '">剩余 <b>' + ws.cardLeft + '</b> / ' + cardMax + ' 次</span>'
+        + '</div>'
+        + diffHtml
+        + '<div class="rg-ws-tray-box">'
+        + '<div class="rg-cz-cards is-velvet-tray">' + (trayCardsHtml || '<div class="rg-empty-tip">行囊中暂无卡牌</div>') + '</div>'
+        + '</div>'
+        + '</div>';
+    } else {
+      const uniqRelics = Array.from(new Set(run.relics || [])).filter((id) => !!RELIC_MAP[id]);
+      const suitGroups = Object.create(null);
+      const suitOrder = [];
+      const baseList = [];
+      uniqRelics.forEach((id) => {
+        const r = RELIC_MAP[id];
+        if (r.cat === 'suit') {
+          if (!suitGroups[r.suit]) { suitGroups[r.suit] = []; suitOrder.push(r.suit); }
+          suitGroups[r.suit].push(r);
+        } else if (!r.instant) {
+          baseList.push(r);
+        }
+      });
+
+      const unownedSuitCnt = Object.keys(SUIT_META).filter((s) => suitTierOfRun(run, s) === 0).length;
+      const suitCardsHtml = suitOrder.map((sym) => {
+        const list = suitGroups[sym].slice().sort((a, b) => a.tier - b.tier);
+        const top = list[list.length - 1];
+        const ico = window.CardArt ? CardArt.miniIconSvg(sym) : esc(sym);
+        const canDo = ws.relicLeft > 0 && unownedSuitCnt > 0 && !wsActionBusy;
+        const tierRange = list.length > 1 ? ('I ~ ' + TIER_ROMAN[top.tier] + ' 阶 · 共 ' + list.length + ' 枚') : (TIER_ROMAN[top.tier] + ' 阶');
+        const isBorn = wsBornRelicKey === ('suit:' + sym);
+        return '<article class="rg-ws-rel-card is-suit' + (isBorn ? ' is-ws-rel-born' : '') + '" data-rel-card="suit:' + esc(sym) + '" style="--suit-acc:' + top.suitAccent + '">'
+          + '<div class="rg-ws-rc-top"><span class="rg-ws-rc-ico">' + ico + '</span>'
+          + '<div><span class="rg-ws-rc-tag">花色流派 · 整系转职</span><h4>' + esc(top.suitLabel) + '流派（' + tierRange + '）</h4></div></div>'
+          + '<ul class="rg-ws-rc-tiers">' + list.map((x) => '<li><b>' + TIER_ROMAN[x.tier] + ' 阶 · ' + esc(x.name) + '</b><span>' + esc(x.desc) + '</span></li>').join('') + '</ul>'
+          + '<button type="button" class="rg-ws-rc-btn" data-ws-reforge-relic="suit:' + esc(sym) + '"' + (canDo ? '' : ' disabled') + '>'
+          + (ws.relicLeft <= 0 ? '本站重铸次数已用完' : unownedSuitCnt <= 0 ? '全 8 花色已满，无法转职' : '整系随机转职 →')
+          + '</button>'
+          + '</article>';
+      }).join('');
+
+      const baseCardsHtml = baseList.map((r) => {
+        const isSecret = !!r.secret;
+        const canDo = !isSecret && ws.relicLeft > 0 && !wsActionBusy;
+        const isBorn = wsBornRelicKey === ('base:' + r.id);
+        return '<article class="rg-ws-rel-card is-' + (r.id === 'the_world' ? 'world' : r.cat) + (isBorn ? ' is-ws-rel-born' : '') + '" data-rel-card="base:' + esc(r.id) + '">'
+          + '<div class="rg-ws-rc-top"><span class="rg-ws-rc-ico">' + relicIconSvg(r.id) + '</span>'
+          + '<div><span class="rg-ws-rc-tag">' + esc(r.catName) + '</span><h4>' + esc(r.name) + '</h4></div></div>'
+          + '<p class="rg-ws-rc-desc">' + esc(r.desc) + '</p>'
+          + '<button type="button" class="rg-ws-rc-btn" data-ws-reforge-relic="base:' + esc(r.id) + '"' + (canDo ? '' : ' disabled') + '>'
+          + (isSecret ? '至高彩蛋 · 不可重铸' : ws.relicLeft <= 0 ? '本站重铸次数已用完' : '随机重铸 →')
+          + '</button>'
+          + '</article>';
+      }).join('');
+
+      const logHtml = ws.lastRelicLog
+        ? '<div class="rg-ws-rel-log">'
+          + '<span class="rg-ws-rl-badge">✦ 重铸完成</span>'
+          + '<strong>' + esc(ws.lastRelicLog.fromLabel) + ' <i>→</i> ' + esc(ws.lastRelicLog.toLabel) + '</strong>'
+          + '<p>' + esc(ws.lastRelicLog.kind === 'suit' ? ('已整系继承：' + (ws.lastRelicLog.toNames || []).join(' / ')) : (ws.lastRelicLog.toDesc || '')) + '</p>'
+          + '</div>'
+        : '';
+
+      panelHtml = '<div class="rg-ws-panel is-relic' + tabSwapCls + '">'
+        + '<div class="rg-ws-subhead is-compact">'
+        + '<h3>祝福重铸</h3>'
+        + '<span class="rg-ws-charge' + (ws.relicLeft <= 0 ? ' is-empty' : '') + '">剩余 <b>' + ws.relicLeft + '</b> / ' + relicMax + ' 次</span>'
+        + '</div>'
+        + logHtml
+        + (suitCardsHtml || baseCardsHtml
+          ? '<div class="rg-ws-rel-grid">' + suitCardsHtml + baseCardsHtml + '</div>'
+          : '<div class="rg-empty-tip rg-ws-empty-rel">当前尚未持有可重铸的常驻祝福或花色流派（即时补给卡不计入常驻祝福）。</div>')
+        + '</div>';
+    }
+
+    const leaveHint = overCnt > 0
+      ? ('当前行囊 ' + (run.pack || []).length + ' 张（超出上限 ' + totalCap + ' 张），离开工坊后将先进入弃牌流程')
+      : ('当前行囊 ' + (run.pack || []).length + ' / ' + totalCap + ' 张，离开工坊后将直接挑选出战手牌');
+
+    hostEl.innerHTML = '<div class="rg-ws-wrap">'
+      + mapBarHtml(run)
+      + '<section class="rg-ws-hero">'
+      + '<div class="rg-ws-art" aria-hidden="true"><img src="./img/rogue-workshop-banner.webp" alt="" loading="eager" decoding="async"></div>'
+      + '<div class="rg-ws-copy">'
+      + '<span class="rg-kicker">DREAM WORKSHOP · ' + esc(node.label) + '</span>'
+      + '<h2>' + esc(node.name) + ' · 织梦工坊</h2>'
+      + '<div class="rg-ws-hero-chips">'
+      + '<span>秘酿淬炼 <b>' + ws.brewLeft + '/' + brewMax + '</b></span>'
+      + '<span>卡牌重洗 <b>' + ws.cardLeft + '/' + cardMax + '</b></span>'
+      + '<span>祝福重铸 <b>' + ws.relicLeft + '/' + relicMax + '</b></span>'
+      + (mods.wsHermesCai ? '<span class="is-hermes">🪽 赫尔墨斯 · 彩率 ×5</span>' : '')
+      + '</div>'
+      + '</div>'
+      + '</section>'
+      + (wsNotice ? '<div class="rg-ws-toast">' + esc(wsNotice) + '</div>' : '')
+      + '<nav class="rg-ws-tabs" role="tablist" aria-label="织梦工坊功能切换">'
+      + '<span class="rg-ws-tab-slider" id="rgWsTabSlider" aria-hidden="true" style="--tab-i:' + wsPrevTabIdx + '"></span>'
+      + '<button type="button" class="rg-ws-tab' + (wsTab === 'brew' ? ' is-on' : '') + '" data-ws-tab="brew" role="tab" aria-selected="' + (wsTab === 'brew' ? 'true' : 'false') + '">' + tabIcons.brew + '<span>秘酿淬炼</span><em>' + ws.brewLeft + '/' + brewMax + '</em></button>'
+      + '<button type="button" class="rg-ws-tab' + (wsTab === 'card' ? ' is-on' : '') + '" data-ws-tab="card" role="tab" aria-selected="' + (wsTab === 'card' ? 'true' : 'false') + '">' + tabIcons.card + '<span>卡牌重洗</span><em>' + ws.cardLeft + '/' + cardMax + '</em></button>'
+      + '<button type="button" class="rg-ws-tab' + (wsTab === 'relic' ? ' is-on' : '') + '" data-ws-tab="relic" role="tab" aria-selected="' + (wsTab === 'relic' ? 'true' : 'false') + '">' + tabIcons.relic + '<span>祝福重铸</span><em>' + ws.relicLeft + '/' + relicMax + '</em></button>'
+      + '</nav>'
+      + panelHtml
+      + '<footer class="rg-ws-foot">'
+      + '<span class="rg-ws-foot-hint">' + esc(leaveHint) + '</span>'
+      + '<button type="button" class="dc-btn-primary rg-ws-leave-btn" id="rgWsLeaveBtn"' + (wsBrewBusy || wsActionBusy ? ' disabled' : '') + '>离开织梦工坊 · 前往休整 →</button>'
+      + '</footer>'
+      + '</div>';
+
+    ws.lastCardId = '';
+    wsBornRelicKey = '';
+
+    /* 顶部三标签选中框丝滑滑移过渡 */
+    const curTabIdx = wsTab === 'card' ? 1 : wsTab === 'relic' ? 2 : 0;
+    const tabSlider = hostEl.querySelector('#rgWsTabSlider');
+    if (tabSlider) {
+      if (wsPrevTabIdx !== curTabIdx && typeof requestAnimationFrame === 'function') {
+        void tabSlider.offsetWidth;
+        requestAnimationFrame(() => {
+          tabSlider.style.setProperty('--tab-i', String(curTabIdx));
+        });
+      } else {
+        tabSlider.style.setProperty('--tab-i', String(curTabIdx));
+      }
+    }
+    wsPrevTabIdx = curTabIdx;
+
+    /* 四色概率条液态丝滑伸缩（由上一次比例平滑滑翔至新比例） */
+    if (wsTab === 'brew') {
+      const gauge = hostEl.querySelector('#rgWsGauge');
+      if (gauge) {
+        const nextBar = targetBar.slice();
+        if (typeof requestAnimationFrame === 'function') {
+          requestAnimationFrame(() => {
+            gauge.querySelectorAll('.rg-ws-gseg').forEach((seg) => {
+              const si = Number(seg.getAttribute('data-seg'));
+              if (si >= 0 && si < 4) seg.style.width = nextBar[si] + '%';
+            });
+          });
+        } else {
+          gauge.querySelectorAll('.rg-ws-gseg').forEach((seg) => {
+            const si = Number(seg.getAttribute('data-seg'));
+            if (si >= 0 && si < 4) seg.style.width = nextBar[si] + '%';
+          });
+        }
+        wsLastBar = nextBar;
+      }
+    }
+
+    // 标签切换（带面板柔滑淡入过渡）
+    hostEl.querySelectorAll('[data-ws-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (wsBrewBusy || wsActionBusy) return;
+        const next = btn.getAttribute('data-ws-tab');
+        if (!next || next === wsTab) return;
+        wsTab = next;
+        wsNotice = '';
+        playSfx('ui');
+        renderWorkshop({ tabSwap: true });
+      });
+    });
+
+    // Tab 1: 秘酿淬炼选卡 / 退槽 / 清空（全部接入 FLIP 真飞牌过渡动画）
+    hostEl.querySelectorAll('[data-ws-brew-pick]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (wsBrewBusy || wsActionBusy || ws.brewLeft <= 0) return;
+        const cid = btn.getAttribute('data-cid');
+        if (!cid || cid.indexOf('|彩|') >= 0 || wsBrewSel.length >= 2) return;
+        withCardFlip(() => {
+          wsBrewSel.push(cid);
+          wsNotice = '';
+          playSfx('pick');
+          renderWorkshop();
+        });
+      });
+    });
+
+    hostEl.querySelectorAll('[data-ws-unbrew]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (wsBrewBusy || wsActionBusy) return;
+        const slotIdx = Number(btn.getAttribute('data-ws-unbrew'));
+        if (slotIdx >= 0 && slotIdx < wsBrewSel.length) {
+          withCardFlip(() => {
+            wsBrewSel.splice(slotIdx, 1);
+            playSfx('unpick');
+            renderWorkshop();
+          });
+        }
+      });
+    });
+
+    hostEl.querySelector('#rgWsBrewClearBtn')?.addEventListener('click', () => {
+      if (wsBrewBusy || wsActionBusy || !wsBrewSel.length) return;
+      withCardFlip(() => {
+        wsBrewSel = [];
+        playSfx('unpick');
+        renderWorkshop();
+      });
+    });
+
+    hostEl.querySelector('#rgWsBrewGoBtn')?.addEventListener('click', () => {
+      if (wsBrewBusy || wsActionBusy || wsBrewSel.length !== 2 || ws.brewLeft <= 0 || (run.pack || []).length <= 2) return;
+      const in1 = wsBrewSel[0], in2 = wsBrewSel[1];
+      wsBrewBusy = true;
+      wsNotice = '';
+      playSfx('brew_start');
+      renderWorkshop();
+      const delay = prefersReducedMotion() ? 40 : 820;
+      setTimeout(() => {
+        wsBrewBusy = false;
+        const res = brewWorkshopCards(run, in1, in2, Math.random);
+        wsBrewSel = [];
+        if (!res.ok) {
+          wsNotice = res.reason || '淬炼失败';
+        } else {
+          const r = res.result;
+          if (r.outcome === 'empty') playSfx('brew_fizz');
+          else if (r.bonus >= 1 || r.outcome === '彩') playSfx('brew_jackpot');
+          else if (r.outcome === '金') playSfx('brew_gold');
+          else playSfx('brew_ok');
+        }
+        saveRun(run);
+        notifyPlaque();
+        renderWorkshop({ brewReveal: true });
+      }, delay);
+    });
+
+    // Tab 2: 卡牌同品质重洗（两拍 3D 翻背蓄能 → 翻面亮出新牌）
+    hostEl.querySelectorAll('[data-ws-reforge-card]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (ws.cardLeft <= 0 || wsActionBusy || wsBrewBusy) return;
+        const cid = btn.getAttribute('data-cid');
+        wsActionBusy = true;
+        btn.classList.add('is-ws-flip-out');
+        playSfx('pick');
+        const delay = prefersReducedMotion() ? 20 : 210;
+        setTimeout(() => {
+          wsActionBusy = false;
+          const res = reforgeWorkshopCard(run, cid, Math.random);
+          if (!res.ok) {
+            wsNotice = res.reason || '无法重洗该牌';
+            playSfx('ui');
+          } else {
+            wsNotice = '';
+            wsBrewSel = wsBrewSel.filter((id) => id !== cid);
+            playSfx('shrine_reroll');
+            saveRun(run);
+            notifyPlaque();
+          }
+          renderWorkshop();
+        }, delay);
+      });
+    });
+
+    // Tab 3: 祝福重铸（两拍光晕凝聚 → 璀璨新祝福浮现）
+    hostEl.querySelectorAll('[data-ws-reforge-relic]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (ws.relicLeft <= 0 || wsActionBusy || wsBrewBusy) return;
+        const key = btn.getAttribute('data-ws-reforge-relic');
+        const cardEl = btn.closest('.rg-ws-rel-card');
+        wsActionBusy = true;
+        if (cardEl) cardEl.classList.add('is-ws-rel-forging');
+        playSfx('shrine_reroll');
+        const delay = prefersReducedMotion() ? 20 : 320;
+        setTimeout(() => {
+          wsActionBusy = false;
+          const res = reforgeWorkshopRelic(run, key, Math.random);
+          if (!res.ok) {
+            wsNotice = res.reason || '无法重铸该祝福';
+            playSfx('ui');
+          } else {
+            wsNotice = '';
+            wsBornRelicKey = res.log.kind === 'suit' ? ('suit:' + res.log.toSuit) : ('base:' + res.log.toId);
+            playSfx('shrine_pick');
+            saveRun(run);
+            notifyPlaque();
+          }
+          renderWorkshop();
+        }, delay);
+      });
+    });
+
+    hostEl.querySelector('#rgWsLeaveBtn')?.addEventListener('click', leaveWorkshop);
+    hostEl.querySelector('#rgBackTitleBtn')?.addEventListener('click', openTitle);
+  }
+
   function render() {
     if (!hostEl) return;
     if (view === 'draft') {
@@ -2344,6 +3458,10 @@ window.RogueMode = (function () {
       renderReward();
       const rw = hostEl.querySelector('.rg-reward-wrap');
       if (rw) rw.classList.add('rg-shrine-enter');
+    } else if (view === 'workshop') {
+      renderWorkshop();
+      const ww = hostEl.querySelector('.rg-ws-wrap');
+      if (ww) ww.classList.add('rg-ws-enter');
     } else if (view === 'victory') {
       renderEnd(true);
       const ew = hostEl.querySelector('.rg-end-wrap');
@@ -2355,7 +3473,7 @@ window.RogueMode = (function () {
     } else renderTitle();
   }
 
-  /* 供 game.js 战后返回休整区/神龛时自动匹配最贴合的转场文案与风格 */
+  /* 供 game.js 战后返回休整区/神龛/织梦工坊时自动匹配最贴合的转场文案与风格 */
   function postBattleTransitionSpec(outcome) {
     const run = activeRun;
     if (!run) return { kind: 'depart', tone: 'warm', title: '返回梦境远征', iconSvg: COMPASS_SVG };
@@ -2369,6 +3487,17 @@ window.RogueMode = (function () {
         kicker: 'REWARD SHRINE · ' + node.label,
         title: node.name + ' · 梦境馈赠',
         sub: '星辉启龛 · 三张唯一祝福即将浮现',
+        swapMs: 440, holdMs: 330, outMs: 490
+      };
+    }
+    if (run.screen === 'workshop') {
+      return {
+        kind: 'to_workshop',
+        tone: 'workshop',
+        iconSvg: nodeIconSvg('workshop'),
+        kicker: 'DREAM WORKSHOP · ' + node.label,
+        title: node.name + ' · 织梦工坊',
+        sub: '秘酿淬炼 · 卡牌重洗 · 祝福重铸',
         swapMs: 440, holdMs: 330, outMs: 490
       };
     }
@@ -2407,10 +3536,12 @@ window.RogueMode = (function () {
   }
 
   return {
-    ACTS, TUTORIAL_ACT, RELICS, RELIC_MAP, AI_LABEL, NODE_FULL,
+    ACTS, TUTORIAL_ACT, RELICS, RELIC_MAP, THE_WORLD_RELIC, AI_LABEL, NODE_FULL, BREW_TABLE,
     init, openTitle, continueSaved, startNewDraft, startTutorial, exitTutorial,
     isInTutorial, currentRun, playTransition, postBattleTransitionSpec,
-    onBattleFinish, proceedAfterBattle,
+    onBattleFinish, proceedAfterBattle, leaveWorkshop, claimReward,
+    createWorkshopState, getEffectiveBrewTable, reforgeWorkshopRelic, reforgeWorkshopCard, brewWorkshopCards,
+    canSynthesizeTheWorld, applyTheWorldSynthesis, hasFutureShrine, hasFutureWorkshop,
     loadSave, loadStats, actOf, nodeOf, relicsStripHtml, nodeIconSvg
   };
 })();
