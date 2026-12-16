@@ -2217,9 +2217,9 @@ function doRestart() {
   start();
 }
 
-/* ===================== 对局记录导出（100% 兼容 analysis.html） ===================== */
-const MATCH_VER = 'v1';
-const DOC_VER = '20261215';
+/* ===================== 对局记录导出（v2 · 全模式 100% 兼容新版与旧版 analysis.html） ===================== */
+const MATCH_VER = 'v2';
+const DOC_VER = '20261216';
 const LEVEL_NAME = { easy: '简单', normal: '普通', hard: '困难', nightmare: '噩梦' };
 const pad2 = (n) => (n < 10 ? '0' + n : '' + n);
 const cTxt = (c) => (!c ? '' : c.blank ? '空白' : c.type + c.q);
@@ -2243,35 +2243,93 @@ function buildMatchTxt(g2) {
   const rows = g2.hist || [];
   const fxTxt = (list) => (list && list.length
     ? list.map((x) => (x.side === 'me' ? '我方' : '对方') + '·' + x.name).join(' / ') : '-');
-  const resTxt = (r) => (r === 'me' ? '我方' : r === 'ai' ? '对方' : '平局');
   const after = typeof g2.rankAfter === 'number' ? g2.rankAfter : RANK.rating;
   const before = typeof g2.rankBefore === 'number' ? g2.rankBefore : after - (g2.rankDelta || 0);
   const isTea = g2._mode === 'tea' && g2._char;
   const isRogue = g2._mode === 'rogue' && g2._rogue;
+  const mode = isRogue ? 'rogue' : isTea ? 'tea' : 'classic';
   const deltaTxt = (isTea || isRogue) ? '不计入经典段位' : (before + ' → ' + after + '（' + (after >= before ? '+' : '') + (after - before) + '）');
   const meSp = specOf(g2.me.hand).length, aiSp = specOf(g2.ai.hand).length;
+  const nowTs = Date.now();
+  const elapsedSec = Math.max(0, Math.round((nowTs - (g2.t0 || nowTs)) / 1000));
+  const handCap = engHandCap(g2);
+  const initWindow = isRogue ? (g2._rogue.dealWindow || 8) : CONF.window;
+  const cleanReason = isRogue
+    ? String(g2.reason || '-').replace(/\bAI\b/g, g2._rogue.enemyName || '对手')
+    : isTea
+      ? String(g2.reason || '-').replace(/\bAI\b/g, g2._char.name)
+      : (g2.reason || '-');
 
+  const teaMeta = isTea ? {
+    id: g2._char.id,
+    name: g2._char.name,
+    title: g2._char.title || '',
+    suit: g2._char.suit,
+    suitKey: g2._char.suitKey || '',
+    stars: g2._char.stars || 0,
+    eclipse: !!g2._char.eclipse,
+    omniscient: !!g2._char.omniscient
+  } : null;
+
+  const rogueRelics = isRogue ? (g2._rogue.relics || []).map((rid) => {
+    const rm = window.RogueMode && RogueMode.RELIC_MAP && RogueMode.RELIC_MAP[rid];
+    return { id: rid, name: rm ? rm.name : rid, desc: rm ? rm.desc : '' };
+  }) : [];
+
+  const rogueMeta = isRogue ? {
+    act: g2._rogue.act,
+    actName: g2._rogue.actName || '',
+    nodeLabel: g2._rogue.nodeLabel || '',
+    nodeType: g2._rogue.nodeType || 'battle',
+    enemyName: g2._rogue.enemyName || '',
+    enemyAi: g2._rogue.enemyAi || 'easy',
+    isBoss: !!g2._rogue.isBoss,
+    isTutorial: !!g2._rogue.isTutorial,
+    dealWindow: initWindow,
+    handCap,
+    packCount: (g2._rogue.packIds || []).length,
+    relics: rogueRelics
+  } : null;
+
+  const aiDesc = isRogue
+    ? ((LEVEL_NAME[g2._rogue.enemyAi] || g2._rogue.enemyAi || '-') + (g2._rogue.isBoss ? '（首领噩梦）' : ''))
+    : isTea
+      ? (g2._char.omniscient ? (g2._char.name + '（高维全知反制 · 深渊日蚀）') : (g2._char.name + ' 专属牌风'))
+      : (LEVEL_NAME[g2.level] || g2.level || '-');
+
+  const exportedAt = stampNow();
   const L = [
     '==========================================================',
     '幻梦牌 · 对局记录 ' + MATCH_VER,
     '==========================================================',
     '【对局信息】',
-    kv('导出时间', stampNow()),
-    kv('对局用时', durTxt(Date.now() - (g2.t0 || Date.now()))),
+    kv('导出时间', exportedAt),
+    kv('对局用时', durTxt(elapsedSec * 1000)),
     kv('规则版本', DOC_VER),
-    kv('对局模式', isRogue ? ('梦境远征 · ' + g2._rogue.nodeLabel + ' ' + g2._rogue.enemyName) : isTea ? ('星愿茶话厅 · ' + g2._char.name) : '经典段位'),
-    kv('AI 难度', isRogue ? (LEVEL_NAME[g2._rogue.enemyAi] || g2._rogue.enemyAi || '-') : isTea ? (g2._char.name + ' 专属牌风') : (LEVEL_NAME[g2.level] || g2.level || '-')),
+    kv('对局模式', isRogue
+      ? ((g2._rogue.isTutorial ? '梦境远征教学 · ' : '梦境远征 · ') + g2._rogue.nodeLabel + ' ' + g2._rogue.enemyName)
+      : isTea
+        ? ('星愿茶话厅 · ' + g2._char.name)
+        : '经典段位'),
+    kv('AI 难度', aiDesc),
     kv('段位', isRogue ? '梦境远征独立存档' : isTea ? '角色茶桌独立记录' : ((g2.tierBefore || '-') + '（' + before + ' 分）')),
     kv('被盯上的局', g2.haunt ? '是（连胜彩蛋）' : '否'),
     kv('随机种子', String(g2.seed)),
     kv('结果', win),
-    kv('结束原因', isRogue ? String(g2.reason || '-').replace(/\bAI\b/g, g2._rogue.enemyName || '对手') : isTea ? String(g2.reason || '-').replace(/\bAI\b/g, g2._char.name) : (g2.reason || '-')),
+    kv('结束原因', cleanReason),
     kv('回合数', String(rows.length) + ' 回合已结算'),
     kv('段位分', deltaTxt),
     kv('终局手牌', '我方 ' + meSp + ' 特殊 + 空白　对方 ' + aiSp + ' 特殊 + 空白　牌堆 ' + g2.deck.length + ' 张'),
-    '',
-    '【逐回合】',
   ];
+  if (isTea) {
+    L.push(kv('茶客档案', g2._char.name + '（本命 ' + g2._char.suit + '彩3' + (g2._char.omniscient ? ' · 高维全知反制' : '') + (g2._char.eclipse ? ' · 深渊日蚀' : '') + '）'));
+  }
+  if (isRogue) {
+    L.push(kv('远征参数', '64 张牌池 · 手牌上限 ' + handCap + ' · 补牌窗口 ' + initWindow + ' 回合 · 卡包火种 ' + rogueMeta.packCount + ' 张'));
+    L.push(kv('生效祝福', rogueRelics.length ? rogueRelics.map((r) => r.name).join('、') : '无'));
+  }
+  L.push('');
+  L.push('【逐回合】');
   rows.forEach((h) => {
     L.push('  R' + h.r + '　你 ' + arrTxt(h.playMe) + '（' + h.pP + '）　对方 ' + arrTxt(h.playAi) + '（' + h.aP + '）　'
       + (h.res === 'me' ? '你赢' : h.res === 'ai' ? '你输' : '平局')
@@ -2282,13 +2340,50 @@ function buildMatchTxt(g2) {
   L.push('【结构化 JSON】（给复盘页面直接读：文件末尾这一段整体就是 JSON）');
   try {
     L.push(JSON.stringify({
-      format: 'dreamcard-match', ver: MATCH_VER, docVer: DOC_VER,
-      t0: g2.t0, t1: Date.now(), seed: g2.seed, level: g2.level || '',
-      haunt: !!g2.haunt, winner: g2.winner, reason: g2.reason || '',
-      rounds: rows.length, dealUntil: g2.dealUntil, deckLeft: g2.deck.length,
-      rankBefore: before, rankAfter: after, rankDelta: after - before,
-      tierBefore: g2.tierBefore || '', tierAfter: tierOf(after).name,
-      stats: g2.stats || {}, hist: rows
+      format: 'dreamcard-match',
+      ver: MATCH_VER,
+      docVer: DOC_VER,
+      mode,
+      exportedAt,
+      t0: g2.t0,
+      t1: nowTs,
+      seconds: elapsedSec,
+      seed: g2.seed,
+      level: isRogue ? (g2._rogue.enemyAi || 'easy') : isTea ? ('tea:' + g2._char.id) : (g2.level || ''),
+      haunt: !!g2.haunt,
+      conf: {
+        cap: handCap,
+        window: initWindow,
+        endCap: CONF.endCap,
+        poolSize: isRogue ? 64 : 32
+      },
+      result: {
+        winner: g2.winner,
+        reason: cleanReason,
+        rounds: rows.length
+      },
+      winner: g2.winner,
+      reason: cleanReason,
+      roundCount: rows.length,
+      dealUntil: g2.dealUntil,
+      deckLeft: g2.deck.length,
+      ratingBefore: (isTea || isRogue) ? null : before,
+      ratingAfter: (isTea || isRogue) ? null : after,
+      rankBefore: (isTea || isRogue) ? null : before,
+      rankAfter: (isTea || isRogue) ? null : after,
+      rankDelta: (isTea || isRogue) ? 0 : (after - before),
+      tier: isRogue ? '梦境远征' : isTea ? '星愿茶话厅' : (g2.tierBefore || ''),
+      tierBefore: isRogue ? '梦境远征' : isTea ? '星愿茶话厅' : (g2.tierBefore || ''),
+      tierAfter: isRogue ? '梦境远征' : isTea ? '星愿茶话厅' : tierOf(after).name,
+      tea: teaMeta,
+      rogue: rogueMeta,
+      finalHands: {
+        me: g2.me.hand.map(cTxt),
+        ai: g2.ai.hand.map(cTxt)
+      },
+      stats: g2.stats || {},
+      rounds: rows,
+      hist: rows
     }));
   } catch (e) {}
   return L.join('\n');
@@ -2296,8 +2391,10 @@ function buildMatchTxt(g2) {
 
 function openLog() {
   if (!g) return;
+  const txt = buildMatchTxt(g);
   const t = $('logText');
-  if (t) t.value = buildMatchTxt(g);
+  if (t) t.value = txt;
+  try { localStorage.setItem('qc_latest_analysis_txt', txt); } catch (e) {}
   if ($('logPanel')) $('logPanel').classList.add('on');
 }
 function closeLog() {
@@ -2306,8 +2403,14 @@ function closeLog() {
 function downloadLog() {
   if (!g || !g.over) return;
   const txt = buildMatchTxt(g);
+  try { localStorage.setItem('qc_latest_analysis_txt', txt); } catch (e) {}
   const d = new Date();
-  const name = '幻梦牌_对局_' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate())
+  const modeTag = (g._mode === 'rogue' && g._rogue)
+    ? ('远征_' + String(g._rogue.nodeLabel || '').replace(/[^\w-]/g, ''))
+    : (g._mode === 'tea' && g._char)
+      ? ('茶话厅_' + g._char.name)
+      : '段位';
+  const name = '幻梦牌_' + modeTag + '_' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate())
     + '-' + pad2(d.getHours()) + pad2(d.getMinutes()) + '_' + (g.winner === 'me' ? '胜' : g.winner === 'ai' ? '负' : '平') + '.txt';
   try {
     const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
@@ -2478,6 +2581,14 @@ if (window.TeaTable) {
       }
     }
   });
+  if (typeof TeaTable.syncCloud === 'function') {
+    TeaTable.syncCloud(() => {
+      paintTeaPlaque();
+      if (GAME_MODE === 'tea' && $('teaSalon') && !$('teaSalon').hidden) {
+        openTeaSalon();
+      }
+    });
+  }
 }
 if (window.RogueMode && $('rogueStage')) {
   RogueMode.init($('rogueStage'), {

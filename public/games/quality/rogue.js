@@ -3,7 +3,7 @@
    ----------------------------------------------------------------------------
    · 严格与经典段位、星愿茶话厅隔离（独立存档 qc_rogue_v1 / qc_rogue_stats_v1）
    · 4 大关 × 7 固定节点（28 站）：战 / 战 / 赏 / 精 / 赏 / 精 / 王
-   · 起手自选 [1彩 + 2金 + 2普]，卡包即生命与全局守恒控池保险箱
+   · 起手自选 [3金 + 2普]，卡包即生命与全局守恒控池保险箱
    · 奖励关三选一（含打破规则底层祝福 + 流派奇物 + 守恒补牌淬炼）
    ============================================================================ */
 window.RogueMode = (function () {
@@ -438,7 +438,7 @@ window.RogueMode = (function () {
   let bridge = null; // { startBattle(opts), onPlaqueUpdate(run), sfx(name) }
   let activeRun = null;
   let view = 'title'; // 'title' | 'draft' | 'camp' | 'reward' | 'victory' | 'defeat'
-  let draftSel = { '彩': [], '金': [], '普': [] };
+  let draftSel = { '金': [], '普': [] };
   let discardSel = [];
   let voluntaryDiscard = false;
   let lastToggledDropId = '';
@@ -510,7 +510,7 @@ window.RogueMode = (function () {
       campPhase: 'equip',
       act: 0,
       nodeIdx: 0,
-      loadout: sortCardIds(['☀️|彩|1', '☘️|金|1', '☕️|金|1', '🌙|普|1', '༄|普|1']),
+      loadout: sortCardIds(['☀️|金|1', '☘️|金|1', '☕️|金|1', '🌙|普|1', '༄|普|1']),
       pack: [],
       surplus: [],
       relics: [],
@@ -563,7 +563,7 @@ window.RogueMode = (function () {
   }
 
   function startNewDraft() {
-    draftSel = { '彩': [], '金': [], '普': [] };
+    draftSel = { '金': [], '普': [] };
     view = 'draft';
     playSfx('pick');
     render();
@@ -583,13 +583,13 @@ window.RogueMode = (function () {
     notifyPlaque();
   }
 
-  /* 开局选完 [1彩 + 2金 + 2普] 正式建立远征存档 */
+  /* 开局选完 [3金 + 2普] 正式建立远征存档 */
   function commitDraft() {
-    if (draftSel['彩'].length !== 1 || draftSel['金'].length !== 2 || draftSel['普'].length !== 2) return;
+    if (draftSel['金'].length !== 3 || draftSel['普'].length !== 2) return;
     const st = loadStats();
     st.runs++;
     saveStats(st);
-    const loadout = sortCardIds([].concat(draftSel['彩'], draftSel['金'], draftSel['普']));
+    const loadout = sortCardIds([].concat(draftSel['金'], draftSel['普']));
     activeRun = {
       ver: 1,
       screen: 'camp',
@@ -695,7 +695,7 @@ window.RogueMode = (function () {
       } else if (activeRun.isTutorial) {
         // 教学关容错：即使意外战败也不强制中断，温柔补回 3 张演示牌方便重打或随时退出
         activeRun.loadout = [];
-        activeRun.pack = sortCardIds(['☀️|彩|1', '☘️|金|1', '☕️|金|1']);
+        activeRun.pack = sortCardIds(['☀️|金|1', '☘️|金|1', '☕️|金|1']);
         activeRun.surplus = [];
         activeRun.campPhase = 'equip';
         activeRun.screen = 'camp';
@@ -1086,7 +1086,7 @@ window.RogueMode = (function () {
         + '</div></div>'
       : '<div class="rg-title-cta">'
         + '<button type="button" class="dc-btn-primary rg-hero-btn" id="rgStartBtn"><span>开启新远征</span><i aria-hidden="true">→</i></button>'
-        + '<span class="rg-cta-note">自选 1 彩 · 2 金 · 2 普启程</span>'
+        + '<span class="rg-cta-note">自选 3 金 · 2 普启程</span>'
         + '</div>';
 
     const rulesBookSvg = '<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H16v14.5H6.5A2.5 2.5 0 0 0 4 19V4.5z"/><path d="M4 16.5A2.5 2.5 0 0 1 6.5 14H16"/></svg>';
@@ -1164,8 +1164,8 @@ window.RogueMode = (function () {
 
   function renderDraft() {
     const RE = window.RogueEngine;
-    const allPicked = [].concat(draftSel['彩'], draftSel['金'], draftSel['普']);
-    const ready = draftSel['彩'].length === 1 && draftSel['金'].length === 2 && draftSel['普'].length === 2;
+    const allPicked = [].concat(draftSel['金'], draftSel['普']);
+    const ready = draftSel['金'].length === 3 && draftSel['普'].length === 2;
 
     const pickedSlots = [];
     for (let i = 0; i < 5; i++) {
@@ -1181,8 +1181,8 @@ window.RogueMode = (function () {
       const cards = RE.TYPES.map((t) => {
         const usedOfSuit = chosen.filter((id) => id.indexOf(t + '|' + q + '|') === 0).length;
         const m = window.CardArt ? CardArt.meta(t) : { key: 'blank', title: t };
-        const qCls = q === '彩' ? 'q-cai' : q === '金' ? 'q-jin' : 'q-pu';
-        const sk = (q === '彩' && typeof SKILL_SHORT !== 'undefined' && SKILL_SHORT[t]) ? SKILL_SHORT[t] : m.title;
+        const qCls = q === '金' ? 'q-jin' : 'q-pu';
+        const sk = m.title;
         const canAdd = chosen.length < maxN && usedOfSuit < maxPerSuit;
         return '<button type="button" class="rg-card ' + qCls + ' s-' + m.key + (usedOfSuit > 0 ? ' is-selected' : '') + (!canAdd && !usedOfSuit ? ' is-dim' : '') + '" data-draft-q="' + q + '" data-draft-t="' + esc(t) + '">'
           + '<span class="rg-c-top"><b class="rg-c-pts">' + RE.QUAL[q] + '</b><i class="rg-c-q">' + q + '</i></span>'
@@ -1199,7 +1199,7 @@ window.RogueMode = (function () {
 
     hostEl.innerHTML = '<div class="rg-draft-wrap">'
       + '<div class="rg-draft-head">'
-      + '<div><span class="rg-kicker">STARTING DECK · 构筑起始五牌</span><h2>挑选你的起始手牌（1 彩 · 2 金 · 2 普）</h2></div>'
+      + '<div><span class="rg-kicker">STARTING DECK · 构筑起始五牌</span><h2>挑选你的起始手牌（3 金 · 2 普）</h2></div>'
       + '<div class="rg-draft-head-btns">'
       + '<button type="button" class="dc-btn-ghost" id="rgDraftRand">随机配一套</button>'
       + '<button type="button" class="dc-btn-ghost" id="rgDraftClear">清空</button>'
@@ -1208,33 +1208,27 @@ window.RogueMode = (function () {
       + '<div class="rg-draft-bar">'
       + '<div class="rg-picked-slots">' + pickedSlots.join('') + '</div>'
       + '<button type="button" class="dc-btn-primary rg-launch-btn" id="rgDraftGo"' + (ready ? '' : ' disabled') + '>'
-      + (ready ? '启程 · 步入第一幕 →' : '还需选满 1 彩 2 金 2 普 (' + allPicked.length + '/5)')
+      + (ready ? '启程 · 步入第一幕 →' : '还需选满 3 金 2 普 (' + allPicked.length + '/5)')
       + '</button></div>'
-      + rowOf('彩', 1, '① 选择 1 张彩卡（3 点核心绝招）', '点选即切换')
-      + rowOf('金', 2, '② 选择 2 张金卡（2 点主力 · 可同花色叠加）', '再次点击可叠加同花色，点上方已选槽可撤回')
-      + rowOf('普', 2, '③ 选择 2 张普卡（1 点零冷却润滑 · 可同花色叠加）', '零冷却灵活衔接')
+      + rowOf('金', 3, '① 选择 3 张金卡（2 点主力 · 可同花色叠加）', '再次点击可叠加同花色（单花色上限 3 张），点上方已选槽可撤回')
+      + rowOf('普', 2, '② 选择 2 张普卡（1 点零冷却润滑 · 可同花色叠加）', '零冷却灵活衔接')
       + '</div>';
 
     hostEl.querySelectorAll('[data-draft-q]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const q = btn.getAttribute('data-draft-q');
         const t = btn.getAttribute('data-draft-t');
-        const maxN = q === '彩' ? 1 : 2;
+        const maxN = q === '金' ? 3 : 2;
         const arr = draftSel[q];
-        if (q === '彩') {
-          const id = t + '|彩|1';
-          draftSel['彩'] = (arr[0] === id) ? [] : [id];
+        if (arr.length >= maxN) {
+          // 若点已选过的则撤掉 1 张，否则提示已满
+          const revIdx = arr.map((x) => x.indexOf(t + '|' + q + '|') === 0).lastIndexOf(true);
+          if (revIdx >= 0) arr.splice(revIdx, 1);
+          else return;
         } else {
-          if (arr.length >= maxN) {
-            // 若点已选过的则撤掉 1 张，否则提示已满
-            const revIdx = arr.map((x) => x.indexOf(t + '|' + q + '|') === 0).lastIndexOf(true);
-            if (revIdx >= 0) arr.splice(revIdx, 1);
-            else return;
-          } else {
-            let k = 1;
-            while (arr.indexOf(t + '|' + q + '|' + k) >= 0 && k <= RE.PER_TYPE[q]) k++;
-            if (k <= RE.PER_TYPE[q]) arr.push(t + '|' + q + '|' + k);
-          }
+          let k = 1;
+          while (arr.indexOf(t + '|' + q + '|' + k) >= 0 && k <= RE.PER_TYPE[q]) k++;
+          if (k <= RE.PER_TYPE[q]) arr.push(t + '|' + q + '|' + k);
         }
         playSfx('pick');
         renderDraft();
@@ -1244,7 +1238,7 @@ window.RogueMode = (function () {
     hostEl.querySelectorAll('[data-unpick]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const cid = btn.getAttribute('data-cid');
-        for (const q of ['彩', '金', '普']) {
+        for (const q of ['金', '普']) {
           const i = draftSel[q].indexOf(cid);
           if (i >= 0) { draftSel[q].splice(i, 1); break; }
         }
@@ -1256,15 +1250,14 @@ window.RogueMode = (function () {
     hostEl.querySelector('#rgDraftRand')?.addEventListener('click', () => {
       const pool = RE.shuffle(RE.makePool64(), Math.random);
       draftSel = {
-        '彩': pool.filter((c) => c.q === '彩').slice(0, 1).map((c) => c.id),
-        '金': pool.filter((c) => c.q === '金').slice(0, 2).map((c) => c.id),
+        '金': pool.filter((c) => c.q === '金').slice(0, 3).map((c) => c.id),
         '普': pool.filter((c) => c.q === '普').slice(0, 2).map((c) => c.id)
       };
       playSfx('deal');
       renderDraft();
     });
     hostEl.querySelector('#rgDraftClear')?.addEventListener('click', () => {
-      draftSel = { '彩': [], '金': [], '普': [] };
+      draftSel = { '金': [], '普': [] };
       playSfx('pick');
       renderDraft();
     });

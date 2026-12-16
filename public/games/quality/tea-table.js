@@ -643,19 +643,80 @@ window.TeaTable = (function () {
     return { playForChar, stop, toggle, state, onChange };
   })();
 
-  /* ---------- 独立本地茶印存储（绝不碰 qc_rank） ---------- */
+  /* ---------- 独立本地 + 每账号云端 D1 茶印存储（绝不碰 qc_rank） ---------- */
+  const SYNC_STATE = { status: 'idle', uid: null, username: '', note: '' };
+  let syncListener = null;
+
+  function sanitizeChars(raw) {
+    const out = {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+    CHARS.forEach((c) => {
+      const it = raw[c.id];
+      if (!it || typeof it !== 'object') return;
+      const wins = Math.max(0, Math.min(99999, (it.wins | 0)));
+      const losses = Math.max(0, Math.min(99999, (it.losses | 0)));
+      const draws = Math.max(0, Math.min(99999, (it.draws | 0)));
+      const sealed = !!(it.sealed || wins > 0);
+      if (wins || losses || draws || sealed) {
+        out[c.id] = { wins, losses, draws, sealed };
+      }
+    });
+    return out;
+  }
+
+  function mergeChars(baseRaw, incRaw) {
+    const base = sanitizeChars(baseRaw);
+    const inc = sanitizeChars(incRaw);
+    const merged = {};
+    CHARS.forEach((c) => {
+      const a = base[c.id] || { wins: 0, losses: 0, draws: 0, sealed: false };
+      const b = inc[c.id] || { wins: 0, losses: 0, draws: 0, sealed: false };
+      const wins = Math.max(a.wins, b.wins);
+      const losses = Math.max(a.losses, b.losses);
+      const draws = Math.max(a.draws, b.draws);
+      const sealed = !!(a.sealed || b.sealed || wins > 0);
+      if (wins || losses || draws || sealed) {
+        merged[c.id] = { wins, losses, draws, sealed };
+      }
+    });
+    return merged;
+  }
+
+  function hasLocalAhead(mergedRaw, cloudRaw) {
+    const m = sanitizeChars(mergedRaw);
+    const c = sanitizeChars(cloudRaw);
+    return CHARS.some((ch) => {
+      const a = m[ch.id] || { wins: 0, losses: 0, draws: 0, sealed: false };
+      const b = c[ch.id] || { wins: 0, losses: 0, draws: 0, sealed: false };
+      return (a.sealed && !b.sealed) || a.wins > b.wins || a.losses > b.losses || a.draws > b.draws;
+    });
+  }
+
   function loadStore() {
     try {
       const raw = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
-      if (raw && typeof raw === 'object' && raw.chars && typeof raw.chars === 'object') return raw;
+      if (raw && typeof raw === 'object' && raw.chars && typeof raw.chars === 'object') {
+        return {
+          ownerUid: typeof raw.ownerUid === 'number' ? raw.ownerUid : null,
+          ownerName: typeof raw.ownerName === 'string' ? raw.ownerName : '',
+          chars: sanitizeChars(raw.chars)
+        };
+      }
     } catch (e) {}
-    return { chars: {} };
+    return { ownerUid: null, ownerName: '', chars: {} };
   }
   function saveStore(st) {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(st)); } catch (e) {}
+    try {
+      const clean = {
+        ownerUid: st && typeof st.ownerUid === 'number' ? st.ownerUid : null,
+        ownerName: st && typeof st.ownerName === 'string' ? st.ownerName : '',
+        chars: sanitizeChars(st && st.chars)
+      };
+      localStorage.setItem(STORE_KEY, JSON.stringify(clean));
+    } catch (e) {}
   }
   function resetStore() {
-    const empty = { chars: {} };
+    const empty = { ownerUid: null, ownerName: '', chars: {} };
     saveStore(empty);
     return empty;
   }
@@ -664,6 +725,111 @@ window.TeaTable = (function () {
   }
   function setDevUnlock(on) {
     try { localStorage.setItem(DEV_UNLOCK_KEY, on ? '1' : '0'); } catch (e) {}
+  }
+
+  function syncState() {
+    return Object.assign({}, SYNC_STATE);
+  }
+
+  function notifySync() {
+    if (typeof syncListener === 'function') {
+      try { syncListener(syncState()); } catch (e) {}
+    }
+  }
+
+  async function pushCloud(charsObj, onDone) {
+    if (typeof onDone === 'function') syncListener = onDone;
+    try {
+      const r = await fetch('/api/tea-table/progress', {
+        method: 'POST',
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ chars: sanitizeChars(charsObj) })
+      });
+      if (r.status === 401) {
+        SYNC_STATE.status = 'guest';
+        SYNC_STATE.uid = null;
+        SYNC_STATE.username = '';
+        notifySync();
+        return false;
+      }
+      if (!r.ok) {
+        SYNC_STATE.status = 'offline';
+        notifySync();
+        return false;
+      }
+      const j = await r.json();
+      if (j && j.ok) {
+        const uid = j.user && typeof j.user.id === 'number' ? j.user.id : SYNC_STATE.uid;
+        const uname = (j.user && j.user.username) || SYNC_STATE.username || '';
+        const merged = mergeChars(j.chars, charsObj);
+        saveStore({ ownerUid: uid, ownerName: uname, chars: merged });
+        SYNC_STATE.status = 'online';
+        SYNC_STATE.uid = uid;
+        SYNC_STATE.username = uname;
+        notifySync();
+        return true;
+      }
+    } catch (e) {
+      SYNC_STATE.status = 'offline';
+      notifySync();
+    }
+    return false;
+  }
+
+  async function syncCloud(onUpdated) {
+    if (typeof onUpdated === 'function') syncListener = onUpdated;
+    SYNC_STATE.status = 'syncing';
+    notifySync();
+    try {
+      const r = await fetch('/api/tea-table/progress', {
+        credentials: 'same-origin',
+        cache: 'no-store'
+      });
+      if (r.status === 401) {
+        SYNC_STATE.status = 'guest';
+        SYNC_STATE.uid = null;
+        SYNC_STATE.username = '';
+        notifySync();
+        return syncState();
+      }
+      if (!r.ok) {
+        SYNC_STATE.status = 'offline';
+        notifySync();
+        return syncState();
+      }
+      const j = await r.json();
+      if (!j || !j.ok) {
+        SYNC_STATE.status = 'offline';
+        notifySync();
+        return syncState();
+      }
+      const cloudUid = j.user && typeof j.user.id === 'number' ? j.user.id : null;
+      const cloudName = (j.user && j.user.username) || '';
+      const cloudChars = sanitizeChars(j.chars);
+      const local = loadStore();
+
+      // 跨账号保护：同一设备切换了不同登录账号时，直接采用新账号云端茶印，不串号；
+      // 同账号或首次由旧版无 ownerUid 的本机存档升级时，双向取并集（老玩家电脑端已有茶印零丢失并自动上云！）
+      const isDifferentUser = (local.ownerUid != null && cloudUid != null && local.ownerUid !== cloudUid);
+      const merged = isDifferentUser ? cloudChars : mergeChars(cloudChars, local.chars);
+      saveStore({ ownerUid: cloudUid, ownerName: cloudName, chars: merged });
+
+      SYNC_STATE.status = 'online';
+      SYNC_STATE.uid = cloudUid;
+      SYNC_STATE.username = cloudName;
+      notifySync();
+
+      if (!isDifferentUser && hasLocalAhead(merged, cloudChars)) {
+        await pushCloud(merged, syncListener);
+      }
+      return syncState();
+    } catch (e) {
+      SYNC_STATE.status = 'offline';
+      notifySync();
+      return syncState();
+    }
   }
 
   function recordOf(st, id) {
@@ -710,7 +876,14 @@ window.TeaTable = (function () {
       prev.draws++;
     }
     st.chars[charId] = prev;
+    if (SYNC_STATE.uid != null) {
+      st.ownerUid = SYNC_STATE.uid;
+      st.ownerName = SYNC_STATE.username || st.ownerName || '';
+    }
     saveStore(st);
+    if (SYNC_STATE.status !== 'guest') {
+      pushCloud(st.chars, syncListener);
+    }
     const regCount = regularSealCount(st);
     const bossJustUnlocked = !wasBossOpen && regCount >= REGULAR_IDS.length;
     return {
@@ -1147,10 +1320,25 @@ window.TeaTable = (function () {
         + '</button>';
     }).join('');
 
+    const syncPillHtml = (() => {
+      if (SYNC_STATE.status === 'online') {
+        return '<span class="ts-sync-pill is-online"><i aria-hidden="true"></i>云端茶印已同步'
+          + (SYNC_STATE.username ? (' · ' + escHtml(SYNC_STATE.username)) : '') + '</span>';
+      }
+      if (SYNC_STATE.status === 'syncing') {
+        return '<span class="ts-sync-pill is-syncing"><i aria-hidden="true"></i>正在同步云端茶印…</span>';
+      }
+      if (SYNC_STATE.status === 'offline') {
+        return '<span class="ts-sync-pill is-offline"><i aria-hidden="true"></i>本机存档 · 连网后自动合并云端</span>';
+      }
+      return '<span class="ts-sync-pill is-guest"><i aria-hidden="true"></i>本机存档 · 登录账号即可跨设备同步茶印</span>';
+    })();
+
     return '<div class="ts-header">'
       + '<div class="ts-head-left">'
       + '<span class="ts-kicker">DAYDREAM TEA SALON</span>'
       + '<h2>星愿茶话厅</h2>'
+      + syncPillHtml
       + '</div>'
       + '<div class="ts-head-right">'
       + '<div class="ts-seal-rack">'
@@ -1183,6 +1371,9 @@ window.TeaTable = (function () {
     loadStore,
     saveStore,
     resetStore,
+    syncCloud,
+    pushCloud,
+    syncState,
     recordOf,
     regularSealCount,
     totalSealCount,

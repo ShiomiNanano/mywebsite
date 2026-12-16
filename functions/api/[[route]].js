@@ -587,6 +587,13 @@ async function ensureSchema(env) {
     )`),
     env.DB.prepare(`CREATE INDEX IF NOT EXISTS idx_pvp_host ON pvp_rooms (host_id)`),
     env.DB.prepare(`CREATE INDEX IF NOT EXISTS idx_pvp_guest ON pvp_rooms (guest_id)`),
+    /* 幻梦牌 · 星愿茶话厅：每个账号独立云端同步茶印与各角色战绩 */
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS tea_progress (
+      user_id INTEGER PRIMARY KEY,
+      username TEXT,
+      data TEXT NOT NULL DEFAULT '{}',
+      updated_at TEXT
+    )`),
   ]);
   // 老库补列
   try { await env.DB.prepare('ALTER TABLE music ADD COLUMN album_id INTEGER').run(); } catch (e) {}
@@ -1372,6 +1379,98 @@ export async function onRequest(context) {
       ).bind(RANK_GAME).all();
       const tops = ((rows && rows.results) || []).map((x) => ({ username: x.username, rating: x.rating, tier: rankTier(x.rating) }));
       return jsonPublic({ game: RANK_GAME, tops }, 10);
+    }
+
+    /* ===== 幻梦牌 · 星愿茶话厅每账号茶印云端同步（严格独立于经典段位） ===== */
+    const TEA_CHAR_IDS = ['yuu', 'Aoba', 'Inori', 'Noah', 'Kaede', 'Akine', 'Lutsuki', 'NanaNo'];
+    const sanitizeTeaChars = (raw) => {
+      const out = {};
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+      for (const cid of TEA_CHAR_IDS) {
+        const it = raw[cid];
+        if (!it || typeof it !== 'object') continue;
+        const wins = Math.max(0, Math.min(99999, Math.floor(Number(it.wins) || 0)));
+        const losses = Math.max(0, Math.min(99999, Math.floor(Number(it.losses) || 0)));
+        const draws = Math.max(0, Math.min(99999, Math.floor(Number(it.draws) || 0)));
+        const sealed = !!(it.sealed || wins > 0);
+        if (wins || losses || draws || sealed) {
+          out[cid] = { wins, losses, draws, sealed };
+        }
+      }
+      return out;
+    };
+    const mergeTeaChars = (baseRaw, incRaw) => {
+      const base = sanitizeTeaChars(baseRaw);
+      const inc = sanitizeTeaChars(incRaw);
+      const merged = {};
+      for (const cid of TEA_CHAR_IDS) {
+        const a = base[cid] || { wins: 0, losses: 0, draws: 0, sealed: false };
+        const b = inc[cid] || { wins: 0, losses: 0, draws: 0, sealed: false };
+        const wins = Math.max(a.wins, b.wins);
+        const losses = Math.max(a.losses, b.losses);
+        const draws = Math.max(a.draws, b.draws);
+        const sealed = !!(a.sealed || b.sealed || wins > 0);
+        if (wins || losses || draws || sealed) {
+          merged[cid] = { wins, losses, draws, sealed };
+        }
+      }
+      return merged;
+    };
+    const readTeaProgress = async (userId) => {
+      const row = await env.DB.prepare(
+        'SELECT data, updated_at FROM tea_progress WHERE user_id=?'
+      ).bind(userId).first();
+      let parsed = {};
+      if (row && row.data) {
+        try { parsed = JSON.parse(row.data); } catch (e) {}
+      }
+      const charsObj = (parsed && typeof parsed === 'object' && parsed.chars && typeof parsed.chars === 'object')
+        ? parsed.chars
+        : parsed;
+      return { chars: sanitizeTeaChars(charsObj), updated_at: (row && row.updated_at) || null };
+    };
+    if (method === 'GET' && path === '/tea-table/progress') {
+      if (!user) return json({ error: '登录后才能同步茶印进度' }, 401);
+      const prog = await readTeaProgress(user.id);
+      return json({
+        ok: true,
+        user: { id: user.id, username: shownName(user) },
+        chars: prog.chars,
+        updated_at: prog.updated_at
+      });
+    }
+    if (method === 'POST' && path === '/tea-table/progress') {
+      if (!user) return json({ error: '登录后才能同步茶印进度' }, 401);
+      const body = await readBody(request);
+      const cur = await readTeaProgress(user.id);
+      let nextChars = cur.chars;
+      if (body && body.chars && typeof body.chars === 'object' && !Array.isArray(body.chars)) {
+        nextChars = mergeTeaChars(cur.chars, body.chars);
+      } else if (body && body.match && typeof body.match === 'object') {
+        const cid = String(body.match.charId || '');
+        const winner = String(body.match.winner || '');
+        if (!TEA_CHAR_IDS.includes(cid)) return json({ error: '无效的茶客标识' }, 400);
+        nextChars = Object.assign({}, cur.chars);
+        const prev = nextChars[cid] || { wins: 0, losses: 0, draws: 0, sealed: false };
+        const upd = { wins: prev.wins, losses: prev.losses, draws: prev.draws, sealed: prev.sealed };
+        if (winner === 'me') { upd.wins = Math.min(99999, upd.wins + 1); upd.sealed = true; }
+        else if (winner === 'ai') { upd.losses = Math.min(99999, upd.losses + 1); }
+        else if (winner === 'draw') { upd.draws = Math.min(99999, upd.draws + 1); }
+        else return json({ error: '对局结果不合法' }, 400);
+        nextChars[cid] = upd;
+      }
+      const updatedAt = nowStr();
+      const payloadStr = JSON.stringify({ chars: nextChars });
+      await env.DB.prepare(
+        'INSERT INTO tea_progress (user_id, username, data, updated_at) VALUES (?,?,?,?) ' +
+        'ON CONFLICT(user_id) DO UPDATE SET username=excluded.username, data=excluded.data, updated_at=excluded.updated_at'
+      ).bind(user.id, shownName(user), payloadStr, updatedAt).run();
+      return json({
+        ok: true,
+        user: { id: user.id, username: shownName(user) },
+        chars: nextChars,
+        updated_at: updatedAt
+      });
     }
     /* ===== 幻梦牌 · 双人对局（异步轮流出牌） =====
        建房 → 拿 6 位房间码 → 对方用 ?room=CODE 加入 → 各自出牌。
