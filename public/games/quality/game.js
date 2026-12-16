@@ -1564,26 +1564,45 @@ function paintRoguePlaque(run) {
 
 function paintRogueOppBar() {
   const bar = $('rogueOppBar');
-  if (!bar) return;
+  const mineRelEl = $('rogueMineRelics');
   const rg = isRogueMatch();
-  bar.hidden = !rg;
-  if (!rg) return;
+  if (bar) bar.hidden = !rg;
+  if (!rg) {
+    if (mineRelEl) mineRelEl.hidden = true;
+    return;
+  }
   const info = g._rogue;
-  bar.classList.toggle('is-boss', !!info.isBoss);
-  bar.classList.toggle('is-elite', info.nodeType === 'elite');
-  bar.classList.toggle('is-tutorial', !!info.isTutorial);
+  if (bar) {
+    bar.classList.toggle('is-boss', !!info.isBoss);
+    bar.classList.toggle('is-elite', info.nodeType === 'elite');
+    bar.classList.toggle('is-tutorial', !!info.isTutorial);
+    bar.classList.toggle('is-hard-diff', info.difficulty === 'hard');
+  }
   const typeLbl = window.RogueMode ? (RogueMode.NODE_FULL[info.nodeType] || '') : '';
   const aiLbl = window.RogueMode ? (RogueMode.AI_LABEL[info.enemyAi] || info.enemyAi) : info.enemyAi;
-  if ($('rogueOppNode')) $('rogueOppNode').textContent = (info.isTutorial ? '教学 · ' : '') + info.nodeLabel + ' ' + typeLbl;
+  if ($('rogueOppNode')) $('rogueOppNode').textContent = (info.isTutorial ? '教学 · ' : (info.difficulty === 'hard' ? '困难 · ' : '')) + info.nodeLabel + ' ' + typeLbl;
   if ($('rogueOppName')) $('rogueOppName').textContent = info.enemyName;
   if ($('rogueOppAi')) $('rogueOppAi').textContent = aiLbl + ' AI';
   if ($('rogueOppPack')) $('rogueOppPack').textContent = '卡包火种 ' + (info.packIds ? info.packIds.length : 0) + ' 张';
-  const relEl = $('rogueOppRelics');
-  if (relEl && window.RogueMode) {
-    const h = info.relics && info.relics.length ? RogueMode.relicsStripHtml(info.relics) : '';
-    if (relEl._html !== h) { relEl.innerHTML = h; relEl._html = h; }
-    relEl.hidden = !h;
+
+  /* 敌方名下：专放本战敌方随机词条（带回合触发脉冲提示） */
+  const afEl = $('rogueOppAffixes');
+  if (afEl && window.RogueMode && typeof RogueMode.affixesStripHtml === 'function') {
+    const aiSpecCnt = g && g.ai ? specOf(g.ai.hand).length : 0;
+    const ah = info.enemyAffixes && info.enemyAffixes.length
+      ? RogueMode.affixesStripHtml(info.enemyAffixes, { round: g.round || 0, aiSpec: aiSpecCnt })
+      : '';
+    if (afEl._html !== ah) { afEl.innerHTML = ah; afEl._html = ah; }
+    afEl.hidden = !ah;
   }
+
+  /* 我方手牌胶囊下方：专放我方已持梦境祝福、流派与「世界」 */
+  if (mineRelEl && window.RogueMode) {
+    const rh = info.relics && info.relics.length ? RogueMode.relicsStripHtml(info.relics) : '';
+    if (mineRelEl._html !== rh) { mineRelEl.innerHTML = rh; mineRelEl._html = rh; }
+    mineRelEl.hidden = !rh;
+  }
+
   const tutStrip = $('rogueTutStrip'), tutTxt = $('rogueTutText');
   if (tutStrip) {
     tutStrip.hidden = !info.isTutorial;
@@ -1855,8 +1874,9 @@ function render() {
     const oppPrefix = rg ? (g._rogue.enemyName + ' · ') : (tea ? (g._char.name + ' · ') : (isNm ? '' : '对手 · '));
     $('oppLbl').textContent = oppPrefix + '手牌 ' + g.ai.hand.length + ' 张'
       + (!isNm && aiCold ? '（' + aiCold + ' 张冷却中）' : '');
-    if (isNm) {
-      setHTML('oppKnown', '<span class="dc-known-obscured">— 不可观测 —</span>');
+    const hideKnownNow = isNm || (rg && g._rogue && g._rogue.hideKnown);
+    if (hideKnownNow) {
+      setHTML('oppKnown', '<span class="dc-known-obscured">' + (isNm ? '— 不可观测 —' : '— 迷雾遮蔽 · 不可观测 —') + '</span>');
     } else {
       const known = aiSpec.filter((c) => c.seen);
       setHTML('oppKnown', known.length
@@ -1976,10 +1996,11 @@ function render() {
   paintPrimary();
   paintSkillPop();
 
-  /* 6. 结算弹层 */
+    /* 6. 结算弹层 */
   const ov = $('ov');
   if (phase === 'over') {
     const t = $('ovTitle'), rs = $('ovReason'), seal = $('ovSeal');
+    const ovCard = ov ? ov.querySelector('.ov-result') : null;
     const teaQuoteEl = $('ovTeaQuote'), teaSealEl = $('ovTeaSeal'), chSeatBtn = $('ovChangeSeat'), againBtn = $('ovAgain');
     if (chSeatBtn) chSeatBtn.hidden = !tea;
     if (!g._ranked) {
@@ -2002,8 +2023,22 @@ function render() {
       }
       sfx(g.winner === 'me' ? 'win' : g.winner === 'ai' ? 'lose' : 'tie');
     }
+    const rgOc = (rg && g._rogueRes) ? g._rogueRes.outcome : '';
+    const isRgGrandClear = rgOc === 'clear';
+    const isRgTutClear = rgOc === 'tutorial_clear';
+    const isRgHardClear = isRgGrandClear && g._rogue && g._rogue.difficulty === 'hard';
+    if (ovCard) {
+      ovCard.classList.toggle('is-rogue-clear', isRgGrandClear || isRgTutClear);
+      ovCard.classList.toggle('is-hard-clear', isRgHardClear);
+    }
     if (seal) {
-      if (tea && g.winner === 'me' && window.CardArt) {
+      if (isRgGrandClear) {
+        seal.className = 'ov-result-seal is-clear-crown' + (isRgHardClear ? ' is-hard' : '');
+        seal.textContent = isRgHardClear ? '穹' : '圓';
+      } else if (isRgTutClear) {
+        seal.className = 'ov-result-seal is-clear-crown';
+        seal.textContent = '畢';
+      } else if (tea && g.winner === 'me' && window.CardArt) {
         seal.className = 'ov-result-seal is-logo s-' + g._char.suitKey;
         seal.innerHTML = CardArt.miniIconSvg(g._char.suit);
       } else {
@@ -2011,7 +2046,12 @@ function render() {
         seal.textContent = g.winner === 'me' ? '勝' : g.winner === 'ai' ? '負' : '和';
       }
     }
-    t.textContent = g.winner === 'me' ? '你赢了' : g.winner === 'ai' ? (rg ? '本战失利' : '惜败一局') : '握手言和';
+    t.textContent = isRgHardClear ? '✦ 七幕全通 · 跨越视界'
+      : isRgGrandClear ? '✦ 远征通关 · 彼岸圆满'
+      : isRgTutClear ? '✦ 见习圆满 · 教学结业'
+      : g.winner === 'me' ? '你赢了'
+      : g.winner === 'ai' ? (rg ? '本战失利' : '惜败一局')
+      : '握手言和';
     t.className = g.winner === 'me' ? 'win' : g.winner === 'ai' ? 'lose' : 'tie';
     if (tea && g.winner === 'me') {
       rs.textContent = '';
@@ -2024,11 +2064,13 @@ function render() {
     if (againBtn) {
       if (rg && g._rogueRes) {
         const oc = g._rogueRes.outcome;
-        againBtn.textContent = oc === 'tutorial_clear' ? '查看教学结业 →'
-          : oc === 'clear' || oc === 'gameover' ? '查看远征结局 →'
-            : g._rogueRes.nextIsReward ? '步入奖励神龛 →'
-              : oc === 'revive' ? '携卡包火种返回营地 →'
-                : '前往休整营地 →';
+        againBtn.textContent = oc === 'tutorial_clear' ? '领取教学结业状 →'
+          : oc === 'clear' ? '揭启通关纪念状 →'
+          : oc === 'gameover' ? '查看远征结局 →'
+          : g._rogueRes.nextIsReward ? '步入奖励神龛 →'
+          : g._rogueRes.nextIsWorkshop ? '步入织梦工坊 →'
+          : oc === 'revive' ? '携卡包火种返回营地 →'
+          : '前往休整营地 →';
       } else {
         againBtn.textContent = '再来一局';
       }
@@ -2037,8 +2079,20 @@ function render() {
       if (teaQuoteEl) teaQuoteEl.hidden = true;
       if (teaSealEl) {
         const dc = g._rogueRes && g._rogueRes.dropCard;
-        if (dc && window.CardArt) {
-          teaSealEl.innerHTML = '<strong>★ 精英战利品掉落！</strong><span>获得 ' + CardArt.chipHtml(dc.type, dc.q, dc.pts) + ' 已收入行囊</span>';
+        const pityCai = !!(g._rogueRes && g._rogueRes.pityCai);
+        if (isRgHardClear) {
+          teaSealEl.innerHTML = '<strong>✦ 七幕四十九站 · 星海巨鲸·高维之眼已落幕</strong><span>裂隙海峡与诺斯塔伽双日归寂——点击下方揭启你的「七幕困难远征纪念状」</span>';
+          teaSealEl.hidden = false;
+        } else if (isRgGrandClear) {
+          teaSealEl.innerHTML = '<strong>✦ 四幕二十八站 · 终末守梦者已落幕</strong><span>跨越索格诺四境的旅途迎来圆满——点击下方封存你的「通关纪念状」与终局牌组</span>';
+          teaSealEl.hidden = false;
+        } else if (dc && window.CardArt) {
+          const lootTitle = pityCai ? '★ 0 彩保底 · 精英彩卡掉落！' : '★ 精英战利品掉落！';
+          const extraTut = isRgTutClear ? ' · 新手教学已圆满结业！' : '';
+          teaSealEl.innerHTML = '<strong>' + lootTitle + '</strong><span>获得 ' + CardArt.chipHtml(dc.type, dc.q, dc.pts) + ' 已收入行囊' + extraTut + '</span>';
+          teaSealEl.hidden = false;
+        } else if (isRgTutClear) {
+          teaSealEl.innerHTML = '<strong>✦ 梦境远征新手教学圆满结业！</strong><span>点击下方领取教学结业状，开启你的正式梦境远征吧~</span>';
           teaSealEl.hidden = false;
         } else {
           teaSealEl.hidden = true;

@@ -84,17 +84,113 @@ window.RogueMode = (function () {
     }
   ];
 
+  /* ---------- 困难难度 7 大关 × 7 节点配置（49 站；1~4幕 5/6张，5~7幕 6/7张；补牌 5/6/7/8/8/9/9） ---------- */
+  const HARD_ACTS = [
+    {
+      act: 1, roman: 'I', name: '汐凪海雾', en: 'ACT I · SHIONAGI MIST',
+      tagline: '薄雾海港与灯塔回响', dealWindow: 5,
+      nodes: [
+        { type: 'battle',   label: '1-1', name: '雾港牌客',     ai: 'easy',      recipe: ['金', '普', '普', '普', '普'] },
+        { type: 'reward',   label: '1-2', name: '海雾神龛' },
+        { type: 'battle',   label: '1-3', name: '潮汐旅人',     ai: 'easy',      recipe: ['金', '金', '普', '普', '普'] },
+        { type: 'workshop', label: '1-4', name: '雾港调梦亭' },
+        { type: 'elite',    label: '1-5', name: '守渊巡夜者',   ai: 'hard',      recipe: ['金', '金', '金', '普', '普'] },
+        { type: 'reward',   label: '1-6', name: '灯塔赠礼' },
+        { type: 'boss',     label: '1-7', name: '汐凪潮主',     ai: 'nightmare', recipe: ['金', '金', '金', '金', '普', '普'] }
+      ]
+    },
+    {
+      act: 2, roman: 'II', name: '维洛利亚霓虹港', en: 'ACT II · VELORIA HARBOR',
+      tagline: '暮色海峡与鎏金筹码', dealWindow: 6,
+      nodes: [
+        { type: 'battle',   label: '2-1', name: '镜湾霓虹客',   ai: 'easy',      recipe: ['金', '金', '普', '普', '普'] },
+        { type: 'reward',   label: '2-2', name: '霓虹典当行' },
+        { type: 'battle',   label: '2-3', name: '暮色筹码师',   ai: 'normal',    recipe: ['金', '金', '金', '普', '普'] },
+        { type: 'workshop', label: '2-4', name: '霓虹精炼阁' },
+        { type: 'elite',    label: '2-5', name: '云端执事官',   ai: 'hard',      recipe: ['彩', '金', '金', '普', '普'] },
+        { type: 'reward',   label: '2-6', name: '镜湾秘藏' },
+        { type: 'boss',     label: '2-7', name: '霓虹幻影卿',   ai: 'nightmare', recipe: ['彩', '金', '金', '金', '金', '普'] }
+      ]
+    },
+    {
+      act: 3, roman: 'III', name: '辰海旧都', en: 'ACT III · CHENHAI CAPITAL',
+      tagline: '枯山神社与天上宫阙', dealWindow: 7,
+      nodes: [
+        { type: 'battle',   label: '3-1', name: '泉崎守灯人',   ai: 'normal',    recipe: ['金', '金', '金', '普', '普'] },
+        { type: 'reward',   label: '3-2', name: '古社绘马架' },
+        { type: 'battle',   label: '3-3', name: '古庭棋客',     ai: 'normal',    recipe: ['金', '金', '金', '金', '普'] },
+        { type: 'workshop', label: '3-4', name: '泉崎锻印社' },
+        { type: 'elite',    label: '3-5', name: '枯山水剑客',   ai: 'hard',      recipe: ['彩', '金', '金', '金', '普'] },
+        { type: 'reward',   label: '3-6', name: '清水雅集' },
+        { type: 'boss',     label: '3-7', name: '辰海宫阙主',   ai: 'nightmare', recipe: ['彩', '彩', '金', '金', '金', '普'] }
+      ]
+    },
+    {
+      act: 4, roman: 'IV', name: '奥里亚银白高塔', en: 'ACT IV · AUREA SPIRE',
+      tagline: '冷白钢铁森林与秩序中枢', dealWindow: 8,
+      nodes: [
+        { type: 'battle',   label: '4-1', name: '银塔演算员',   ai: 'normal',    recipe: ['金', '金', '金', '金', '普'] },
+        { type: 'reward',   label: '4-2', name: '高塔补给舱' },
+        { type: 'battle',   label: '4-3', name: '钢铁哨兵',     ai: 'normal',    recipe: ['金', '金', '金', '金', '金'] },
+        { type: 'workshop', label: '4-4', name: '银塔重构室' },
+        { type: 'elite',    label: '4-5', name: '高塔仲裁者',   ai: 'hard',      recipe: ['彩', '彩', '金', '金', '金'] },
+        { type: 'reward',   label: '4-6', name: '天穹藏匣' },
+        { type: 'boss',     label: '4-7', name: '银塔执律官',   ai: 'nightmare', recipe: ['彩', '彩', '彩', '金', '金', '金'] }
+      ]
+    },
+    {
+      act: 5, roman: 'V', name: '裂隙海峡 · 观测回廊', en: 'ACT V · RIFT STRAIT',
+      tagline: '现世与旧世的时空断层', dealWindow: 8,
+      nodes: [
+        { type: 'battle',   label: '5-1', name: '裂隙巡航者',   ai: 'normal',    recipe: ['金', '金', '金', '金', '普', '普'] },
+        { type: 'reward',   label: '5-2', name: '观测星龛' },
+        { type: 'battle',   label: '5-3', name: '残响译码师',   ai: 'normal',    recipe: ['彩', '金', '金', '金', '普', '普'] },
+        { type: 'workshop', label: '5-4', name: '裂隙校准坊' },
+        { type: 'elite',    label: '5-5', name: '时序执法官',   ai: 'hard',      recipe: ['彩', '彩', '金', '金', '金', '普'] },
+        { type: 'reward',   label: '5-6', name: '断层秘藏' },
+        { type: 'boss',     label: '5-7', name: '裂隙观测主',   ai: 'nightmare', recipe: ['彩', '彩', '彩', '金', '金', '金', '普'] }
+      ]
+    },
+    {
+      act: 6, roman: 'VI', name: '诺斯塔伽 · 灰烬双日', en: 'ACT VI · ASHES OF NOSTALGIA',
+      tagline: '破碎双日与被擦除的旧世繁华', dealWindow: 9,
+      nodes: [
+        { type: 'battle',   label: '6-1', name: '灰烬拾荒者',   ai: 'normal',    recipe: ['彩', '金', '金', '金', '金', '普'] },
+        { type: 'reward',   label: '6-2', name: '双日祭坛' },
+        { type: 'battle',   label: '6-3', name: '废轨守站人',   ai: 'normal',    recipe: ['彩', '彩', '金', '金', '金', '普'] },
+        { type: 'workshop', label: '6-4', name: '余烬锻造炉' },
+        { type: 'elite',    label: '6-5', name: '焦土骑卫',     ai: 'hard',      recipe: ['彩', '彩', '金', '金', '金', '金'] },
+        { type: 'reward',   label: '6-6', name: '旧世遗珍' },
+        { type: 'boss',     label: '6-7', name: '双日残响王',   ai: 'nightmare', recipe: ['彩', '彩', '彩', '金', '金', '金', '金'] }
+      ]
+    },
+    {
+      act: 7, roman: 'VII', name: '星海深渊 · 视界之眼', en: 'ACT VII · HORIZON EYE',
+      tagline: '星海巨鲸与黑洞之眼的高维彼岸', dealWindow: 9,
+      nodes: [
+        { type: 'battle',   label: '7-1', name: '星尘巡礼者',   ai: 'normal',    recipe: ['彩', '彩', '金', '金', '金', '金'] },
+        { type: 'reward',   label: '7-2', name: '视界星龛' },
+        { type: 'battle',   label: '7-3', name: '引力司仪',     ai: 'hard',      recipe: ['彩', '彩', '彩', '金', '金', '金'] },
+        { type: 'workshop', label: '7-4', name: '终末织梦炉' },
+        { type: 'elite',    label: '7-5', name: '渊海代行者',   ai: 'hard',      recipe: ['彩', '彩', '彩', '金', '金', '金'] },
+        { type: 'reward',   label: '7-6', name: '彼岸终赠' },
+        { type: 'boss',     label: '7-7', name: '星海巨鲸·高维之眼', ai: 'nightmare', recipe: ['彩', '彩', '彩', '彩', '金', '金', '金'] }
+      ]
+    }
+  ];
+
   const TUTORIAL_ACT = {
     act: 0,
     roman: '序',
     name: '汐凪见习牌桌',
     en: 'TUTORIAL · 梦境远征教学关',
-    tagline: '3 站快速熟悉卡包、弃牌与神龛',
+    tagline: '4 站快速熟悉卡包、神龛、工坊与词条',
     dealWindow: 3,
     nodes: [
-      { type: 'battle', label: 'T-1', name: '见习牌客', ai: 'easy', recipe: ['普', '普'] },
-      { type: 'reward', label: 'T-2', name: '教学神龛' },
-      { type: 'elite',  label: 'T-3', name: '巡夜教官', ai: 'easy', recipe: ['金', '普', '普'] }
+      { type: 'battle',   label: 'T-1', name: '见习牌客', ai: 'easy', recipe: ['普', '普'] },
+      { type: 'reward',   label: 'T-2', name: '教学神龛' },
+      { type: 'workshop', label: 'T-3', name: '教学工坊' },
+      { type: 'elite',    label: 'T-4', name: '巡夜教官', ai: 'easy', recipe: ['金', '普', '普'] }
     ]
   };
 
@@ -116,13 +212,36 @@ window.RogueMode = (function () {
     return NODE_ICON_SVG[type] || NODE_ICON_SVG.battle;
   }
 
-  /* 四幕地域小纹章 SVG */
+  /* 七幕地域小纹章 SVG */
   const ACT_ICON_SVG = {
     1: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5v2"/><path d="M11 10h6l1.2 10H9.8L11 10z"/><path d="M10.5 10l3.5-3 3.5 3"/><path d="M4 22c2.5-1.5 5.5-1.5 8 0s5.5 1.5 8 0c1.4-.8 2.8-1.1 4-1"/><path d="M18.5 8.5l4-1.5"/><path d="M9.5 8.5l-4-1.5"/></svg>',
     2: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V11l4-3v13"/><path d="M18 21V8l4 3v10"/><path d="M10 15c2.2-2 5.8-2 8 0"/><path d="M4 21h20"/><path d="M14 5v3"/></svg>',
     3: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9.5c4.5 1.2 13.5 1.2 18 0"/><path d="M7 13h14"/><path d="M9.5 10v11"/><path d="M18.5 10v11"/><path d="M14 10v3"/></svg>',
-    4: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4l3.2 17H10.8L14 4z"/><ellipse cx="14" cy="14" rx="10" ry="3.8" transform="rotate(-18 14 14)"/><path d="M8 22h12"/></svg>'
+    4: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4l3.2 17H10.8L14 4z"/><ellipse cx="14" cy="14" rx="10" ry="3.8" transform="rotate(-18 14 14)"/><path d="M8 22h12"/></svg>',
+    5: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4l2.2 6.8L23 14l-6.8 3.2L14 24l-2.2-6.8L5 14l6.8-3.2L14 4z"/><path d="M7 7l14 14" stroke-dasharray="2.4 2.4" opacity="0.7"/></svg>',
+    6: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="12" r="5"/><circle cx="18.2" cy="14.5" r="4.2" stroke-dasharray="2.5 2"/><path d="M4 22h20"/><path d="M9 19l3-3 3.5 3.5 2.5-2.5"/></svg>',
+    7: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 14s4.2-6.5 10.5-6.5S24.5 14 24.5 14s-4.2 6.5-10.5 6.5S3.5 14 3.5 14z"/><circle cx="14" cy="14" r="3.4"/><circle cx="14" cy="14" r="1.2" fill="currentColor" stroke="none"/></svg>'
   };
+
+  /* ---------- 14 项敌方随机词条词典（营地提前预报 + 牌桌敌方名下实时展示） ---------- */
+  const ENEMY_AFFIXES = [
+    { id: 'first_strike',    cat: 'atk',    icon: '⚡', name: '先声夺势', desc: '战斗第 1 回合，敌方总点数额外 +1。' },
+    { id: 'endgame_surge',   cat: 'atk',    icon: '🌊', name: '残局狂潮', desc: '当敌方特殊手牌 ≤ 4 张时，敌方每回合总点数 +1。' },
+    { id: 'charge_rhythm',   cat: 'atk',    icon: '⏱', name: '蓄力节拍', desc: '每逢第 3、6、9… 回合，敌方本回合总点数 +2（可提前规避）。' },
+    { id: 'void_form',       cat: 'atk',    icon: '◌', name: '虚空赋形', desc: '敌方打出的「空白」牌本回合额外提供 +1 点。' },
+    { id: 'fast_gold_cd',    cat: 'tempo',  icon: '✦', name: '速冷压制', desc: '敌方打出的「金卡」基础冷却 −1 回合。' },
+    { id: 'frost_counter',   cat: 'tempo',  icon: '❄', name: '霜冻回击', desc: '敌方每次赢下回合时，随机冻结我方 1 张未冷却特殊牌额外冷却 1 回合。' },
+    { id: 'short_tide',      cat: 'tempo',  icon: '⌛', name: '急促潮汐', desc: '本场补牌窗口 −2 回合（最低 3 回合），节奏极快。', excludes: ['long_mist'] },
+    { id: 'long_mist',       cat: 'tempo',  icon: '🌫', name: '漫长雾夜', desc: '本场补牌窗口 +3 回合，拖入持久消耗战。', excludes: ['short_tide'] },
+    { id: 'silent_open',     cat: 'rule',   icon: '🔇', name: '静默序幕', desc: '第 1 回合双方所有「彩卡」技能暂时失效，仅比拼基础点数。' },
+    { id: 'iron_guard',      cat: 'rule',   icon: '🛡', name: '护心障壁', desc: '每场前 1 次（首领前 2 次），敌方仅差 1 点落败时强行改判平局。' },
+    { id: 'mist_veil',       cat: 'rule',   icon: '👁', name: '迷雾遮蔽', desc: '本场战斗无法观测敌方的「已知牌」。', noBoss: true },
+    { id: 'greedy_loot',     cat: 'rule',   icon: '♠', name: '贪婪夺势', desc: '敌方每次赢下回合时，额外从公共牌堆多摸 1 张牌。' },
+    { id: 'star_delay',      cat: 'danger', icon: '🌘', name: '星轨迟滞', desc: '我方手牌中全部「彩卡」基础冷却 +1 回合。', danger: true },
+    { id: 'abyss_reinforce', cat: 'danger', icon: '👑', name: '渊海增援', desc: '敌方开局从剩余 64 张牌海额外多抓 1 张随机金卡（严格守恒）。', danger: true }
+  ];
+  const AFFIX_MAP = Object.create(null);
+  ENEMY_AFFIXES.forEach((a) => { AFFIX_MAP[a.id] = a; });
 
   /* 远征主页规则小图标 */
   const PILLAR_ICON_SVG = [
@@ -404,11 +523,14 @@ window.RogueMode = (function () {
           clears: s.clears | 0,
           bestOrder: s.bestOrder | 0,
           bestLabel: s.bestLabel || '—',
+          hardClears: s.hardClears | 0,
+          hardBestOrder: s.hardBestOrder | 0,
+          hardBestLabel: s.hardBestLabel || '—',
           worldUnlocked: !!s.worldUnlocked
         };
       }
     } catch (e) {}
-    return { runs: 0, clears: 0, bestOrder: 0, bestLabel: '—', worldUnlocked: false };
+    return { runs: 0, clears: 0, bestOrder: 0, bestLabel: '—', hardClears: 0, hardBestOrder: 0, hardBestLabel: '—', worldUnlocked: false };
   }
 
   function saveStats(st) {
@@ -423,26 +545,137 @@ window.RogueMode = (function () {
     }
   }
 
-  function recordProgress(act, nodeIdx, clearedAll) {
+  function totalActsOf(runOrDiff) {
+    const diff = typeof runOrDiff === 'string'
+      ? runOrDiff
+      : (runOrDiff && runOrDiff.difficulty) || 'standard';
+    return diff === 'hard' ? HARD_ACTS.length : ACTS.length;
+  }
+
+  function actsOfDiff(diff) {
+    return diff === 'hard' ? HARD_ACTS : ACTS;
+  }
+
+  function recordProgress(act, nodeIdx, clearedAll, diff) {
     if ((act | 0) <= 0) return; // 教学关绝不污染正式生涯统计
+    const d = diff || (activeRun && activeRun.difficulty) || 'standard';
+    const isHard = d === 'hard';
+    const maxActs = isHard ? HARD_ACTS.length : ACTS.length;
     const st = loadStats();
-    const order = clearedAll ? 29 : ((act - 1) * 7 + nodeIdx + 1);
-    const label = clearedAll ? '全 4 幕通关' : (act + '-' + (nodeIdx + 1));
-    if (order > st.bestOrder) {
-      st.bestOrder = order;
-      st.bestLabel = label;
+    const order = clearedAll ? (maxActs * 7 + 1) : ((act - 1) * 7 + nodeIdx + 1);
+    const label = clearedAll ? ('全 ' + maxActs + ' 幕通关') : (act + '-' + (nodeIdx + 1));
+    if (isHard) {
+      if (order > st.hardBestOrder) { st.hardBestOrder = order; st.hardBestLabel = label; }
+      if (clearedAll) st.hardClears++;
+    } else {
+      if (order > st.bestOrder) { st.bestOrder = order; st.bestLabel = label; }
+      if (clearedAll) st.clears++;
     }
-    if (clearedAll) st.clears++;
     saveStats(st);
   }
 
-  function actOf(actNum) {
+  function actOf(actNum, diff) {
     if ((actNum | 0) === 0) return TUTORIAL_ACT;
-    return ACTS[Math.max(0, Math.min(ACTS.length - 1, (actNum | 0) - 1))];
+    const d = diff || (activeRun && !activeRun.isTutorial && activeRun.difficulty) || selectedDifficulty || 'standard';
+    const list = actsOfDiff(d);
+    return list[Math.max(0, Math.min(list.length - 1, (actNum | 0) - 1))];
   }
-  function nodeOf(actNum, nodeIdx) {
-    const a = actOf(actNum);
+  function nodeOf(actNum, nodeIdx, diff) {
+    const a = actOf(actNum, diff);
     return a.nodes[Math.max(0, Math.min(a.nodes.length - 1, nodeIdx | 0))];
+  }
+
+  /* 为当前战斗节点确定性随机抽取敌方词条（带互斥校验；营地提前可见，存档持久化） */
+  function rollNodeAffixes(run, actNum, nodeIdx) {
+    if (!run || run.isTutorial) return [];
+    const diff = run.difficulty || 'standard';
+    const node = nodeOf(actNum, nodeIdx, diff);
+    if (!node || (node.type !== 'battle' && node.type !== 'elite' && node.type !== 'boss')) return [];
+    const RE = window.RogueEngine;
+    const rng = RE.makeRng(((run.seed || 1) ^ ((actNum * 131 + nodeIdx * 53 + (diff === 'hard' ? 7919 : 313)) * 2654435761)) >>> 0);
+
+    let count = 0;
+    let allowDanger = false;
+    if (diff === 'hard') {
+      if (node.type === 'boss') {
+        count = actNum >= 5 ? 3 : 2;
+        allowDanger = actNum >= 3;
+      } else if (node.type === 'elite') {
+        count = 2;
+        allowDanger = actNum >= 3;
+      } else {
+        count = actNum >= 6 ? 2 : 1;
+        allowDanger = actNum >= 5;
+      }
+    } else {
+      if (node.type === 'boss') {
+        count = actNum === 1 ? 1 : 2;
+        allowDanger = actNum >= 4;
+      } else if (node.type === 'elite') {
+        count = 1;
+        allowDanger = actNum >= 4;
+      } else {
+        count = (actNum >= 2 && rng() < 0.5) ? 1 : 0;
+        allowDanger = false;
+      }
+    }
+    if (count <= 0) return [];
+
+    const pool = ENEMY_AFFIXES.filter((a) => {
+      if (a.danger && !allowDanger) return false;
+      if (a.noBoss && node.type === 'boss') return false;
+      return true;
+    }).slice();
+
+    const picked = [];
+    const blocked = new Set();
+    while (picked.length < count && pool.length) {
+      const avail = pool.filter((a) => !blocked.has(a.id));
+      if (!avail.length) break;
+      const item = avail[Math.floor(rng() * avail.length)];
+      picked.push(item.id);
+      blocked.add(item.id);
+      if (Array.isArray(item.excludes)) item.excludes.forEach((ex) => blocked.add(ex));
+      const idx = pool.indexOf(item);
+      if (idx >= 0) pool.splice(idx, 1);
+    }
+    return picked;
+  }
+
+  function affixesForNode(run, actNum, nodeIdx) {
+    if (!run) return [];
+    const a = actNum != null ? actNum : run.act;
+    const n = nodeIdx != null ? nodeIdx : run.nodeIdx;
+    const key = a + '-' + n;
+    if (run.isTutorial) {
+      return (run.nodeAffixes && Array.isArray(run.nodeAffixes[key])) ? run.nodeAffixes[key].slice() : [];
+    }
+    if (!run.nodeAffixes || typeof run.nodeAffixes !== 'object') run.nodeAffixes = {};
+    if (!Array.isArray(run.nodeAffixes[key])) {
+      run.nodeAffixes[key] = rollNodeAffixes(run, a, n);
+    }
+    return run.nodeAffixes[key].slice();
+  }
+
+  /* 渲染敌方词条胶囊（供战斗顶部敌方栏与营地敌方预告共用；liveCtx 可在触发回合点亮脉冲预警！） */
+  function affixesStripHtml(affixIds, liveCtx) {
+    const list = (affixIds || []).map((id) => AFFIX_MAP[id]).filter(Boolean);
+    if (!list.length) return '';
+    const round = liveCtx && (liveCtx.round | 0);
+    const aiSpec = liveCtx && typeof liveCtx.aiSpec === 'number' ? liveCtx.aiSpec : 99;
+    return '<div class="rg-affix-list">' + list.map((a) => {
+      let firing = false;
+      if (liveCtx && round > 0) {
+        if ((a.id === 'first_strike' || a.id === 'silent_open') && round === 1) firing = true;
+        if (a.id === 'charge_rhythm' && round % 3 === 0) firing = true;
+        if (a.id === 'endgame_surge' && aiSpec <= 4) firing = true;
+      }
+      const badgeExtra = (a.id === 'charge_rhythm' && liveCtx && round > 0)
+        ? (round % 3 === 0 ? ' · 本回合+2!' : (' · R' + (Math.ceil(round / 3) * 3)))
+        : '';
+      return '<span class="rg-affix-pill is-' + a.cat + (firing ? ' is-firing' : '') + '" title="' + esc(a.name + '：' + a.desc) + '">'
+        + '<i aria-hidden="true">' + a.icon + '</i><b>' + esc(a.name + badgeExtra) + '</b></span>';
+    }).join('') + '</div>';
   }
 
   function allOwnedIds(run) {
@@ -527,17 +760,19 @@ window.RogueMode = (function () {
     return { ok: true, consumedCount, gainedCai: missingCai };
   }
 
-  /* 判断前方是否还有后续奖励神龛（避免在全趟最后一座神龛 4-6 或教学关唯一神龛刷出「星辰之愿」） */
+  /* 判断前方是否还有后续奖励神龛（动态兼容标准 4 幕与困难 7 幕，避免在最终神龛刷出「星辰之愿」） */
   function hasFutureShrine(run) {
     if (!run || run.isTutorial) return false;
-    if ((run.act | 0) < 4) return true;
-    return (run.nodeIdx | 0) < 5; // 第 4 幕 4-2(idx=1) 与 4-4(idx=3) 前方仍有 4-6(idx=5)；4-6 之后不再有神龛
+    const maxActs = totalActsOf(run);
+    if ((run.act | 0) < maxActs) return true;
+    return (run.nodeIdx | 0) < 5;
   }
 
-  /* 判断前方是否还有织梦工坊（includeCurrent=true 时包含当前 4-4 工坊内部重铸） */
+  /* 判断前方是否还有织梦工坊（动态兼容标准 4 幕与困难 7 幕） */
   function hasFutureWorkshop(run, includeCurrent) {
     if (!run || run.isTutorial) return false;
-    if ((run.act | 0) < 4) return true;
+    const maxActs = totalActsOf(run);
+    if ((run.act | 0) < maxActs) return true;
     return includeCurrent ? (run.nodeIdx | 0) <= 3 : (run.nodeIdx | 0) < 3;
   }
 
@@ -923,6 +1158,7 @@ window.RogueMode = (function () {
   let hostEl = null;
   let bridge = null; // { startBattle(opts), onPlaqueUpdate(run), sfx(name) }
   let activeRun = null;
+  let selectedDifficulty = 'standard'; // 'standard' (4幕) | 'hard' (7幕)
   let view = 'title'; // 'title' | 'draft' | 'camp' | 'reward' | 'workshop' | 'victory' | 'defeat'
   let draftSel = { '金': [], '普': [] };
   let discardSel = [];
@@ -1077,7 +1313,7 @@ window.RogueMode = (function () {
     return activeRun;
   }
 
-  /* 启动浓缩教学关（3 站畅快体验：跳过选牌直配 5 张 → T-1 战斗 → T-2 宝箱刷新 → 休整弃牌选牌 → T-3 精英结业） */
+  /* 启动浓缩教学关（4 站畅快体验：直配 3 金 2 普 → T-1 战斗 → T-2 宝箱神龛 → T-3 织梦工坊 → 休整弃牌选牌 → T-4 词条精英结业） */
   function startTutorial() {
     playTransition({
       kind: 'depart',
@@ -1085,7 +1321,7 @@ window.RogueMode = (function () {
       iconSvg: ACT_ICON_SVG[1],
       kicker: 'TUTORIAL · 梦境远征教学关',
       title: '见习牌桌 · 启程演练',
-      sub: '3 站快速熟悉卡包火种、宝箱刷新与两步休整',
+      sub: '4 站快速熟悉卡包火种、神龛流派、织梦工坊与敌方词条',
       swapMs: 420, holdMs: 290, outMs: 470
     }, () => {
       discardSel = [];
@@ -1104,6 +1340,7 @@ window.RogueMode = (function () {
         surplus: [],
         relics: [],
         claimedRewards: [],
+        nodeAffixes: { '0-3': ['first_strike'] },
         lastRewardChoices: [],
         reviveUsed: false,
         rewardChoices: null,
@@ -1226,9 +1463,76 @@ window.RogueMode = (function () {
     if (!demoConsumed && typeof location !== 'undefined'
         && /^(localhost|127\.0\.0\.1|::1)$/.test(location.hostname || '')
         && (location.pathname || '').indexOf('/.preview/') >= 0
-        && /(?:^|[?&])demo=(shrine|workshop|world)(?:&|$)/.test(location.search || '')) {
-      const dm = (location.search.match(/(?:^|[?&])demo=(shrine|workshop|world)(?:&|$)/) || [])[1];
+        && /(?:^|[?&])demo=(shrine|workshop|world|affix|victory|hard_victory)(?:&|$)/.test(location.search || '')) {
+      const dm = (location.search.match(/(?:^|[?&])demo=(shrine|workshop|world|affix|victory|hard_victory)(?:&|$)/) || [])[1];
       demoConsumed = true;
+      if (dm === 'victory' || dm === 'hard_victory') {
+        const isHardDemo = dm === 'hard_victory';
+        selectedDifficulty = isHardDemo ? 'hard' : 'standard';
+        activeRun = {
+          ver: 1,
+          isDemo: true,
+          difficulty: isHardDemo ? 'hard' : 'standard',
+          screen: 'victory',
+          campPhase: 'equip',
+          act: isHardDemo ? 7 : 4,
+          nodeIdx: 6,
+          loadout: [],
+          pack: sortCardIds(isHardDemo
+            ? ['🐋|彩|1', '🌙|彩|1', '☀️|彩|1', '༄|彩|1', '🌈|彩|1', '☘️|金|1', '☕️|金|1', '☂|金|1', '༄|金|2', '☀️|普|1']
+            : ['༄|彩|1', '☀️|彩|1', '🌈|彩|1', '☘️|金|1', '🌙|金|1', '☕️|金|1', '☂|金|1', '🐋|普|1']),
+          surplus: [],
+          relics: isHardDemo
+            ? ['suit_wind_1', 'suit_wind_2', 'suit_wind_3', 'suit_wind_4', 'suit_sun_1', 'suit_sun_2', 'suit_sun_3', 'suit_whale_1', 'suit_whale_2', 'pack_plus_2', 'ws_hermes_cai', 'shrine_reroll_plus_1']
+            : ['suit_wind_1', 'suit_wind_2', 'suit_wind_3', 'suit_clover_1', 'suit_clover_2', 'first_round_plus_1', 'pack_plus_2', 'shrine_reroll_plus_1'],
+          claimedRewards: [],
+          nodeAffixes: {},
+          lastRewardChoices: [],
+          reviveUsed: false,
+          rewardChoices: null,
+          extraShrinePicksPending: 0,
+          pendingNotice: null,
+          battlesWon: isHardDemo ? 28 : 16,
+          battlesLost: 0,
+          totalRounds: isHardDemo ? 164 : 88,
+          seed: isHardDemo ? 782 : 781
+        };
+        view = 'victory';
+        render();
+        notifyPlaque();
+        return;
+      }
+      if (dm === 'affix') {
+        selectedDifficulty = 'hard';
+        activeRun = {
+          ver: 1,
+          isDemo: true,
+          difficulty: 'hard',
+          screen: 'camp',
+          campPhase: 'equip',
+          act: 5,
+          nodeIdx: 4,
+          loadout: sortCardIds(['༄|金|1', '☘️|金|1', '☀️|金|1', '🌙|金|1', '☕️|普|1']),
+          pack: sortCardIds(['🐋|金|1', '☂|普|1', '🌈|普|1']),
+          surplus: [],
+          relics: ['suit_wind_1', 'suit_wind_2', 'suit_clover_1', 'first_round_plus_1', 'pack_plus_2'],
+          claimedRewards: ['suit_wind_1', 'suit_wind_2', 'suit_clover_1', 'first_round_plus_1', 'pack_plus_2'],
+          nodeAffixes: { '5-4': ['charge_rhythm', 'iron_guard'] },
+          lastRewardChoices: [],
+          reviveUsed: false,
+          rewardChoices: null,
+          extraShrinePicksPending: 0,
+          pendingNotice: { kind: 'info', title: '困难模式 · 第 V 幕 裂隙海峡', body: '已预先挑好 5 张出战手牌，可直接点击左侧「出战 5-5」进入战斗验看敌方词条与我方祝福布局！' },
+          battlesWon: 14,
+          battlesLost: 0,
+          totalRounds: 76,
+          seed: 780
+        };
+        view = 'camp';
+        render();
+        notifyPlaque();
+        return;
+      }
       if (dm === 'world') {
         activeRun = {
           ver: 1,
@@ -1351,7 +1655,7 @@ window.RogueMode = (function () {
       iconSvg: COMPASS_SVG,
       kicker: 'STARTING DECK',
       title: '构筑起始行囊',
-      sub: '自选 3 金 · 2 普，踏上四幕梦境远征',
+      sub: selectedDifficulty === 'hard' ? '自选 3 金 · 2 普，踏上七幕困难远征' : '自选 3 金 · 2 普，踏上四幕标准远征',
       swapMs: 390, holdMs: 240, outMs: 440
     }, () => {
       draftSel = { '金': [], '普': [] };
@@ -1391,16 +1695,18 @@ window.RogueMode = (function () {
     });
   }
 
-  /* 开局选完 [3金 + 2普] 正式建立远征存档 */
+  /* 开局选完 [3金 + 2普] 正式建立远征存档（含标准 4 幕 / 困难 7 幕） */
   function commitDraft() {
     if (draftSel['金'].length !== 3 || draftSel['普'].length !== 2) return;
+    const diff = selectedDifficulty === 'hard' ? 'hard' : 'standard';
+    const isHard = diff === 'hard';
     playTransition({
       kind: 'depart',
-      tone: 'warm',
+      tone: isHard ? 'elite' : 'warm',
       iconSvg: ACT_ICON_SVG[1],
-      kicker: 'ACT I · SHIONAGI MIST',
-      title: '梦境启程 · 汐凪海雾',
-      sub: '已携 3 金 · 2 普入场 · 第一幕补牌 5 回合',
+      kicker: (isHard ? 'HARD · 7 ACTS · ' : '') + 'ACT I · SHIONAGI MIST',
+      title: isHard ? '困难远征 · 汐凪海雾' : '梦境启程 · 汐凪海雾',
+      sub: '已携 3 金 · 2 普入场 · ' + (isHard ? '七幕四十九站 · 敌方词条全开' : '第一幕补牌 5 回合'),
       swapMs: 460, holdMs: 380, outMs: 520
     }, () => {
       const st = loadStats();
@@ -1409,6 +1715,7 @@ window.RogueMode = (function () {
       const loadout = sortCardIds([].concat(draftSel['金'], draftSel['普']));
       activeRun = {
         ver: 1,
+        difficulty: diff,
         screen: 'camp',
         campPhase: 'equip',
         act: 1,
@@ -1418,19 +1725,25 @@ window.RogueMode = (function () {
         surplus: [],
         relics: [],
         claimedRewards: [],
+        nodeAffixes: {},
         lastRewardChoices: [],
         reviveUsed: false,
         rewardChoices: null,
-        pendingNotice: { kind: 'info', title: '远征启程 · 第一幕 汐凪海雾', body: '已携 5 张自选起始手牌入场（可点卡牌存入牌包留作火种）。点击下方「出战 1-1」打响第一战！' },
+        pendingNotice: {
+          kind: 'info',
+          title: (isHard ? '困难远征启程（7 幕）' : '标准远征启程（4 幕）') + ' · 第一幕 汐凪海雾',
+          body: '已携 5 张自选起始手牌入场（可点卡牌存入牌包留作火种）。点击下方「出战 1-1」打响第一战！'
+        },
         battlesWon: 0,
         battlesLost: 0,
         totalRounds: 0,
         seed: (Date.now() & 0x7fffffff) || 1
       };
+      affixesForNode(activeRun, 1, 0);
       discardSel = [];
       voluntaryDiscard = false;
       saveRun(activeRun);
-      recordProgress(1, 0, false);
+      recordProgress(1, 0, false, diff);
       view = 'camp';
       render();
       notifyPlaque();
@@ -1538,13 +1851,22 @@ window.RogueMode = (function () {
       }
     }
 
-    /* 3) 胜利：保留当局所有手牌 + 精英掉落，全部收入牌包等待休整整理 + 推进节点！ */
+    /* 3) 胜利：保留当局所有手牌 + 精英掉落（0 彩卡必掉 1 张随机彩卡保底！），收入牌包 + 推进节点！ */
     activeRun.battlesWon++;
     const keptIds = RE.specOf(g.me.hand).map((c) => c.id);
     let dropCard = null;
+    let pityCai = false;
     if (node.type === 'elite') {
       const ownedNow = keptIds.concat(activeRun.pack || []);
-      dropCard = RE.rollEliteDrop(ownedNow);
+      const hasAnyCai = ownedNow.some((id) => id.indexOf('|彩|') >= 0);
+      if (!hasAnyCai) {
+        const guaranteed = RE.rollCardsFromRemaining(ownedNow, ['彩']);
+        if (guaranteed && guaranteed.length) {
+          dropCard = guaranteed[0];
+          pityCai = dropCard.q === '彩';
+        }
+      }
+      if (!dropCard) dropCard = RE.rollEliteDrop(ownedNow);
       if (dropCard) keptIds.push(dropCard.id);
     }
 
@@ -1557,22 +1879,25 @@ window.RogueMode = (function () {
       return {
         outcome: 'tutorial_clear',
         dropCard,
+        pityCai,
         summary: '✦ 梦境远征教学关圆满结业！正式远征等你启程'
       };
     }
 
-    // 检查是否通关最终 Boss (4-7)
-    if (!activeRun.isTutorial && activeRun.act >= 4 && activeRun.nodeIdx >= 6) {
+    // 检查是否通关最终 Boss（标准 4-7 / 困难 7-7）
+    const maxActsNow = totalActsOf(activeRun);
+    if (!activeRun.isTutorial && activeRun.act >= maxActsNow && activeRun.nodeIdx >= 6) {
       activeRun.loadout = [];
       enterCampPool(activeRun, keptIds);
       activeRun.screen = 'victory';
-      recordProgress(4, 6, true);
+      recordProgress(maxActsNow, 6, true, activeRun.difficulty);
       saveRun(null); // 通关清空进行中存档，保留统计
       notifyPlaque();
       return {
         outcome: 'clear',
         dropCard,
-        summary: '✦ 梦境远征全 4 幕通关！共历经 ' + activeRun.totalRounds + ' 回合'
+        pityCai,
+        summary: '✦ ' + (activeRun.difficulty === 'hard' ? '困难远征全 7 幕' : '梦境远征全 4 幕') + '通关！共历经 ' + activeRun.totalRounds + ' 回合'
       };
     }
 
@@ -1585,9 +1910,10 @@ window.RogueMode = (function () {
     } else {
       activeRun.nodeIdx++;
     }
-    recordProgress(activeRun.act, activeRun.nodeIdx, false);
+    recordProgress(activeRun.act, activeRun.nodeIdx, false, activeRun.difficulty);
     activeRun.loadout = [];
     enterCampPool(activeRun, keptIds);
+    affixesForNode(activeRun, activeRun.act, activeRun.nodeIdx);
 
     const modsNow = RE.compileMods(activeRun.relics);
     const totalCapNow = RE.MAX_LOADOUT + modsNow.packCap;
@@ -1615,7 +1941,7 @@ window.RogueMode = (function () {
     const noticeParts = [];
     if (dropCard) {
       const m = window.CardArt ? CardArt.meta(dropCard.type) : { title: dropCard.type };
-      noticeParts.push('精英战利品：获得「' + m.title + '·' + dropCard.q + dropCard.pts + '」');
+      noticeParts.push((pityCai ? '精英保底彩卡：获得「' : '精英战利品：获得「') + m.title + '·' + dropCard.q + dropCard.pts + '」');
     }
     if (actCleared) {
       const newAct = actOf(activeRun.act);
@@ -1637,8 +1963,10 @@ window.RogueMode = (function () {
     return {
       outcome: 'win',
       dropCard,
+      pityCai,
       nextIsReward: nextNode.type === 'reward',
-      summary: (dropCard ? ('精英掉落「' + (window.CardArt ? CardArt.meta(dropCard.type).title : '') + '·' + dropCard.q + '」 · ') : '')
+      nextIsWorkshop: nextNode.type === 'workshop',
+      summary: (dropCard ? ((pityCai ? '0 彩精英保底「' : '精英掉落「') + (window.CardArt ? CardArt.meta(dropCard.type).title : '') + '·' + dropCard.q + '」 · ') : '')
         + '保留 ' + keptIds.length + ' 张牌 → 前往 ' + nextNode.label + '（' + NODE_FULL[nextNode.type] + '）'
     };
   }
@@ -1667,7 +1995,7 @@ window.RogueMode = (function () {
   function leaveWorkshop() {
     if (!activeRun || wsBrewBusy || wsActionBusy) return;
     const ws = ensureWorkshopState(activeRun);
-    if (ws && typeof window !== 'undefined' && typeof window.confirm === 'function') {
+    if (!activeRun.isTutorial && ws && typeof window !== 'undefined' && typeof window.confirm === 'function') {
       const rem = [];
       if ((ws.brewLeft | 0) > 0 && (activeRun.pack || []).length >= 3) rem.push('秘酿淬炼 ' + ws.brewLeft + ' 次');
       if ((ws.cardLeft | 0) > 0 && (activeRun.pack || []).length > 0) rem.push('卡牌重洗 ' + ws.cardLeft + ' 次');
@@ -1697,15 +2025,25 @@ window.RogueMode = (function () {
 
     const modsAfter = RE.compileMods(activeRun.relics);
     const totalCapAfter = RE.MAX_LOADOUT + modsAfter.packCap;
+    /* 教学关专属：离开 T-3 教学工坊前往 T-4 营地时，若牌数未超上限，补足至 totalCap + 2 张非彩演示牌，保证体验「步骤 ① 弃牌 → 步骤 ② 选牌」 */
+    if (activeRun.isTutorial && activeRun.pack.length <= totalCapAfter) {
+      const needDemo = (totalCapAfter + 2) - activeRun.pack.length;
+      const demoRecipe = [];
+      for (let di = 0; di < needDemo; di++) demoRecipe.push(di === 0 ? '金' : '普');
+      const demoCards = RE.rollCardsFromRemaining(allOwnedIds(activeRun), demoRecipe);
+      if (demoCards.length) enterCampPool(activeRun, demoCards.map((c) => c.id));
+    }
     const overAfter = Math.max(0, activeRun.pack.length - totalCapAfter);
     const nextNode = nodeOf(activeRun.act, activeRun.nodeIdx);
-    activeRun.pendingNotice = {
-      kind: 'info',
-      title: '织梦工坊整备完毕 · 前往 ' + nextNode.label + ' ' + nextNode.name,
-      body: overAfter > 0
-        ? ('当前行囊共 ' + activeRun.pack.length + ' 张牌，超出总上限 ' + totalCapAfter + ' 张，请先至少弃置 ' + overAfter + ' 张回公共牌堆后再挑出战手牌。')
-        : ('行囊共 ' + activeRun.pack.length + ' 张牌已整理完毕，请挑选下一战的出战手牌迎战 ' + nextNode.name + '！')
-    };
+    activeRun.pendingNotice = activeRun.isTutorial
+      ? null
+      : {
+          kind: 'info',
+          title: '织梦工坊整备完毕 · 前往 ' + nextNode.label + ' ' + nextNode.name,
+          body: overAfter > 0
+            ? ('当前行囊共 ' + activeRun.pack.length + ' 张牌，超出总上限 ' + totalCapAfter + ' 张，请先至少弃置 ' + overAfter + ' 张回公共牌堆后再挑出战手牌。')
+            : ('行囊共 ' + activeRun.pack.length + ' 张牌已整理完毕，请挑选下一战的出战手牌迎战 ' + nextNode.name + '！')
+        };
     recordProgress(activeRun.act, activeRun.nodeIdx, false);
     saveRun(activeRun);
     playTransition({
@@ -1827,18 +2165,43 @@ window.RogueMode = (function () {
 
       const maxNodeIdx = activeRun.isTutorial ? (TUTORIAL_ACT.nodes.length - 1) : 6;
       activeRun.nodeIdx = Math.min(maxNodeIdx, activeRun.nodeIdx + 1);
-      activeRun.screen = 'camp';
+      const nextNodeAfter = nodeOf(activeRun.act, activeRun.nodeIdx);
       enterCampPool(activeRun, []);
+      if (nextNodeAfter.type === 'workshop') {
+        activeRun.workshop = createWorkshopState(activeRun);
+        wsTab = 'brew';
+        wsPrevTabIdx = 0;
+        wsBrewSel = [];
+        wsBrewBusy = false;
+        wsActionBusy = false;
+        wsLastBar = [0, 0, 0, 0];
+        wsBornRelicKey = '';
+        wsNotice = '';
+        activeRun.screen = 'workshop';
+        activeRun.pendingNotice = null;
+        recordProgress(activeRun.act, activeRun.nodeIdx, false);
+        saveRun(activeRun);
+        if (!synthesizedWorld) playSfx('shrine_pick');
+        playTransition({
+          kind: 'to_workshop',
+          tone: 'workshop',
+          silentSfx: true,
+          iconSvg: nodeIconSvg('workshop'),
+          kicker: 'DREAM WORKSHOP · ' + nextNodeAfter.label,
+          title: nextNodeAfter.name + ' · 织梦工坊',
+          sub: '秘酿淬炼 · 卡牌重洗 · 祝福重铸',
+          swapMs: 430, holdMs: 320, outMs: 480
+        }, () => {
+          view = 'workshop';
+          render();
+          notifyPlaque();
+        });
+        return;
+      }
+
+      activeRun.screen = 'camp';
       const modsAfter = RE.compileMods(activeRun.relics);
       const totalCapAfter = RE.MAX_LOADOUT + modsAfter.packCap;
-      /* 教学关专属：若步入 T-3 营地前牌数未超上限，顺手补足至 totalCap + 2 张演示牌，保证玩家亲手体验一次「步骤 ① 强制弃牌 → 步骤 ② 手动挑牌」 */
-      if (activeRun.isTutorial && activeRun.pack.length <= totalCapAfter) {
-        const needDemo = (totalCapAfter + 2) - activeRun.pack.length;
-        const demoRecipe = [];
-        for (let di = 0; di < needDemo; di++) demoRecipe.push(di === 0 ? '金' : '普');
-        const demoCards = RE.rollCardsFromRemaining(allOwnedIds(activeRun), demoRecipe);
-        if (demoCards.length) enterCampPool(activeRun, demoCards.map((c) => c.id));
-      }
       const overAfter = Math.max(0, activeRun.pack.length - totalCapAfter);
       if (overAfter > 0) {
         bodyNote += ' · 当前共 ' + activeRun.pack.length + ' 张牌（总上限 ' + totalCapAfter + ' 张），请先至少弃置 ' + overAfter + ' 张。';
@@ -1858,7 +2221,6 @@ window.RogueMode = (function () {
       recordProgress(activeRun.act, activeRun.nodeIdx, false);
       saveRun(activeRun);
       if (!synthesizedWorld) playSfx('shrine_pick');
-      const nextNodeAfter = nodeOf(activeRun.act, activeRun.nodeIdx);
       const leadIcon = synthesizedWorld ? relicIconSvg('the_world') : relicIconSvg(r.id);
       playTransition({
         kind: 'from_shrine',
@@ -1954,9 +2316,10 @@ window.RogueMode = (function () {
     const tutTip = activeRun.isTutorial
       ? (activeRun.nodeIdx === 0
         ? '远征手牌上限高达 12 张，且牌包里的牌绝不会出现在对手手中。轻松赢下这局，就会带回全部手牌前往宝箱神龛！'
-        : '你刚领取的唯一祝福已自动生效！打赢这位精英教官就能体验精英战利品掉落（15%普/80%金/5%彩）并圆满结业！')
+        : '留意对手名下的「敌方词条（⚡ 先声夺势）」与我方手牌下方的「已持祝福」！打赢精英时若行囊尚无彩卡，必掉 1 张彩卡保底并圆满结业！')
       : '';
 
+    const nodeAffixes = affixesForNode(activeRun, activeRun.act, activeRun.nodeIdx);
     const battleOpts = {
       seed: (Date.now() & 0x7fffffff) || 1,
       act: activeRun.act,
@@ -1967,6 +2330,8 @@ window.RogueMode = (function () {
       enemyName: node.name,
       enemyAi: node.ai,
       enemyRecipe: node.recipe,
+      enemyAffixes: nodeAffixes,
+      difficulty: activeRun.difficulty || 'standard',
       isBoss: node.type === 'boss',
       isTutorial: !!activeRun.isTutorial,
       tutorialTip: tutTip,
@@ -1992,21 +2357,25 @@ window.RogueMode = (function () {
   /* 教学关顶部常驻导览横幅（清晰一步一步说明，且右上角随时可点「退出教学」） */
   function tutorialGuideHtml(run, stageKey, mustDrop) {
     if (!run || !run.isTutorial) return '';
-    let stepTag = '教学 1 / 4';
+    let stepTag = '教学 1 / 5';
     let title = '认识出战卡槽与「牌包 = 命条」';
-    let body = '已为你配好 5 张教学起手牌！点击任意出战牌即可滑入下方 <b>牌包保险箱（上限 5 张）</b>：留在牌包里的牌绝不会出现在敌方手中；而且 <b>战败只会丢失出战手牌，只要牌包里还留有 ≥1 张火种就不会结束远征，可回营地重战</b>（牌尽包空才梦醒结束）。试着滑 1 张入包，或直接点左侧「出战 T-1」打响第一战吧！';
+    let body = '已为你配好 3 金 2 普教学起手牌！点击任意出战牌即可滑入下方 <b>牌包保险箱（上限 5 张）</b>：留在牌包里的牌绝不会出现在敌方手中；而且 <b>战败只会丢失出战手牌，只要牌包里还留有 ≥1 张火种就不会结束远征，可回营地重战</b>。试着滑 1 张入包，或直接点左侧「出战 T-1」打响第一战吧！';
     if (stageKey === 'reward') {
-      stepTag = '教学 2 / 4';
-      title = '宝箱神龛 · 唯一祝福与单卡刷新';
-      body = '每次抵达宝箱节点可三选一，所有祝福 <b>全局唯一、永不重复</b>。先试试点某张祝福卡右下角的 <b>「↻ 刷新 1/1」</b> 换一张没见过的祝福，再挑 1 张最合心意的收下吧！';
+      stepTag = '教学 2 / 5';
+      title = '宝箱神龛 · 花色流派与单卡刷新';
+      body = '神龛可免费三选一，所有祝福 <b>全局唯一</b>，包含通用奇物与 <b>8 种花色的 I～IV 阶专属流派</b>（拿到 I 阶后才会逐阶解锁更高阶）。先试试点某张祝福卡右下角的 <b>「刷新 1/1」</b>，再挑 1 张收下进入织梦工坊吧！';
+    } else if (stageKey === 'workshop') {
+      stepTag = '教学 3 / 5';
+      title = '织梦工坊 · 秘酿淬炼、重洗与重铸';
+      body = '每幕第 4 站固定抵达 <b>织梦工坊</b>，拥有三大功能：<b>秘酿淬炼</b>（投入 2 张非彩卡，四色概率条对应 黑空 / 白普 / 金金 / 紫彩，还有机会触发双倍暴击）、<b>卡牌重洗</b>（同品质换花色）与 <b>祝福重铸</b>（流派祝福可整系同阶转职不断链）。随便试试手感，或直接点底部按钮前往 T-4！';
     } else if (stageKey === 'camp_discard') {
-      stepTag = '教学 3 / 4';
+      stepTag = '教学 4 / 5';
       title = '休整第 ① 步：总牌数超上限时先弃牌';
-      body = '每次战后所有牌都会统一汇入牌包（系统绝不代选）。这里为你补齐了演示牌：当总牌数超出「5 出战 + 牌包上限」时，请先点选至少 <b>' + (mustDrop || 1) + '</b> 张牌打上朱砂「弃」印（也可点「标选最低点」），确认放回公共牌堆后再进入选牌！';
+      body = '离开工坊或战后，全部卡牌会统一汇入牌包（系统绝不代选）。当总牌数超出「5 出战 + 牌包上限」时，请先点选至少 <b>' + (mustDrop || 1) + '</b> 张牌打上朱砂「弃」印（也可点「标选最低点」），确认放回公共牌堆后再挑选出战手牌！';
     } else if (stageKey === 'camp_equip_final') {
-      stepTag = '教学 4 / 4';
-      title = '休整第 ② 步：挑下一战手牌 & 迎战精英';
-      body = '弃牌完成！现在从下方牌包点选 1~5 张滑入出战卡槽，并留几张好牌在牌包里当作保命火种。整备完毕后点左侧 <b>「出战 T-3」</b>，带着刚选的祝福赢下精英教官即可结业！';
+      stepTag = '教学 5 / 5';
+      title = '休整第 ② 步：敌方词条 & 0 彩精英保底';
+      body = '看左侧 <b>巡夜教官</b> 卡片：强敌会携带随机 <b>敌方词条（如 ⚡ 先声夺势）</b>，进牌桌后词条会显示在敌方名下、我方祝福则显示在「我方手牌」下方；此外 <b>战胜精英时若行囊尚无彩卡，必掉 1 张随机彩卡保底</b>！挑好手牌点击 <b>「出战 T-4」</b> 赢下教官即可结业！';
     }
     return '<aside class="rg-tut-banner" role="region" aria-label="远征新手教学导览">'
       + '<div class="rg-tb-top">'
@@ -2038,14 +2407,15 @@ window.RogueMode = (function () {
       );
     });
 
-    return '<div class="rg-map-bar is-act-' + (run.isTutorial ? '1 is-tut-bar' : actObj.act) + '">'
+    return '<div class="rg-map-bar is-act-' + (run.isTutorial ? '1 is-tut-bar' : actObj.act) + (run.difficulty === 'hard' ? ' is-hard-run' : '') + '">'
       + '<div class="rg-map-head">'
       + '<div class="rg-map-title">'
       + '<span class="rg-act-crest" aria-hidden="true">' + (ACT_ICON_SVG[run.isTutorial ? 1 : actObj.act] || '') + '</span>'
-      + '<div><span class="rg-kicker">' + esc(actObj.en) + '</span>'
+      + '<div><span class="rg-kicker">' + (run.difficulty === 'hard' ? 'HARD · 7 ACTS · ' : '') + esc(actObj.en) + '</span>'
       + '<h2>' + (run.isTutorial ? esc(actObj.name) : ('第 ' + actObj.roman + ' 幕 · ' + esc(actObj.name))) + '</h2></div>'
       + '</div>'
       + '<div class="rg-map-meta">'
+      + (run.difficulty === 'hard' ? '<span class="rg-meta-chip is-hard">困难 · 7 幕</span>' : '')
       + '<span class="rg-meta-chip">补牌 <b>' + actObj.dealWindow + '</b> 回合</span>'
       + '<span class="rg-meta-chip">手牌上限 <b>' + mods.handCap + '</b></span>'
       + '<span class="rg-meta-chip">卡包上限 <b>' + mods.packCap + '</b></span>'
@@ -2099,13 +2469,16 @@ window.RogueMode = (function () {
   function renderTitle() {
     const saved = loadSave();
     const st = loadStats();
-    const savedNode = saved ? nodeOf(saved.act, saved.nodeIdx) : null;
-    const savedAct = saved ? actOf(saved.act) : null;
+    const savedDiff = (saved && saved.difficulty) || 'standard';
+    const savedNode = saved ? nodeOf(saved.act, saved.nodeIdx, savedDiff) : null;
+    const savedAct = saved ? actOf(saved.act, savedDiff) : null;
+    const isHardPick = selectedDifficulty === 'hard';
+    const previewActs = actsOfDiff(selectedDifficulty);
 
     const rulesData = [
       { no: '01', title: '64 张大牌池全局守恒', desc: '8 花色 ×（4 普 · 3 金 · 1 彩）；卡包里的牌物理封存，绝不会落入敌手。' },
       { no: '02', title: '牌包即命条与保险箱', desc: '战后全数入包整理，每战携 1~5 张出战、留存至多 5 张火种；牌尽包空方为梦醒。' },
-      { no: '03', title: '神龛祝福与织梦工坊', desc: '每幕历经神龛三选一与「织梦工坊」（祝福整系重铸 / 5 次同品质重洗 / 3 次秘酿淬炼），打造专属构筑。' }
+      { no: '03', title: '神龛祝福、织梦工坊与敌方词条', desc: '每幕历经神龛、织梦工坊与词条强敌；打赢精英时若 0 彩卡必掉 1 张彩卡保底！' }
     ];
     const rulesListHtml = rulesData.map((p, i) =>
       '<div class="rg-ledger-item">'
@@ -2114,7 +2487,7 @@ window.RogueMode = (function () {
       + '</div>'
     ).join('');
 
-    const actsHtml = ACTS.map((a, idx) => {
+    const actsHtml = previewActs.map((a, idx) => {
       const miniNodes = a.nodes.map((n) =>
         '<span class="rg-mini-n is-' + n.type + '" title="' + esc(n.label + ' ' + NODE_FULL[n.type]) + '">' + nodeIconSvg(n.type) + '</span>'
       ).join('');
@@ -2131,21 +2504,28 @@ window.RogueMode = (function () {
         + '</article>';
     }).join('');
 
+    const diffSwitchHtml = '<div class="rg-diff-switch" role="tablist" aria-label="选择远征难度">'
+      + '<button type="button" class="rg-diff-btn' + (!isHardPick ? ' is-on' : '') + '" data-diff-pick="standard" role="tab" aria-selected="' + (!isHardPick ? 'true' : 'false') + '">'
+      + '<b>标准远征</b><span>4 幕 28 站 · 适度敌方词条</span></button>'
+      + '<button type="button" class="rg-diff-btn is-hard' + (isHardPick ? ' is-on' : '') + '" data-diff-pick="hard" role="tab" aria-selected="' + (isHardPick ? 'true' : 'false') + '">'
+      + '<b>困难远征</b><span>7 幕 49 站 · 更多初始牌与多词条</span></button>'
+      + '</div>';
+
     const actionHtml = saved
       ? '<div class="rg-save-bookmark">'
         + '<div class="rg-sb-head">'
         + '<span class="rg-sb-crest is-' + savedNode.type + '" aria-hidden="true">' + nodeIconSvg(savedNode.type) + '</span>'
         + '<div class="rg-sb-meta">'
-        + '<span class="rg-save-tag">续行书签 · 自动存档</span>'
+        + '<span class="rg-save-tag">续行书签 · ' + (savedDiff === 'hard' ? '困难 7 幕存档' : '标准 4 幕存档') + '</span>'
         + '<strong>第 ' + savedAct.roman + ' 幕 · ' + esc(savedAct.name) + ' · ' + esc(savedNode.label) + '（' + esc(NODE_FULL[savedNode.type]) + '）</strong>'
         + '<small>行囊总计 ' + (saved.loadout.length + saved.pack.length) + ' 张牌 · 已持祝福 ' + saved.relics.length + ' 枚</small>'
         + '</div></div>'
         + '<div class="rg-save-btns">'
         + '<button type="button" class="dc-btn-primary rg-hero-btn" id="rgContinueBtn">继续远征 · ' + esc(savedNode.label) + ' →</button>'
-        + '<button type="button" class="dc-btn-ghost" id="rgNewFromSaveBtn">重新启程</button>'
+        + '<button type="button" class="dc-btn-ghost" id="rgNewFromSaveBtn">开启' + (isHardPick ? '困难' : '标准') + '新局</button>'
         + '</div></div>'
       : '<div class="rg-title-cta">'
-        + '<button type="button" class="dc-btn-primary rg-hero-btn" id="rgStartBtn"><span>开启新远征</span><i aria-hidden="true">→</i></button>'
+        + '<button type="button" class="dc-btn-primary rg-hero-btn' + (isHardPick ? ' is-hard-cta' : '') + '" id="rgStartBtn"><span>' + (isHardPick ? '开启困难远征（7 幕）' : '开启标准远征（4 幕）') + '</span><i aria-hidden="true">→</i></button>'
         + '<span class="rg-cta-note">自选 3 金 · 2 普启程</span>'
         + '</div>';
 
@@ -2210,18 +2590,19 @@ window.RogueMode = (function () {
       + '<div class="rg-hero-top-row">'
       + '<div class="rg-hero-eyebrow"><span class="rg-star-dot" aria-hidden="true">✦</span><span>DREAM EXPEDITION</span></div>'
       + '<div class="rg-hero-pills">'
-      + '<button type="button" class="rg-tut-pill' + (st.runs === 0 ? ' is-fresh' : '') + '" id="rgTutStartBtn" title="3 站浓缩教学关，随时可退出，不影响正式存档">' + playTutSvg + '<span>新手教学</span></button>'
+      + '<button type="button" class="rg-tut-pill' + (st.runs === 0 ? ' is-fresh' : '') + '" id="rgTutStartBtn" title="4 站浓缩教学关，随时可退出，不影响正式存档">' + playTutSvg + '<span>新手教学</span></button>'
       + '<button type="button" class="rg-rules-pill rg-codex-pill" id="rgCodexOpenBtn" title="查看全部 ' + codexVisibleTotal + ' 项梦境祝福、奇物与八花色四阶流派说明">' + codexStarSvg + '<span>祝福图鉴</span></button>'
       + '<button type="button" class="rg-rules-pill" id="rgRulesOpenBtn" title="查看梦境远征规则">' + rulesBookSvg + '<span>远征规则</span></button>'
       + '</div>'
       + '</div>'
       + '<h1>梦境远征</h1>'
-      + '<p class="rg-title-sub">四幕二十八站 · 64 张守恒牌海 · 牌尽包空方为梦醒。</p>'
+      + '<p class="rg-title-sub">' + (isHardPick ? '七幕四十九站 · 裂隙海峡、诺斯塔伽与星海深渊 · 高危多词条挑战。' : '四幕二十八站 · 64 张守恒牌海 · 牌尽包空方为梦醒。') + '</p>'
+      + diffSwitchHtml
       + actionHtml
       + '<div class="rg-career-strip">'
       + '<div class="rg-stat-cell"><span>远征次数</span><b>' + st.runs + '</b></div>'
-      + '<div class="rg-stat-cell"><span>通关次数</span><b>' + st.clears + '</b></div>'
-      + '<div class="rg-stat-cell"><span>最远抵达</span><b>' + esc(st.bestLabel) + '</b></div>'
+      + '<div class="rg-stat-cell"><span>' + (isHardPick ? '困难通关' : '标准通关') + '</span><b>' + (isHardPick ? st.hardClears : st.clears) + '</b></div>'
+      + '<div class="rg-stat-cell"><span>' + (isHardPick ? '困难最远' : '标准最远') + '</span><b>' + esc(isHardPick ? st.hardBestLabel : st.bestLabel) + '</b></div>'
       + '</div>'
       + '</div>'
       + '<aside class="rg-hero-logo-stage" aria-hidden="true">'
@@ -2232,8 +2613,8 @@ window.RogueMode = (function () {
       + '</aside>'
       + '</section>'
       + '<section class="rg-atlas-sec">'
-      + '<div class="rg-atlas-head"><span>FOUR-ACT VOYAGE</span><h3>四幕二十八站巡游航线</h3><small>四幕补牌依次递增：5 / 6 / 7 / 8 回合</small></div>'
-      + '<div class="rg-acts-atlas">' + actsHtml + '</div>'
+      + '<div class="rg-atlas-head"><span>' + (isHardPick ? 'HARD · SEVEN-ACT ODYSSEY' : 'FOUR-ACT VOYAGE') + '</span><h3>' + (isHardPick ? '困难模式 · 七幕四十九站远征航线' : '标准模式 · 四幕二十八站巡游航线') + '</h3><small>' + (isHardPick ? '补牌窗口：5 / 6 / 7 / 8 / 8 / 9 / 9 回合' : '四幕补牌依次递增：5 / 6 / 7 / 8 回合') + '</small></div>'
+      + '<div class="rg-acts-atlas' + (isHardPick ? ' is-seven-acts' : '') + '">' + actsHtml + '</div>'
       + '</section>'
       + '<div class="rg-rules-modal" id="rgRulesModal" role="dialog" aria-modal="true" aria-labelledby="rgRulesTitle" hidden>'
       + '<div class="rg-rm-card">'
@@ -2302,6 +2683,17 @@ window.RogueMode = (function () {
         const sc = hostEl.querySelector('#rgCodexBody');
         if (sc) sc.scrollTop = 0;
         playSfx('ui');
+      });
+    });
+
+    hostEl.querySelectorAll('[data-diff-pick]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const d = btn.getAttribute('data-diff-pick');
+        if (d !== 'standard' && d !== 'hard') return;
+        if (d === selectedDifficulty) return;
+        selectedDifficulty = d;
+        playSfx('ui');
+        renderTitle();
       });
     });
 
@@ -2445,11 +2837,26 @@ window.RogueMode = (function () {
     /* 清理已不存在的弃牌勾选 */
     discardSel = discardSel.filter((id) => run.pack.indexOf(id) >= 0);
 
-    // 计算祝福修正后的敌人预报
+    // 计算祝福与敌方词条修正后的敌人预报
+    const nodeAffixes = affixesForNode(run, run.act, run.nodeIdx);
+    const hasAf = (k) => nodeAffixes.indexOf(k) >= 0;
     let effRecipe = (node.recipe || []).slice();
     if (!isBoss && mods.enemyHandMinus > 0 && effRecipe.length > 2) {
       effRecipe = effRecipe.slice(0, effRecipe.length - Math.min(mods.enemyHandMinus, effRecipe.length - 2));
     }
+    if (hasAf('abyss_reinforce')) effRecipe.push('金');
+    let effDealWin = actObj.dealWindow;
+    if (hasAf('short_tide')) effDealWin = Math.max(3, effDealWin - 2);
+    if (hasAf('long_mist')) effDealWin += 3;
+    const campAffixHtml = nodeAffixes.length
+      ? '<div class="rg-ec-affixes">'
+        + '<span class="rg-ec-af-title">敌方词条（' + nodeAffixes.length + '）</span>'
+        + '<div class="rg-ec-af-items">' + nodeAffixes.map((id) => {
+            const a = AFFIX_MAP[id];
+            if (!a) return '';
+            return '<div class="rg-ec-af-item is-' + a.cat + '"><b>' + a.icon + ' ' + esc(a.name) + '</b><span>' + esc(a.desc) + '</span></div>';
+          }).join('') + '</div></div>'
+      : '';
     if (node.type === 'workshop') {
       playTransition({
         kind: 'to_workshop',
@@ -2496,7 +2903,7 @@ window.RogueMode = (function () {
     const launchBtnText = inDiscard
       ? (mustDrop > 0 ? ('请先弃置至少 ' + mustDrop + ' 张牌 →') : '请先完成或退出右侧弃牌')
       : canLaunch
-        ? ('出战 ' + esc(node.label) + '（携 ' + run.loadout.length + ' 张 · 留 ' + run.pack.length + ' 火种）→')
+        ? ('出战 ' + esc(node.label) + ' →')
         : packOver
           ? ('请再选 ' + (run.pack.length - mods.packCap) + ' 张出战，或点主动弃牌')
           : '请从右侧牌包点选出战手牌（至少 1 张）';
@@ -2522,10 +2929,11 @@ window.RogueMode = (function () {
         + '</div>'
         + '<div class="rg-ec-meta">'
         + '<div class="rg-ec-row"><span>敌方初始手牌（' + effRecipe.length + ' 张）</span><div class="rg-rec-list">' + recipeChipsHtml(effRecipe) + '</div></div>'
-        + '<div class="rg-ec-row"><span>本局补牌窗口</span><b>' + actObj.dealWindow + ' 回合</b></div>'
-        + (node.type === 'elite' ? '<div class="rg-ec-row"><span>精英胜后掉落</span><b>15% 普 / 80% 金 / 5% 彩</b></div>' : '')
+        + '<div class="rg-ec-row"><span>本局补牌窗口</span><b>' + effDealWin + ' 回合</b></div>'
+        + (node.type === 'elite' ? '<div class="rg-ec-row"><span>精英胜后掉落</span><b>0 彩必掉彩 · 否则 15/80/5%</b></div>' : '')
         + (node.type === 'boss' ? '<div class="rg-ec-row"><span>首领说明</span><b>标准噩梦 AI（无透视）</b></div>' : '')
         + '</div>'
+        + campAffixHtml
         + '<button type="button" class="dc-btn-primary rg-fight-btn" id="rgLaunchBtn"' + (canLaunch ? '' : ' disabled') + '>'
         + launchBtnText
         + '</button></div>';
@@ -2967,40 +3375,215 @@ window.RogueMode = (function () {
 
   function renderEnd(isVictory) {
     const run = activeRun;
+    const st = loadStats();
+    const RE = window.RogueEngine;
     const isTutEnd = !!(run && run.isTutorial);
-    const node = run ? nodeOf(run.act, run.nodeIdx) : { label: '—', name: '—' };
-    hostEl.innerHTML = '<div class="rg-end-wrap">'
-      + '<div class="rg-end-card ' + (isVictory ? 'is-win' : 'is-lose') + '">'
-      + '<span class="rg-end-seal">' + (isTutEnd ? '畢' : isVictory ? '圓' : '醒') + '</span>'
-      + '<span class="rg-kicker">' + (isTutEnd ? 'TUTORIAL COMPLETE' : isVictory ? 'EXPEDITION CLEARED' : 'DREAM ENDED') + '</span>'
-      + '<h1>' + (isTutEnd ? '远征教学 · 圆满结业！' : isVictory ? '梦境远征 · 通关圆满！' : '火种燃尽 · 梦醒时分') + '</h1>'
-      + '<p class="rg-end-sub">' + (isTutEnd
-        ? '你已完整掌握「64 张守恒牌海」「休整两步弃牌与选牌」「牌包保命火种」与「宝箱单卡刷新」四大核心法则！现在去挑选你的起始 5 牌，开启真正的四幕远征吧~'
-        : isVictory
-          ? '你跨越了汐凪海雾、维洛利亚霓虹港、辰海旧都与奥里亚彼岸，击破了终末守梦者！'
-          : ('出战手牌与卡包火种皆已耗尽，本趟远征止步于 ' + esc(node.label) + '（' + esc(node.name) + '）。'))
-      + '</p>'
-      + (run ? (
-        '<div class="rg-end-stats">'
-        + '<div><span>战胜场次</span><b>' + run.battlesWon + '</b></div>'
-        + '<div><span>历经回合</span><b>' + run.totalRounds + '</b></div>'
-        + '<div><span>收集祝福</span><b>' + run.relics.length + '</b></div>'
-        + '<div><span>' + (isTutEnd ? '教学进度' : '最远节点') + '</span><b>' + (isTutEnd ? '3 / 3 完成' : isVictory ? '4-7 全通' : esc(node.label)) + '</b></div>'
+    const isHardEnd = !!(run && !isTutEnd && run.difficulty === 'hard');
+    const isStdWin = isVictory && !isTutEnd && !isHardEnd;
+    const isHardWin = isVictory && isHardEnd;
+    const node = run ? nodeOf(run.act, run.nodeIdx, run.difficulty) : { label: '—', name: '—' };
+
+    // 整理终局行囊（彩 > 金 > 普）用于结算陈列展示
+    const finalCardIds = run ? sortCardIds(allOwnedIds(run)) : [];
+    let cntCai = 0, cntJin = 0, cntPu = 0;
+    finalCardIds.forEach((id) => {
+      const c = RE ? RE.cardFromId(id) : null;
+      if (!c) return;
+      if (c.q === '彩') cntCai++;
+      else if (c.q === '金') cntJin++;
+      else cntPu++;
+    });
+
+    const hasWorld = !!(run && Array.isArray(run.relics) && run.relics.indexOf('the_world') >= 0);
+    const noLoss = !!(run && (run.battlesLost | 0) === 0);
+
+    // 动态评定本趟旅途荣誉称号
+    let honorTitle = '旅途手记';
+    let epilogueQuote = '雾气暂歇，海风仍在灯塔之外吹拂。';
+    if (isTutEnd) {
+      honorTitle = '汐凪见习牌师';
+      epilogueQuote = '「纸牌轻落之时，白日梦咖啡馆的第一杯手冲也刚好萃完。」';
+    } else if (isHardWin) {
+      honorTitle = hasWorld ? '世界观测者 · XXI' : noLoss ? '星海无伤行者' : '视界破晓者';
+      epilogueQuote = '「穿过裂隙回廊与诺斯塔伽的灰烬双日，连星海彼岸的巨鲸亦为这场落牌颔首。」';
+    } else if (isStdWin) {
+      honorTitle = hasWorld ? '世界观测者 · XXI' : noLoss ? '无瑕巡梦人' : cntCai >= 4 ? '虹彩收藏家' : '彼岸归航者';
+      epilogueQuote = '「从汐凪薄雾启程，越过霓虹港、辰海旧都与奥里亚银塔——终末之梦终归宁静。」';
+    } else {
+      honorTitle = '止步 · ' + node.label;
+      epilogueQuote = '「余烬散入海雾，但牌海记得每一次落子；下一次入梦，星辉会更靠近你。」';
+    }
+
+    // 航线足迹印记条（标准 4 幕 / 困难 7 幕 / 教学 4 站）
+    let trailHtml = '';
+    if (run && isTutEnd) {
+      const steps = TUTORIAL_ACT.nodes.map((n) =>
+        '<div class="rg-end-act is-cleared">'
+        + '<span class="rg-end-act-ico" aria-hidden="true">' + nodeIconSvg(n.type) + '</span>'
+        + '<b>' + esc(n.label) + '</b><small>' + esc(n.name) + '</small>'
+        + '</div>'
+      ).join('');
+      trailHtml = '<div class="rg-end-trail is-tut">' + steps + '</div>';
+    } else if (run) {
+      const actsList = actsOfDiff(run.difficulty || 'standard');
+      const items = actsList.map((a) => {
+        const cleared = isVictory || a.act < run.act;
+        const paused = !isVictory && a.act === run.act;
+        return '<div class="rg-end-act is-act-' + a.act + (cleared ? ' is-cleared' : paused ? ' is-paused' : ' is-future') + '">'
+          + '<span class="rg-end-act-ico" aria-hidden="true">' + (ACT_ICON_SVG[a.act] || '') + '</span>'
+          + '<b>ACT ' + a.roman + '</b>'
+          + '<small>' + esc(a.name.split(' · ')[0]) + '</small>'
+          + (cleared ? '<i class="rg-end-act-chk" aria-hidden="true">✓</i>' : paused ? '<i class="rg-end-act-chk is-stop" aria-hidden="true">✕</i>' : '')
+          + '</div>';
+      }).join('');
+      trailHtml = '<div class="rg-end-trail' + (actsList.length > 4 ? ' is-seven' : '') + '">' + items + '</div>';
+    }
+
+    // 终局牌组陈列柜（展示带过终点线的真实牌组）
+    const deckHtml = (run && finalCardIds.length)
+      ? '<section class="rg-end-section">'
+        + '<div class="rg-end-sec-head">'
+        + '<h4>' + (isVictory ? '终局通关牌组' : '终局留存手牌') + '</h4>'
+        + '<div class="rg-end-deck-counts">'
+        + (cntCai ? '<span class="is-cai">彩 ×' + cntCai + '</span>' : '')
+        + (cntJin ? '<span class="is-jin">金 ×' + cntJin + '</span>' : '')
+        + (cntPu ? '<span class="is-pu">普 ×' + cntPu + '</span>' : '')
+        + '</div></div>'
+        + '<div class="rg-end-deck-strip">'
+        + finalCardIds.map((id, i) => cardTileHtml(id, 'disabled style="animation-delay:' + (i * 42) + 'ms"', 'is-no-flip is-end-showcase')).join('')
+        + '</div></section>'
+      : '';
+
+    // 铭刻祝福陈列
+    const relicsBoxHtml = run
+      ? '<section class="rg-end-section">'
+        + '<div class="rg-end-sec-head">'
+        + '<h4>本趟铭刻祝福与流派</h4>'
+        + '<span class="rg-end-sec-meta">共 ' + run.relics.length + ' 枚</span>'
         + '</div>'
         + '<div class="rg-end-relics">' + relicsStripHtml(run.relics) + '</div>'
+        + '</section>'
+      : '';
+
+    // 通关后专属精美引导提示条
+    let promptBannerHtml = '';
+    if (isStdWin) {
+      promptBannerHtml = '<div class="rg-end-prompt is-hard-invite">'
+        + '<span class="rg-ep-ico" aria-hidden="true">✦</span>'
+        + '<div class="rg-ep-copy">'
+        + '<strong>进阶邀约 · 困难 7 幕远征已待你启程</strong>'
+        + '<p>已记录标准通关第 <b>' + Math.max(1, st.clears) + '</b> 次！切换「困难远征」即可深入 <b>裂隙海峡、诺斯塔伽灰烬双日与星海深渊</b>，迎战更多初始手牌与高危多词条强敌。</p>'
+        + '</div></div>';
+    } else if (isHardWin) {
+      promptBannerHtml = '<div class="rg-end-prompt is-apex">'
+        + '<span class="rg-ep-ico" aria-hidden="true">♛</span>'
+        + '<div class="rg-ep-copy">'
+        + '<strong>最高荣耀 · 视界彼岸已刻入咖啡馆航志</strong>'
+        + '<p>累计困难 7 幕通关第 <b>' + Math.max(1, st.hardClears) + '</b> 次' + (noLoss ? ' · 本趟达成 0 战败无伤奇迹！' : '！') + '欢迎随时尝试全新花色流派与织梦秘酿配方，重返星海。</p>'
+        + '</div></div>';
+    } else if (isTutEnd) {
+      promptBannerHtml = '<div class="rg-end-prompt is-tut-next">'
+        + '<span class="rg-ep-ico" aria-hidden="true">✦</span>'
+        + '<div class="rg-ep-copy">'
+        + '<strong>启程提示 · 准备开启第一趟正式远征</strong>'
+        + '<p>教学关绝不占用正式存档。点下方即可自选 <b>3 金 · 2 普</b> 踏上标准 4 幕远征；熟悉节奏后，还可在首页挑战 7 幕「困难远征」~</p>'
+        + '</div></div>';
+    } else {
+      promptBannerHtml = '<div class="rg-end-prompt is-defeat-tip">'
+        + '<span class="rg-ep-ico" aria-hidden="true">🕯</span>'
+        + '<div class="rg-ep-copy">'
+        + '<strong>梦醒复盘贴士</strong>'
+        + '<p>休整期尽量在牌包保险箱留存 <b>1～2 张火种</b> 防翻车；打赢精英战时若行囊尚无彩卡会触发 <b>0 彩必掉彩卡保底</b>，善用织梦工坊也能逆转牌力。</p>'
+        + '</div></div>';
+    }
+
+    const modeCls = isTutEnd ? 'is-win is-tut-clear'
+      : isHardWin ? 'is-win is-hard-clear'
+      : isStdWin ? 'is-win is-std-clear'
+      : ('is-lose' + (isHardEnd ? ' is-hard-lose' : ''));
+
+    const sealChar = isTutEnd ? '畢' : isHardWin ? '穹' : isStdWin ? '圓' : '醒';
+    const kickerTxt = isTutEnd ? 'TUTORIAL GRADUATION CERTIFICATE'
+      : isHardWin ? 'HARD ODYSSEY · SEVEN-ACT CLEAR CERTIFICATE'
+      : isStdWin ? 'DREAM EXPEDITION · FOUR-ACT CLEAR CERTIFICATE'
+      : (isHardEnd ? 'HARD EXPEDITION · DREAM ENDED' : 'DREAM EXPEDITION · DREAM ENDED');
+    const titleTxt = isTutEnd ? '远征教学 · 圆满结业'
+      : isHardWin ? '困难远征 · 七幕全通'
+      : isStdWin ? '梦境远征 · 四幕圆满'
+      : '火种燃尽 · 梦醒时分';
+    const subTxt = isTutEnd
+      ? '你已完整掌握牌包火种、神龛流派、织梦工坊、两步休整与敌方词条的核心法则。'
+      : isHardWin
+        ? '跨越索格诺四境、裂隙海峡与诺斯塔伽灰烬双日，在星海深渊击破了「星海巨鲸·高维之眼」。'
+        : isStdWin
+          ? '跨越汐凪海雾、维洛利亚霓虹港、辰海旧都与奥里亚彼岸，击破了「终末守梦者」。'
+          : ('出战手牌与卡包火种皆已耗尽，本趟旅途暂歇于 ' + esc(node.label) + ' · ' + esc(node.name) + '。');
+
+    const dustHtml = isVictory
+      ? '<div class="rg-end-stardust" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>'
+      : '';
+
+    const btnsHtml = isStdWin
+      ? '<button type="button" class="dc-btn-ghost" id="rgEndTitleBtn">返回远征首页</button>'
+        + '<button type="button" class="dc-btn-ghost" id="rgEndAgainBtn">再启标准远征</button>'
+        + '<button type="button" class="dc-btn-primary rg-end-hard-cta" id="rgEndHardBtn">挑战困难 7 幕远征 →</button>'
+      : '<button type="button" class="dc-btn-ghost" id="rgEndTitleBtn">返回远征首页</button>'
+        + '<button type="button" class="dc-btn-primary' + (isHardWin ? ' rg-end-hard-cta' : '') + '" id="rgEndAgainBtn">'
+        + (isTutEnd ? '开启正式远征 →' : isHardWin ? '再探困难 7 幕 →' : '重整旗鼓 · 再启远征 →')
+        + '</button>';
+
+    hostEl.innerHTML = '<div class="rg-end-wrap">'
+      + '<article class="rg-end-card ' + modeCls + '">'
+      + dustHtml
+      + '<span class="rg-end-corner tl" aria-hidden="true"></span>'
+      + '<span class="rg-end-corner tr" aria-hidden="true"></span>'
+      + '<span class="rg-end-corner bl" aria-hidden="true"></span>'
+      + '<span class="rg-end-corner br" aria-hidden="true"></span>'
+      + '<header class="rg-end-head">'
+      + '<div class="rg-end-medallion" aria-hidden="true">'
+      + '<span class="rg-end-ring-outer"></span>'
+      + '<span class="rg-end-ring-inner"></span>'
+      + '<span class="rg-end-seal">' + sealChar + '</span>'
+      + '</div>'
+      + '<span class="rg-end-kicker">' + kickerTxt + '</span>'
+      + '<h1>' + titleTxt + '</h1>'
+      + '<div class="rg-end-honor-pill"><span>✦ 称号</span><b>' + esc(honorTitle) + '</b></div>'
+      + '<p class="rg-end-sub">' + subTxt + '</p>'
+      + '<blockquote class="rg-end-quote">' + epilogueQuote + '</blockquote>'
+      + '</header>'
+      + trailHtml
+      + (run ? (
+        '<div class="rg-end-stats">'
+        + '<div class="rg-es-cell"><span>战胜场次</span><b>' + run.battlesWon + ' 胜</b><small>' + (noLoss ? '0 败无伤' : ('复燃 ' + run.battlesLost + ' 次')) + '</small></div>'
+        + '<div class="rg-es-cell"><span>历经回合</span><b>' + run.totalRounds + '</b><small>总计落牌回合</small></div>'
+        + '<div class="rg-es-cell"><span>终局行囊</span><b>' + finalCardIds.length + ' 张</b><small>' + (cntCai > 0 ? ('含 ' + cntCai + ' 张彩卡') : '无彩卡通关') + '</small></div>'
+        + '<div class="rg-es-cell"><span>' + (isTutEnd ? '教学进度' : '最终进度') + '</span><b>' + (isTutEnd ? '4 / 4' : isVictory ? (isHardEnd ? '7-7 全通' : '4-7 全通') : esc(node.label)) + '</b><small>' + (isTutEnd ? '已圆满结业' : isHardEnd ? '困难七幕' : '标准四幕') + '</small></div>'
+        + '</div>'
       ) : '')
-      + '<div class="rg-end-btns">'
-      + '<button type="button" class="dc-btn-ghost" id="rgEndTitleBtn">返回远征首页</button>'
-      + '<button type="button" class="dc-btn-primary" id="rgEndAgainBtn">' + (isTutEnd ? '开启正式远征 →' : '开启新远征 →') + '</button>'
-      + '</div></div></div>';
+      + deckHtml
+      + relicsBoxHtml
+      + promptBannerHtml
+      + '<footer class="rg-end-btns">' + btnsHtml + '</footer>'
+      + '</article></div>';
+
+    if (isVictory) {
+      playSfx(isHardWin ? 'world_claim' : 'brew_jackpot');
+    }
 
     hostEl.querySelector('#rgEndTitleBtn')?.addEventListener('click', () => (isTutEnd ? exitTutorial() : openTitle()));
+    hostEl.querySelector('#rgEndHardBtn')?.addEventListener('click', () => {
+      selectedDifficulty = 'hard';
+      startNewDraft();
+    });
     hostEl.querySelector('#rgEndAgainBtn')?.addEventListener('click', () => {
       if (isTutEnd) {
         const realSave = loadSave();
         if (realSave && !window.confirm('你已有进行中的正式远征存档，开启新远征会覆盖它（点「返回远征首页」可继续原存档）。确定开启新远征吗？')) return;
         saveRun(null);
         activeRun = null;
+        selectedDifficulty = 'standard';
+      } else if (isStdWin) {
+        selectedDifficulty = 'standard';
       }
       startNewDraft();
     });
@@ -3240,6 +3823,7 @@ window.RogueMode = (function () {
 
     hostEl.innerHTML = '<div class="rg-ws-wrap">'
       + mapBarHtml(run)
+      + (run.isTutorial ? tutorialGuideHtml(run, 'workshop', 0) : '')
       + '<section class="rg-ws-hero">'
       + '<div class="rg-ws-art" aria-hidden="true"><img src="./img/rogue-workshop-banner.webp" alt="" loading="eager" decoding="async"></div>'
       + '<div class="rg-ws-copy">'
@@ -3441,7 +4025,8 @@ window.RogueMode = (function () {
     });
 
     hostEl.querySelector('#rgWsLeaveBtn')?.addEventListener('click', leaveWorkshop);
-    hostEl.querySelector('#rgBackTitleBtn')?.addEventListener('click', openTitle);
+    hostEl.querySelector('#rgBackTitleBtn')?.addEventListener('click', () => (run.isTutorial ? exitTutorial() : openTitle()));
+    hostEl.querySelectorAll('[data-exit-tutorial]').forEach((b) => b.addEventListener('click', exitTutorial));
   }
 
   function render() {
@@ -3502,13 +4087,14 @@ window.RogueMode = (function () {
       };
     }
     if (run.screen === 'victory') {
+      const isHardWin = run.difficulty === 'hard';
       return {
         kind: 'to_shrine',
         tone: 'shrine',
         iconSvg: nodeIconSvg('boss'),
-        kicker: run.isTutorial ? 'TUTORIAL COMPLETE' : 'EXPEDITION CLEARED',
-        title: run.isTutorial ? '远征教学 · 圆满结业' : '全四幕通关 · 梦境圆满',
-        sub: '终末守梦者已落幕',
+        kicker: run.isTutorial ? 'TUTORIAL COMPLETE' : (isHardWin ? 'HARD EXPEDITION CLEARED' : 'EXPEDITION CLEARED'),
+        title: run.isTutorial ? '远征教学 · 圆满结业' : (isHardWin ? '全七幕通关 · 视界彼岸' : '全四幕通关 · 梦境圆满'),
+        sub: isHardWin ? '星海巨鲸·高维之眼已落幕' : '终末守梦者已落幕',
         swapMs: 460, holdMs: 380, outMs: 520
       };
     }
@@ -3536,12 +4122,13 @@ window.RogueMode = (function () {
   }
 
   return {
-    ACTS, TUTORIAL_ACT, RELICS, RELIC_MAP, THE_WORLD_RELIC, AI_LABEL, NODE_FULL, BREW_TABLE,
+    ACTS, HARD_ACTS, TUTORIAL_ACT, RELICS, RELIC_MAP, THE_WORLD_RELIC, ENEMY_AFFIXES, AFFIX_MAP, AI_LABEL, NODE_FULL, BREW_TABLE,
     init, openTitle, continueSaved, startNewDraft, startTutorial, exitTutorial,
     isInTutorial, currentRun, playTransition, postBattleTransitionSpec,
     onBattleFinish, proceedAfterBattle, leaveWorkshop, claimReward,
     createWorkshopState, getEffectiveBrewTable, reforgeWorkshopRelic, reforgeWorkshopCard, brewWorkshopCards,
     canSynthesizeTheWorld, applyTheWorldSynthesis, hasFutureShrine, hasFutureWorkshop,
+    totalActsOf, affixesForNode, rollNodeAffixes, affixesStripHtml,
     loadSave, loadStats, actOf, nodeOf, relicsStripHtml, nodeIconSvg
   };
 })();

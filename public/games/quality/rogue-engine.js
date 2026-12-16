@@ -237,19 +237,30 @@ window.RogueEngine = (function () {
       }
     }
 
-    // 朝晖 IV「不息白昼」：只要我方开局持有任意 ☀️ 牌，本场补牌窗口额外 +3 回合
+    // 敌方随机词条集合
+    const enemyAffixes = Array.isArray(opts.enemyAffixes) ? opts.enemyAffixes.slice() : [];
+    const affixSet = new Set(enemyAffixes);
+    const hasAffix = (k) => affixSet.has(k);
+
+    // 补牌窗口：基础 + 词条修正（急促潮汐 -2 / 漫长雾夜 +3）+ 朝晖 IV「不息白昼」+3
     const sunHasStart = mods.suitTier['☀️'] >= 4 && specOf(meHand).some((c) => c.type === '☀️');
-    const dealWindow = baseDealWindow + (sunHasStart ? 3 : 0);
+    let dealWindow = baseDealWindow;
+    if (hasAffix('short_tide')) dealWindow = Math.max(3, dealWindow - 2);
+    if (hasAffix('long_mist')) dealWindow += 3;
+    if (sunHasStart) dealWindow += 3;
 
     // 剩余可用牌池（严格排除玩家出战牌 + 卡包牌！）
     const remaining = full64.filter((c) => !usedIds.has(c.id));
     shuffle(remaining, rng);
 
-    // 敌人初始手牌配方（若拥有「梦境威压」祝福且非首领，初始手牌数量 -1，最少保留 2 张）
+    // 敌人初始手牌配方（若拥有「梦境威压」祝福且非首领，初始手牌数量 -1，最少保留 2 张；若有「渊海增援」词条则多抓 1 金卡）
     let recipe = Array.isArray(opts.enemyRecipe) ? opts.enemyRecipe.slice() : ['普', '普', '普', '普'];
     if (!isBoss && mods.enemyHandMinus > 0 && recipe.length > 2) {
       const cut = Math.min(mods.enemyHandMinus, recipe.length - 2);
       recipe = recipe.slice(0, recipe.length - cut);
+    }
+    if (hasAffix('abyss_reinforce')) {
+      recipe.push('金');
     }
 
     const aiCards = drawEnemyByRecipe(remaining, recipe, rng);
@@ -283,6 +294,9 @@ window.RogueEngine = (function () {
         isBoss,
         isTutorial: !!opts.isTutorial,
         tutorialTip: opts.tutorialTip || '',
+        difficulty: opts.difficulty || 'standard',
+        enemyAffixes,
+        hideKnown: hasAffix('mist_veil'),
         mods,
         relics: (opts.relics || []).slice(),
         packIds: packCards.map((c) => c.id),
@@ -296,6 +310,7 @@ window.RogueEngine = (function () {
           rainExtendUsed: 0,
           rainbowSaveUsed: 0,
           moonGoldDropUsed: 0,
+          aiIronGuardUsed: 0,
           sunDealExtended: sunHasStart
         }
       },
@@ -464,9 +479,13 @@ window.RogueEngine = (function () {
     const R = g.round;
     const mods = (g._rogue && g._rogue.mods) || compileMods([]);
     const T = mods.suitTier || {};
+    const afList = (g._rogue && Array.isArray(g._rogue.enemyAffixes)) ? g._rogue.enemyAffixes : [];
+    const hasAf = (k) => afList.indexOf(k) >= 0;
+    const isBoss = !!(g._rogue && g._rogue.isBoss);
+    const silentOpenNow = R === 1 && hasAf('silent_open');
     const st = (g._rogue && g._rogue.bState) || {
       nextRoundBonusMe: 0, coffeePairKeepUsed: 0, rainForceTieUsed: 0,
-      rainExtendUsed: 0, rainbowSaveUsed: 0, moonGoldDropUsed: 0, sunDealExtended: false
+      rainExtendUsed: 0, rainbowSaveUsed: 0, moonGoldDropUsed: 0, aiIronGuardUsed: 0, sunDealExtended: false
     };
     const SK = (typeof SKILL !== 'undefined') ? SKILL : {};
     const ev = [];
@@ -487,16 +506,17 @@ window.RogueEngine = (function () {
     g.pstat.n++;
     g.pstat.totSum += rawP;
 
-    /* ① 封印（含鲸渊 II 金卡封魔 / 鲸渊 IV 全鲸渊封魔 + 敌方加点清零） */
-    const sealedMe = hasCai(theirs, '🐋');
-    const meHasWhaleCai = hasCai(mine, '🐋');
+    /* ① 封印（含「静默序幕」首回合禁彩卡技能 + 鲸渊 II 金卡封魔 / 鲸渊 IV 全鲸渊封魔 + 敌方加点清零） */
+    if (silentOpenNow) ev.push('🔇 静默序幕：首回合双方彩卡技能失效');
+    const sealedMe = !silentOpenNow && hasCai(theirs, '🐋');
+    const meHasWhaleCai = !silentOpenNow && hasCai(mine, '🐋');
     const meHasWhaleJin = mine.some((c) => isType(c, '🐋') && c.q === '金');
     const meHasWhaleAny = mine.some((c) => isType(c, '🐋'));
     const sealedAi = meHasWhaleCai
       || ((T['🐋'] || 0) >= 2 && meHasWhaleJin)
       || ((T['🐋'] || 0) >= 4 && meHasWhaleAny);
     const whaleZeroOppBonus = (T['🐋'] || 0) >= 4 && meHasWhaleAny;
-    const whaleBlockedOppCai = sealedAi && theirs.some(isCai);
+    const whaleBlockedOppCai = sealedAi && !silentOpenNow && theirs.some(isCai);
 
     if (sealedMe) { ev.push('🐋 对方封印了你本回合的特效'); bump('sealGot'); fx('ai', '🐋'); }
     if (sealedAi) {
@@ -516,14 +536,14 @@ window.RogueEngine = (function () {
       fx('me', '☂', '听雨绵延');
     }
     if (rawP === rawA || rainForcedTie) {
-      if (!sealedMe && hasCai(mine, '☂')) { umb = true; umbBy = 'me'; }
-      else if (!sealedAi && !rainForcedTie && hasCai(theirs, '☂')) { umb = true; umbBy = 'ai'; }
+      if (!silentOpenNow && !sealedMe && hasCai(mine, '☂')) { umb = true; umbBy = 'me'; }
+      else if (!silentOpenNow && !sealedAi && !rainForcedTie && hasCai(theirs, '☂')) { umb = true; umbBy = 'ai'; }
     }
 
-    /* ③ 点数修正（基础技能 + 通用祝福 + 八花色流派点数与冷却修正） */
+    /* ③ 点数修正（基础技能 + 通用祝福 + 八花色流派点数与冷却修正 + 敌方词条） */
     let pP = rawP, aP = rawA;
     const cdFix = new Map();
-    const live = { me: !umb && !sealedMe, ai: !umb && !sealedAi };
+    const live = { me: !umb && !sealedMe && !silentOpenNow, ai: !umb && !sealedAi && !silentOpenNow };
     const windLiveMe = !umb && (!sealedMe || (T['༄'] || 0) >= 4); // 惠风 IV 无视鲸渊封印！
     const PLAY = { me: mine, ai: theirs };
 
@@ -533,6 +553,12 @@ window.RogueEngine = (function () {
       if (carryBonus > 0) pP += carryBonus;
       if (R === 1 && mods.firstRoundBonus > 0) pP += mods.firstRoundBonus;
       if (mods.blankBonus > 0 && mine.some((c) => c.blank)) pP += mods.blankBonus;
+
+      /* 敌方词条点数修正 */
+      if (R === 1 && hasAf('first_strike')) { aP += 1; ev.push('⚡ 先声夺势：敌方首回合点数 +1'); }
+      if (hasAf('endgame_surge') && aiSpecBefore <= 4) { aP += 1; ev.push('🌊 残局狂潮：敌方残局点数 +1'); }
+      if (hasAf('charge_rhythm') && R % 3 === 0) { aP += 2; ev.push('⏱ 蓄力节拍：敌方第 ' + R + ' 回合蓄力 +2'); }
+      if (hasAf('void_form') && theirs.some((c) => c.blank)) { aP += 1; ev.push('◌ 虚空赋形：敌方空白牌 +1 点'); }
 
       /* ☘️ 幸叶流派点数加成 */
       const cloverN = countType(mine, '☘️');
@@ -593,7 +619,7 @@ window.RogueEngine = (function () {
       for (const c of PLAY[side]) {
         if (!isCai(c) || c.type !== '༄') continue;
         const pc = partnerOf(PLAY[side], c);
-        const canWind = side === 'me' ? windLiveMe : live.ai;
+        const canWind = side === 'me' ? (!silentOpenNow && windLiveMe) : live.ai;
         if (pc && !isCai(pc) && canWind) {
           const d = (!pc.blank && pc.type === '༄') ? 2 : 1;
           if (side === 'me') aP -= d; else pP -= d;
@@ -656,6 +682,10 @@ window.RogueEngine = (function () {
         }
       } else if (result === 'me' && live.ai && hasCai(theirs, '🌈')) {
         result = 'tie'; cutAi = 1; fx('ai', '🌈');
+      } else if (result === 'me' && hasAf('iron_guard') && (pP - aP === 1) && (st.aiIronGuardUsed | 0) < (isBoss ? 2 : 1)) {
+        st.aiIronGuardUsed = (st.aiIronGuardUsed | 0) + 1;
+        result = 'tie';
+        ev.push('🛡 护心障壁：敌方化解 1 点分差，强行改判平局');
       }
     }
 
@@ -726,6 +756,10 @@ window.RogueEngine = (function () {
         if (c.blank || meKeepSet.has(c)) g.me.hand.push(c);
         else { g.ai.hand.push(c); loot.push(c); }
       }
+      if (hasAf('greedy_loot')) {
+        const gc = drawFromDeck(g);
+        if (gc) { g.ai.hand.push(gc); ev.push('✦ 贪婪夺势：敌方胜局额外摸 1 张牌'); }
+      }
     } else {
       g.me.hand.push(...mine);
       g.ai.hand.push(...theirs);
@@ -741,6 +775,7 @@ window.RogueEngine = (function () {
         if (isMeSide) {
           if (mods.goldFastCd && c.q === '金') L = Math.max(0, L - 1);
           if (mods.caiFastCd && c.q === '彩' && !cdFix.has(c)) L = Math.max(0, L - 1);
+          if (hasAf('star_delay') && c.q === '彩') L += 1;
           // 虹尾 I：与 🌈 普/金同场的搭档牌冷却 -1
           if ((T['🌈'] || 0) >= 1) {
             const pc = partnerOf(cards, c);
@@ -757,6 +792,7 @@ window.RogueEngine = (function () {
           // 鲸渊 IV：所有 🐋 牌冷却上限锁 1
           if ((T['🐋'] || 0) >= 4 && isType(c, '🐋')) L = Math.min(L, 1);
         } else {
+          if (hasAf('fast_gold_cd') && c.q === '金') L = Math.max(0, L - 1);
           if (oppExtraCdAll > 0) L += oppExtraCdAll;
           if ((T['🐋'] || 0) >= 3 && whaleBlockedOppCai && isCai(c)) L += 1;
         }
@@ -769,6 +805,15 @@ window.RogueEngine = (function () {
 
     // 局内额外手牌解冷 / 敌方冻结特效
     if (!umb) {
+      // 敌方词条【霜冻回击】：敌方赢下回合时随机冻结我方 1 张未冷却特殊牌额外冷却 1 回合
+      if (result === 'ai' && hasAf('frost_counter')) {
+        const readyMe = specOf(g.me.hand).filter((c) => isPlayable(c, R + 1));
+        if (readyMe.length) {
+          const frozen = readyMe[Math.floor(g.rng() * readyMe.length)];
+          frozen.cdUntil = R + 1;
+          ev.push('❄ 霜冻回击：敌方冻结了我方 1 张手牌');
+        }
+      }
       // 惠风 III：打 ༄ 赢下回合，随机冻结对方 1 张未冷却牌
       if ((T['༄'] || 0) >= 3 && result === 'me' && mine.some((c) => isType(c, '༄'))) {
         freezeEnemyOne(g, R);

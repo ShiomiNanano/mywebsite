@@ -8,7 +8,7 @@
 <link rel="icon" href="/media/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="preload" as="image" href="/media/logo-mask.png" fetchpriority="high">
 <script src="/jp/theme-boot.js?v=20261209"></script>
-<link rel="stylesheet" href="./style.css?v=20261216f">
+<link rel="stylesheet" href="./style.css?v=20261217a">
 </head>
 <body>
 
@@ -192,7 +192,7 @@
         </div>
       </div>
 
-      <!-- 梦境远征专属：当前关卡节点、敌方强度、卡包火种与已持祝福条 -->
+      <!-- 梦境远征专属：当前关卡节点、敌方强度、卡包火种与敌方词条条 -->
       <div class="dc-rogue-opp-bar" id="rogueOppBar" hidden>
         <div class="dc-ro-top">
           <div class="dc-ro-left">
@@ -202,7 +202,7 @@
           </div>
           <span class="dc-ro-pack" id="rogueOppPack">卡包火种 0 张</span>
         </div>
-        <div class="dc-ro-relics" id="rogueOppRelics"></div>
+        <div class="dc-ro-affixes" id="rogueOppAffixes" hidden></div>
         <div class="dc-ro-tut" id="rogueTutStrip" hidden>
           <span class="dc-ro-tut-tag">教学提示</span>
           <span class="dc-ro-tut-txt" id="rogueTutText"></span>
@@ -281,6 +281,7 @@
             <span class="dc-zone-badge is-me">我方手牌</span>
             <span class="dc-hand-hint" id="handCountHint">特殊牌 4 / 9 · ❄ = 冷却中</span>
           </div>
+          <div class="dc-mine-relics" id="rogueMineRelics" hidden></div>
           <div class="dc-hand hand" id="meHand"></div>
         </div>
         <div class="dc-blank-col">
@@ -491,8 +492,8 @@
 <script src="./card-art.js?v=20261215b"></script>
 <script src="./vfx.js?v=20261215b"></script>
 <script src="./tea-table.js?v=20261216c"></script>
-<script src="./rogue-engine.js?v=20261216f"></script>
-<script src="./rogue.js?v=20261216f"></script>
-<script src="./game.js?v=20261216f"></script>
+<script src="./rogue-engine.js?v=20261217a"></script>
+<script src="./rogue.js?v=20261217a"></script>
+<script src="./game.js?v=20261217a"></script>
 </body>
 </html>
