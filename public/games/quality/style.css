@@ -8402,6 +8402,106 @@ html[data-mood="night"] .rg-vm-reward { color: #f2cf84; }
   .rg-vm-grid, .rg-vb-grid { grid-template-columns: 1fr; }
 }
 
+/* 8.4 疑似死局 · 桌面左上角破局重置胶囊 & 确认弹层 */
+.dc-stalemate-pill {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px 5px 9px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #8f5c10;
+  background: color-mix(in srgb, var(--warm) 16%, var(--surface-solid));
+  border: 1.4px solid color-mix(in srgb, var(--warm) 64%, var(--line));
+  box-shadow: 0 6px 18px -6px rgba(174, 122, 34, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  cursor: pointer;
+  animation: dcStalemateIn 340ms cubic-bezier(0.22, 1, 0.36, 1) both, dcStalematePulse 2.8s ease-in-out 0.4s infinite;
+  transition: transform 160ms ease, background 160ms ease, box-shadow 160ms ease;
+}
+.dc-stalemate-pill[hidden] { display: none !important; }
+.dc-stalemate-pill:hover {
+  transform: translateY(-1px);
+  background: var(--warm);
+  color: #fffdf8;
+  border-color: var(--warm);
+  box-shadow: 0 10px 22px -6px rgba(174, 122, 34, 0.54);
+}
+.dc-sm-ico {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  line-height: 1;
+  background: color-mix(in srgb, var(--warm) 20%, transparent);
+}
+.dc-stalemate-pill:hover .dc-sm-ico { background: rgba(255, 255, 255, 0.22); }
+html[data-mood="night"] .dc-stalemate-pill,
+html.hard .dc-stalemate-pill {
+  color: #f7d992;
+  background: rgba(42, 32, 22, 0.88);
+  border-color: rgba(232, 186, 94, 0.65);
+}
+html[data-mood="night"] .dc-stalemate-pill:hover,
+html.hard .dc-stalemate-pill:hover {
+  background: #c88e2e;
+  color: #fffaf0;
+}
+@keyframes dcStalemateIn {
+  from { opacity: 0; transform: translateY(-6px) scale(0.92); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes dcStalematePulse {
+  0%, 100% { box-shadow: 0 6px 18px -6px rgba(174, 122, 34, 0.36); }
+  50%      { box-shadow: 0 6px 22px -4px rgba(212, 152, 44, 0.64), 0 0 0 3px color-mix(in srgb, var(--warm) 18%, transparent); }
+}
+
+.ov-stalemate {
+  max-width: 420px;
+  width: calc(100% - 28px);
+  padding: 26px 24px 22px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.ov-sm-crest {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  color: var(--warm);
+  background: color-mix(in srgb, var(--warm) 14%, var(--surface-soft));
+  border: 1.5px solid color-mix(in srgb, var(--warm) 52%, transparent);
+}
+.ov-stalemate h2 { margin: 2px 0 0; font-family: var(--font-serif); font-size: 20px; color: var(--ink); }
+.ov-sm-body { margin: 0; font-size: 14px; line-height: 1.65; color: var(--ink); }
+.ov-sm-hint {
+  margin: 0 0 6px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ink-2);
+  background: var(--surface-soft);
+  border: 1px dashed var(--line-strong);
+}
+
+@media (max-width: 640px) {
+  .dc-stalemate-pill { top: 8px; left: 8px; padding: 4px 9px 4px 7px; font-size: 11px; }
+}
+
 @media (max-width: 960px) {
   .rg-title-hero { grid-template-columns: 1fr; padding: 24px 20px; gap: 16px; }
   .rg-hero-logo-stage { min-height: 150px; order: -1; padding: 4px; }

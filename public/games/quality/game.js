@@ -2014,6 +2014,7 @@ function render() {
   paintTacticalBar();
   paintPrimary();
   paintSkillPop();
+  paintStalematePill();
 
     /* 6. 结算弹层 */
   const ov = $('ov');
@@ -2187,6 +2188,7 @@ function paintSelection() {
   paintTacticalBar();
   paintPrimary();
   paintSkillPop();
+  paintStalematePill();
 }
 
 function onPick(id) {
@@ -2372,6 +2374,7 @@ function playPair() {
       /* 第 3 拍：等 640ms 翻牌完全落定后再解算点数碰撞 + 播最高优先级融合特效（绝不提前刷新手牌！） */
       playTimers.push(setTimeout(() => {
         const res = engResolveRound(g, mine, theirs);
+        updateStalemateCounter(g, mine, theirs, res);
         const shortCards = (arr) => arr.map((c) => c.blank ? '空白' : c.type + c.q).join(' ');
         const fxTxt = (res.sk || []).map((x) => (x.side === 'me' ? '我方' : '对方') + '·'
           + (x.name === SKILL[x.type] ? (SKILL_SHORT[x.type] || x.name) : x.name));
@@ -2712,6 +2715,84 @@ function copyLog() {
   }
 }
 
+/* ===================== 疑似死局检测（连续 7 次金/普原始点数平局）与主动重置 ===================== */
+const STALEMATE_TIE_THRESHOLD = 7;
+
+function updateStalemateCounter(g2, mine, theirs, res) {
+  if (!g2 || g2._pvp || !res) return;
+  const played = (mine || []).concat(theirs || []);
+  const hasCaiPlayed = played.some((c) => c && !c.blank && c.q === '彩');
+  const hasGoldOrPu = played.some((c) => c && !c.blank && (c.q === '金' || c.q === '普'));
+  const isGoldPuRawTie = !hasCaiPlayed && hasGoldOrPu && res.rawP === res.rawA && res.result === 'tie';
+  if (isGoldPuRawTie) {
+    g2._gpTieStreak = (g2._gpTieStreak | 0) + 1;
+    if (g2._gpTieStreak >= STALEMATE_TIE_THRESHOLD) {
+      g2._stalemateOffer = true;
+    }
+  } else {
+    g2._gpTieStreak = 0;
+  }
+}
+
+function paintStalematePill() {
+  const btn = $('stalemateBtn');
+  if (!btn) return;
+  const show = !!(g && !g._pvp && !g.over && g._stalemateOffer && (phase === 'select' || phase === 'discard'));
+  btn.hidden = !show;
+}
+
+function triggerStalemateReset() {
+  closeModal('stalemateModal');
+  if (!g || g._pvp || g.over || !g._stalemateOffer) return;
+  if (phase !== 'select' && phase !== 'discard') return;
+
+  sel = [];
+  if (isRogueMatch() && window.RogueEngine && typeof RogueEngine.resetHands === 'function') {
+    RogueEngine.resetHands(g);
+  } else {
+    const mSp = specOf(g.me.hand), aSp = specOf(g.ai.hand);
+    const mNeed = mSp.length, aNeed = aSp.length;
+    g.me.hand = g.me.hand.filter((c) => c.blank);
+    g.ai.hand = g.ai.hand.filter((c) => c.blank);
+    for (const c of mSp.concat(aSp)) {
+      c.cdUntil = undefined;
+      c.seen = false;
+      g.deck.push(c);
+    }
+    const rngFn = typeof g.rng === 'function' ? g.rng : Math.random;
+    for (let i = g.deck.length - 1; i > 0; i--) {
+      const j = Math.floor(rngFn() * (i + 1));
+      const tmp = g.deck[i]; g.deck[i] = g.deck[j]; g.deck[j] = tmp;
+    }
+    for (let i = 0; i < mNeed && g.deck.length; i++) g.me.hand.push(g.deck.pop());
+    for (let i = 0; i < aNeed && g.deck.length; i++) g.ai.hand.push(g.deck.pop());
+    g.pending = null;
+    g.dealUntil = Math.max(g.dealUntil, (g.round || 1) + 5);
+  }
+
+  g._stalemateOffer = false;
+  g._gpTieStreak = 0;
+  phase = 'select';
+  msg = '↻ 已发动破局重置：双方全部特殊手牌已洗回牌堆重抽，补牌窗口延至第 ' + g.dealUntil + ' 回合。';
+  if (Array.isArray(g.blocks)) {
+    g.blocks.unshift({
+      r: g.round || 1,
+      m: '破局重置',
+      mp: '↻',
+      t: '全手牌洗回重抽',
+      tp: '↻',
+      fx: ['双方清除冷却 · 补牌延至第 ' + g.dealUntil + ' 回合'],
+      res: 'tie'
+    });
+    if (g.blocks.length > 16) g.blocks.length = 16;
+  }
+  sfx('umb');
+  if (window.VFX && typeof VFX.playField === 'function') {
+    try { VFX.playField('☂', 'me'); } catch (e) {}
+  }
+  render();
+}
+
 /* ===================== 弹窗通用关闭与事件绑定 ===================== */
 function closeModal(id) {
   const el = $(id);
@@ -2721,10 +2802,18 @@ function closeModal(id) {
 document.querySelectorAll('[data-close]').forEach((btn) => {
   btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close')));
 });
-['rulesModal', 'rankModal', 'mobileLogModal', 'logPanel'].forEach((id) => {
+['rulesModal', 'rankModal', 'mobileLogModal', 'logPanel', 'stalemateModal'].forEach((id) => {
   const el = $(id);
   if (el) el.addEventListener('click', (e) => { if (e.target === el) closeModal(id); });
 });
+if ($('stalemateBtn')) $('stalemateBtn').onclick = () => {
+  if (!g || !g._stalemateOffer || g.over) return;
+  sfx('ui');
+  const m = $('stalemateModal');
+  if (m) m.classList.add('on');
+};
+if ($('stalemateCancel')) $('stalemateCancel').onclick = () => { sfx('ui'); closeModal('stalemateModal'); };
+if ($('stalemateConfirm')) $('stalemateConfirm').onclick = triggerStalemateReset;
 
 $('primary').onclick = primary;
 $('restart').onclick = doRestart;

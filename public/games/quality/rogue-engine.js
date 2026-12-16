@@ -1043,12 +1043,38 @@ window.RogueEngine = (function () {
     return picked[0] || null;
   }
 
+  /* 破局重置（连续 7 次金/普原始点数平局后由玩家确认触发）：双方全部特殊牌洗回牌堆按原张数重抽、清冷却并延窗 +5 */
+  function resetHands(g) {
+    if (!g || g.over) return false;
+    const mSp = specOf(g.me.hand), aSp = specOf(g.ai.hand);
+    const mNeed = mSp.length, aNeed = aSp.length;
+    g.me.hand = g.me.hand.filter((c) => c.blank);
+    g.ai.hand = g.ai.hand.filter((c) => c.blank);
+    for (const c of mSp.concat(aSp)) {
+      c.cdUntil = undefined;
+      c.seen = false;
+      g.deck.push(c);
+    }
+    shuffle(g.deck, g.rng);
+    for (let i = 0; i < mNeed && g.deck.length; i++) {
+      const c = drawFromDeck(g);
+      if (c) g.me.hand.push(c);
+    }
+    for (let i = 0; i < aNeed && g.deck.length; i++) {
+      const c = drawFromDeck(g);
+      if (c) g.ai.hand.push(c);
+    }
+    g.pending = null;
+    g.dealUntil = Math.max(g.dealUntil, (g.round || 1) + 5);
+    return true;
+  }
+
   return {
     TYPES, SUIT_KEY_MAP, QUAL, CDL, QLIST, PER_TYPE, DRAW_WEIGHT,
     BASE_HAND_CAP, BASE_PACK_CAP, MAX_LOADOUT, END_CAP,
     makeRng, shuffle, makePool64, makeBlank, cardFromId, compileMods, drawFromDeck,
     specOf, sumPts, isPlayable, cdLeft, playIdx, playSpecials, isCai, hasCai, partnerOf,
-    newBattle, nextRound, resolveRound, afterRound, tailCheck,
+    newBattle, nextRound, resolveRound, afterRound, tailCheck, resetHands,
     discardNeed, discardWhy, applyDiscard, handCapOf, overCount,
     rollCardsFromRemaining, rollEliteDrop
   };

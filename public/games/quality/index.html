@@ -8,7 +8,7 @@
 <link rel="icon" href="/media/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="preload" as="image" href="/media/logo-mask.png" fetchpriority="high">
 <script src="/jp/theme-boot.js?v=20261209"></script>
-<link rel="stylesheet" href="./style.css?v=20261217b">
+<link rel="stylesheet" href="./style.css?v=20261217c">
 </head>
 <body>
 
@@ -242,6 +242,12 @@
       <div class="dc-arena-corner tr" aria-hidden="true"></div>
       <div class="dc-arena-corner bl" aria-hidden="true"></div>
       <div class="dc-arena-corner br" aria-hidden="true"></div>
+
+      <!-- 连续 7 次金/普原始点数平局时浮现的破局重置提示胶囊 -->
+      <button type="button" class="dc-stalemate-pill" id="stalemateBtn" hidden title="连续多次金/普牌原始点数平局，点击确认可发动 1 次手牌重置">
+        <span class="dc-sm-ico" aria-hidden="true">↻</span>
+        <span class="dc-sm-txt">疑似死局 · 可重置</span>
+      </button>
 
       <!-- B 级融合：牌桌实地演武特效层（直接作用于卡槽与桌面） -->
       <div class="dc-field-fx" id="tableFieldFx" aria-hidden="true"></div>
@@ -488,12 +494,26 @@
   </div>
 </div>
 
+<!-- 弹窗 7：疑似死局 · 确认发动重置 -->
+<div class="overlay" id="stalemateModal" role="dialog" aria-modal="true" aria-labelledby="stalemateTitle">
+  <div class="ov ov-stalemate">
+    <span class="ov-sm-crest" aria-hidden="true">↻</span>
+    <h2 id="stalemateTitle">本局看起来是死局了</h2>
+    <p class="ov-sm-body">双方已连续 7 次因金、普牌原始点数相同而平局，是否发动 <b>1 次重置</b>？</p>
+    <p class="ov-sm-hint">确认后会将双方全部特殊手牌洗回牌堆并按原张数重新抽牌，同时清除冷却、延长 5 回合补牌窗口；若暂不重置，桌面左上角提示将一直保留。</p>
+    <div class="ov-btns">
+      <button type="button" class="dc-btn-ghost" id="stalemateCancel">暂不重置</button>
+      <button type="button" class="dc-btn-primary" id="stalemateConfirm">确认发动重置 ↻</button>
+    </div>
+  </div>
+</div>
+
 <script src="./engine.js?v=20261215b"></script>
 <script src="./card-art.js?v=20261215b"></script>
 <script src="./vfx.js?v=20261215b"></script>
 <script src="./tea-table.js?v=20261216c"></script>
-<script src="./rogue-engine.js?v=20261217a"></script>
-<script src="./rogue.js?v=20261217b"></script>
-<script src="./game.js?v=20261217b"></script>
+<script src="./rogue-engine.js?v=20261217c"></script>
+<script src="./rogue.js?v=20261217c"></script>
+<script src="./game.js?v=20261217c"></script>
 </body>
 </html>
