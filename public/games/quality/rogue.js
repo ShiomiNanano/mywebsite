@@ -269,9 +269,18 @@ window.RogueMode = (function () {
     blank_plus_1: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="14" r="2.2"/><path d="M14 5.5c2.2 0 3.2 2.4 2 4.3 2.1-.6 4.2.9 3.6 3.1-.5 1.9-2.7 2.2-4.2 1.1 1.5 1.4 1.2 3.8-.8 4.4-2.1.6-3.7-1.4-3.1-3.4-1.5 1.3-3.9.9-4.4-1.2-.5-2.1 1.5-3.6 3.5-2.9-1.2-1.9-.2-5.4 3.4-5.4z"/></svg>',
     peek_two: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 14s4-6.2 10.5-6.2S24.5 14 24.5 14s-4 6.2-10.5 6.2S3.5 14 3.5 14z"/><circle cx="14" cy="14" r="3.2"/><circle cx="14" cy="14" r="1" fill="currentColor" stroke="none"/></svg>',
     revive_shield: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4.5c2.2 2.4 3.2 4.3 3.2 6a3.2 3.2 0 1 1-6.4 0c0-1.7 1-3.6 3.2-6z"/><rect x="10.5" y="14.5" width="7" height="9" rx="1.5"/><path d="M8 23.5h12"/></svg>',
+    relative_equality: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5v18M8.5 23h11M5.5 9.5h17"/><path d="M7.5 9.5L4.5 16h6l-3-6.5z"/><path d="M20.5 9.5L17.5 16h6l-3-6.5z"/><circle cx="14" cy="5.2" r="1.4" fill="currentColor" stroke="none"/></svg>',
+    gods_glimpse: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 14s4.2-6.6 10.8-6.6S24.8 14 24.8 14s-4.2 6.6-10.8 6.6S3.2 14 3.2 14z"/><circle cx="14" cy="14" r="3.6"/><path d="M14 4.2v2M14 21.8v2M6.4 6.4l1.5 1.5M20.1 20.1l1.5 1.5M21.6 6.4l-1.5 1.5M7.9 20.1l-1.5 1.5"/></svg>',
     gain_gold_2: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="7" width="11" height="15" rx="2"/><path d="M12 7V5.5A1.5 1.5 0 0 1 13.5 4h7A1.5 1.5 0 0 1 22 5.5v13a1.5 1.5 0 0 1-1.5 1.5H17"/><path d="M11.5 12l1 2.2 2.2 1-2.2 1-1 2.2-1-2.2-2.2-1 2.2-1 1-2.2z"/></svg>',
     gain_cai_1: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19a9 9 0 0 1 18 0"/><path d="M8.5 19a5.5 5.5 0 0 1 11 0"/><path d="M14 6.5l1.2 2.8 2.8 1.2-2.8 1.2-1.2 2.8-1.2-2.8-2.8-1.2 2.8-1.2 1.2-2.8z"/></svg>',
-    upgrade_pu_to_jin: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 5h7"/><path d="M11.5 5v5.2L6.8 19a3 3 0 0 0 2.6 4.5h9.2a3 3 0 0 0 2.6-4.5l-4.7-8.8V5"/><path d="M8.5 18h11"/><circle cx="14" cy="14.5" r="1" fill="currentColor" stroke="none"/></svg>'
+    upgrade_pu_to_jin: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 5h7"/><path d="M11.5 5v5.2L6.8 19a3 3 0 0 0 2.6 4.5h9.2a3 3 0 0 0 2.6-4.5l-4.7-8.8V5"/><path d="M8.5 18h11"/><circle cx="14" cy="14.5" r="1" fill="currentColor" stroke="none"/></svg>',
+    sin_forbidden_cast: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5.5c4.5 0 7.5 3.6 7.5 8.5 0 5-3.2 9.2-7.5 9.2S6.5 19 6.5 14c0-4.9 3-8.5 7.5-8.5z"/><path d="M14 5.5c.6-1.8 2-2.8 3.6-2.5"/><path d="M9 12.2l10 3.6M19 12.2l-10 3.6"/></svg>',
+    sin_purify_swap: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3.8c3.4 4.2 6.8 7.5 6.8 12.2a6.8 6.8 0 1 1-13.6 0c0-3 1.4-5.7 3.6-8 .2 2 1.2 3.1 2.4 3.6-.7-2.8-.2-5.4.8-7.8z" fill="currentColor" fill-opacity="0.16"/><path d="M14 13.2l1.2 2.7 2.7 1.2-2.7 1.2-1.2 2.7-1.2-2.7-2.7-1.2 2.7-1.2 1.2-2.7z"/></svg>',
+    sin_pact_draw: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 14s3.8-6.4 9.8-6.4 9.8 6.4 9.8 6.4-3.8 6.4-9.8 6.4S4.2 14 4.2 14z"/><circle cx="14" cy="14" r="3.4"/><path d="M14 11.4v5.2M11.4 14h5.2"/><path d="M7.2 6.2l2 1.8M20.8 6.2l-2 1.8"/></svg>',
+    sin_blood_tithe: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 5.5h11l-1.2 6.8a4.4 4.4 0 0 1-8.6 0L8.5 5.5z"/><path d="M14 15.8v7.4M9.6 23.2h8.8"/><path d="M14 7.6c1.2 1.5 1.8 2.6 1.8 3.5a1.8 1.8 0 1 1-3.6 0c0-.9.6-2 1.8-3.5z" fill="currentColor" fill-opacity="0.22"/></svg>',
+    sin_weight_power: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.8 19.5L7.2 9.5l4.4 4.5L14 6.5l2.4 7.5 4.4-4.5 2.4 10H4.8z" fill="currentColor" fill-opacity="0.14"/><path d="M5.5 22.8h17"/><path d="M9.5 15.6l4.5-2.6 4.5 2.6"/></svg>',
+    sin_reliquary: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="8.5" width="19" height="14" rx="2.8"/><path d="M4.5 13.2h19"/><path d="M9.2 8.5V6.6A2.2 2.2 0 0 1 11.4 4.4h5.2a2.2 2.2 0 0 1 2.2 2.2v1.9"/><path d="M14 10.8l2.2 2.4-2.2 2.4-2.2-2.4 2.2-2.4z" fill="currentColor" fill-opacity="0.24"/></svg>',
+    original_sin: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="14" r="10.4"/><polygon points="14,4.2 17.4,10.2 23.6,11.6 19.2,16.6 20.1,22.8 14,19.8 7.9,22.8 8.8,16.6 4.4,11.6 10.6,10.2" fill="currentColor" fill-opacity="0.16"/><circle cx="14" cy="14" r="3.1"/><circle cx="14" cy="14" r="1.1" fill="currentColor" stroke="none"/></svg>'
   };
 
   const TIER_ROMAN = ['', 'I', 'II', 'III', 'IV'];
@@ -441,6 +450,16 @@ window.RogueMode = (function () {
       desc: '整趟远征生效 1 次：战败时不至于全灭，自动保住出战手牌中点数最高的 2 张带回营地。'
     },
     {
+      id: 'relative_equality', cat: 'rule', catName: '打破规则', icon: '⚖️', stackable: false,
+      name: '相对平等',
+      desc: '每场战斗开局时，随机使敌方 1 个词条在本局内完全失效。'
+    },
+    {
+      id: 'gods_glimpse', cat: 'bless', catName: '梦境祝福', icon: '👁️', stackable: false,
+      name: '神明的瞥视',
+      desc: '在下一场战斗中，我方每回合总点数额外 +2 点（生效 1 场后消耗）。'
+    },
+    {
       id: 'gain_gold_2', cat: 'supply', catName: '牌库补给', icon: '✨', instant: true, stackable: false,
       name: '鎏金补给',
       desc: '立即从剩余 64 张牌池中随机获得 2 张「金卡」收入牌包，扩充战力与火种。'
@@ -454,6 +473,37 @@ window.RogueMode = (function () {
       id: 'upgrade_pu_to_jin', cat: 'supply', catName: '牌库淬炼', icon: '⚗️', instant: true, stackable: false,
       name: '炼金手冲',
       desc: '立即将牌包中随机 2 张「普卡」淬炼升级为同花色「金卡」（与剩余牌池守恒互换）。'
+    },
+    /* ---------- 6 枚原罪专属祝福（仅在困难模式第 V 幕起的神龛/工坊重铸中出现） ---------- */
+    {
+      id: 'sin_forbidden_cast', cat: 'rule', catName: '原罪法则 · V幕+', icon: '❖', stackable: false, isSinRelic: true, weight: 0.45,
+      name: '禁果破戒',
+      desc: '解除手中罪牌的封印（不限制打出次数，我方可打出罪牌并触发对应原罪技能）；代价为每次打出罪牌都必须再手动弃置 1 张牌，且该罪牌冷却额外 +1 回合。'
+    },
+    {
+      id: 'sin_purify_swap', cat: 'supply', catName: '原罪净炼 · V幕+', icon: '🔥', instant: true, stackable: false, isSinRelic: true, weight: 0.12,
+      name: '赎罪圣火',
+      desc: '立刻随机将行囊（手牌与牌包）中 1 张「罪牌」退回牌海，置换成 1 张尚未拥有的随机「彩卡」（若 8 张彩卡已齐则降级为 1 张未拥有的随机「金卡」）。'
+    },
+    {
+      id: 'sin_pact_draw', cat: 'rule', catName: '原罪法则 · V幕+', icon: '👁️', stackable: false, isSinRelic: true, weight: 0.12,
+      name: '深渊契约',
+      desc: '立刻收容 1 张尚未拥有的随机「罪牌」进入牌包（从此敌方再也抽不到它），且每场战斗开局自动透视敌方手牌中的全部罪牌。'
+    },
+    {
+      id: 'sin_blood_tithe', cat: 'rule', catName: '原罪法则 · V幕+', icon: '🍷', stackable: false, isSinRelic: true, weight: 0.12,
+      name: '七宗献祭',
+      desc: '立刻收容 1 张尚未拥有的随机「罪牌」进入牌包，并在下一座奖励神龛额外多选 1 张祝福（若前方已无神龛则改为获得 1 张随机金卡）。'
+    },
+    {
+      id: 'sin_weight_power', cat: 'bless', catName: '原罪祝福 · V幕+', icon: '♛', stackable: false, isSinRelic: true, weight: 0.45,
+      name: '负罪冠冕',
+      desc: '行囊与手牌中每持有 3 张「罪牌」，战斗中我方全回合总点数永久 +1（最多可加 2 点）。'
+    },
+    {
+      id: 'sin_reliquary', cat: 'rule', catName: '原罪法则 · V幕+', icon: '🧰', stackable: false, isSinRelic: true, weight: 0.45,
+      name: '原罪圣匣',
+      desc: '行囊与手牌中每持有 2 张「罪牌」，战斗中我方局内手牌上限永久 +1 张。'
     }
   ].concat(SUIT_RELICS);
 
@@ -469,9 +519,22 @@ window.RogueMode = (function () {
     desc: '八曜归穹的终极奇迹：合成时立即获得牌海中的全部 8 张「彩卡」，并永久享有全部 8 种花色流派 IV 阶的完整效果！'
   };
 
+  /* 终极条件隐藏彩蛋祝福「罪孽」（单局集齐全部 7 张罪牌后在进入下一个休整界面前触发，绝不进入神龛/重铸池） */
+  const ORIGINAL_SIN_RELIC = {
+    id: 'original_sin',
+    cat: 'secret',
+    catName: '终极彩蛋 · 原罪之冕 VII',
+    icon: '❖',
+    stackable: false,
+    secret: true,
+    name: '罪孽',
+    desc: '七宗归渊的终极奇迹：将七张原罪归还牌海并化为永恒印记——视为持续持有全部 7 张「罪牌」（使原罪被动满额生效，敌方仍可抽到罪牌），且局内免疫敌方一切罪牌技能与状态影响！'
+  };
+
   const RELIC_MAP = Object.create(null);
   RELICS.forEach((r) => { RELIC_MAP[r.id] = r; });
   RELIC_MAP[THE_WORLD_RELIC.id] = THE_WORLD_RELIC;
+  RELIC_MAP[ORIGINAL_SIN_RELIC.id] = ORIGINAL_SIN_RELIC;
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -518,16 +581,17 @@ window.RogueMode = (function () {
     const def = {
       runs: 0, clears: 0, bestOrder: 0, bestLabel: '—',
       hardClears: 0, hardBestOrder: 0, hardBestLabel: '—',
-      worldUnlocked: false, medals: [], pinnedMedal: '', cardBack: 'default'
+      worldUnlocked: false, sinUnlocked: false, medals: [], pinnedMedal: '', cardBack: 'default'
     };
     try {
       const s = JSON.parse(localStorage.getItem(STATS_KEY) || 'null');
       if (s && typeof s === 'object') {
         const medSet = new Set(Array.isArray(s.medals) ? s.medals.filter((id) => !!MEDAL_MAP[id]) : []);
-        // 兼容老存档：已有通关记录或已解锁世界彩蛋自动补授对应勋章
+        // 兼容老存档：已有通关记录或已解锁世界/罪孽彩蛋自动补授对应勋章
         if ((s.clears | 0) > 0) medSet.add('std_clear');
         if ((s.hardClears | 0) > 0) medSet.add('hard_clear');
         if (s.worldUnlocked) medSet.add('world_observer');
+        if (s.sinUnlocked) medSet.add('sin_bearer');
         const medals = Array.from(medSet);
         const pinned = (s.pinnedMedal && medSet.has(s.pinnedMedal)) ? s.pinnedMedal : '';
         const cbId = (s.cardBack && CARD_BACK_MAP[s.cardBack] && isCardBackUnlocked(s.cardBack, medals)) ? s.cardBack : 'default';
@@ -540,6 +604,7 @@ window.RogueMode = (function () {
           hardBestOrder: s.hardBestOrder | 0,
           hardBestLabel: s.hardBestLabel || '—',
           worldUnlocked: !!s.worldUnlocked || medSet.has('world_observer'),
+          sinUnlocked: !!s.sinUnlocked || medSet.has('sin_bearer'),
           medals,
           pinnedMedal: pinned,
           cardBack: cbId
@@ -553,7 +618,7 @@ window.RogueMode = (function () {
     try { localStorage.setItem(STATS_KEY, JSON.stringify(st)); } catch (e) {}
   }
 
-  /* ---------- 方向 A + B：9 枚梦旅勋章匣 & 5 款全模式通用幻梦卡背 ---------- */
+  /* ---------- 方向 A + B：21 枚梦旅勋章匣 & 10 款全模式通用幻梦卡背 ---------- */
   const MEDALS = [
     {
       id: 'std_clear', cat: 'milestone', catName: '航程里程碑', tone: 'gold',
@@ -576,6 +641,7 @@ window.RogueMode = (function () {
     {
       id: 'flawless_hard', cat: 'milestone', catName: '无伤荣耀', tone: 'cosmic',
       name: '星海无伤', cond: '0 次战败通关困难 7 幕远征',
+      rewardBack: 'nostalgia_ash',
       svg: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19.5L6.8 10l4.8 4.2L14 7l2.4 7.2 4.8-4.2 1.8 9.5H5z"/><path d="M6 22.5h16"/><circle cx="14" cy="4.8" r="1.2" fill="currentColor" stroke="none"/></svg>'
     },
     {
@@ -584,9 +650,20 @@ window.RogueMode = (function () {
       svg: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polygon points="14,3.5 23,9 23,19 14,24.5 5,19 5,9"/><polygon points="14,8.2 18.8,14 14,19.8 9.2,14" fill="currentColor" fill-opacity="0.16"/></svg>'
     },
     {
+      id: 'double_suit_master', cat: 'craft', catName: '构筑造诣', tone: 'teal',
+      name: '双流派宗师', cond: '单局内同时将 ≥ 2 种不同花色流派升至 IV 阶',
+      svg: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><polygon points="10.2,5.5 16.5,9.5 16.5,17.5 10.2,21.5 4,17.5 4,9.5"/><polygon points="17.8,6.5 24,10.5 24,18.5 17.8,22.5 11.5,18.5 11.5,10.5" fill="currentColor" fill-opacity="0.12"/></svg>'
+    },
+    {
       id: 'alchemy_miracle', cat: 'craft', catName: '构筑造诣', tone: 'amber',
       name: '秘酿奇迹', cond: '织梦工坊秘酿出彩卡或触发双倍/三倍暴击',
+      rewardBack: 'alchemy_amber',
       svg: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 4.5h7M11.8 4.5v5.2L6.8 18.4A3.2 3.2 0 0 0 9.6 23h8.8a3.2 3.2 0 0 0 2.8-4.6l-5-8.7V4.5"/><path d="M9.4 17h9.2"/><circle cx="12.6" cy="19.8" r="1" fill="currentColor" stroke="none"/><circle cx="16.2" cy="19" r="0.8" fill="currentColor" stroke="none"/></svg>'
+    },
+    {
+      id: 'brew_alchemist', cat: 'craft', catName: '构筑造诣', tone: 'amber',
+      name: '手冲炼金师', cond: '单趟远征在织梦工坊累计进行 ≥ 6 次秘酿淬炼',
+      svg: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 4.5h9M11 4.5v4.5l-4.5 7.6A3.4 3.4 0 0 0 9.4 22h9.2a3.4 3.4 0 0 0 2.9-5.4L17 9V4.5"/><path d="M14 11.8l1.2 2.4 2.4 1.2-2.4 1.2-1.2 2.4-1.2-2.4-2.4-1.2 2.4-1.2 1.2-2.4z" fill="currentColor" fill-opacity="0.2"/></svg>'
     },
     {
       id: 'ember_comeback', cat: 'craft', catName: '构筑造诣', tone: 'crimson',
@@ -599,10 +676,63 @@ window.RogueMode = (function () {
       svg: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19.5a9 9 0 0 1 18 0"/><path d="M8.4 19.5a5.6 5.6 0 0 1 11.2 0"/><path d="M11.6 19.5a2.4 2.4 0 0 1 4.8 0"/><circle cx="14" cy="7.2" r="1.2" fill="currentColor" stroke="none"/></svg>'
     },
     {
+      id: 'all_eight_rainbows', cat: 'craft', catName: '构筑造诣', tone: 'prism',
+      name: '八彩齐辉', cond: '单趟远征中集齐全部 8 张不同彩卡（含通过「世界」获赠）',
+      rewardBack: 'veloria_dusk',
+      svg: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="14" r="9.4"/><path d="M14 4.6v18.8M4.6 14h18.8M7.3 7.3l13.4 13.4M20.7 7.3L7.3 20.7" opacity="0.55"/><circle cx="14" cy="14" r="3.2" fill="currentColor" fill-opacity="0.2"/></svg>'
+    },
+    {
+      id: 'plain_champion', cat: 'feat', catName: '极限技巧', tone: 'ivory',
+      name: '素牌胜天', cond: '终局行囊 0 张彩卡通关任意正式远征',
+      rewardBack: 'chenhai_ink',
+      svg: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="4.5" width="15" height="19" rx="2.6"/><path d="M10.5 14h7M14 10.5v7" opacity="0.55"/><path d="M9.5 8.5h9"/></svg>'
+    },
+    {
+      id: 'last_ember_clear', cat: 'feat', catName: '极限技巧', tone: 'crimson',
+      name: '绝境孤火', cond: '战败复活时牌包仅剩 1 张火种，仍成功通关本趟远征',
+      svg: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4.2c2.4 3.2 3.6 5.6 3.6 7.8a3.6 3.6 0 1 1-7.2 0c0-2.2 1.2-4.6 3.6-7.8z" fill="currentColor" fill-opacity="0.18"/><path d="M10.5 17.5h7v5.5h-7z"/><path d="M7.5 23h13"/></svg>'
+    },
+    {
+      id: 'stalemate_breaker', cat: 'feat', catName: '极限技巧', tone: 'teal',
+      name: '破局之风', cond: '触发 7 连平死局重置后，最终赢下该场战斗',
+      svg: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M21 14a7 7 0 1 1-2.1-5"/><path d="M21.2 5.4v4.2h-4.2"/><path d="M10.5 14.5l2.4 2.4 4.8-5.2"/></svg>'
+    },
+    {
+      id: 'sin_keeper', cat: 'sin', catName: '困难原罪', tone: 'crimson',
+      name: '原罪收容官', cond: '困难远征单局内累计收容（捕获或契约获得）≥ 3 张不同罪牌',
+      svg: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="4.8" y="7.5" width="18.4" height="14.5" rx="2.6"/><path d="M4.8 12.2h18.4"/><path d="M9.6 7.5V5.6A2.1 2.1 0 0 1 11.7 3.5h4.6a2.1 2.1 0 0 1 2.1 2.1v1.9"/><path d="M14 14.2l2.2 2.4-2.2 2.4-2.2-2.4 2.2-2.4z" fill="currentColor" fill-opacity="0.22"/></svg>'
+    },
+    {
+      id: 'sin_breaker', cat: 'sin', catName: '困难原罪', tone: 'amber',
+      name: '破戒行者', cond: '借助「禁果破戒」在战斗中亲手打出罪牌并赢下该场战斗',
+      svg: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5.2c4.4 0 7.4 3.6 7.4 8.4 0 5-3.2 9.1-7.4 9.1s-7.4-4.1-7.4-9.1c0-4.8 3-8.4 7.4-8.4z"/><path d="M8.8 11.8l10.4 4.2M19.2 11.8L8.8 16"/></svg>'
+    },
+    {
+      id: 'sin_purifier', cat: 'sin', catName: '困难原罪', tone: 'gold',
+      name: '圣火净罪', cond: '使用「赎罪圣火」将 1 张罪牌成功置换为彩卡',
+      svg: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3.8c3.4 4.2 6.8 7.5 6.8 12.2a6.8 6.8 0 1 1-13.6 0c0-3 1.4-5.7 3.6-8 .2 2 1.2 3.1 2.4 3.6-.7-2.8-.2-5.4.8-7.8z" fill="currentColor" fill-opacity="0.16"/><path d="M14 13.4l1.2 2.5 2.5 1.2-2.5 1.2-1.2 2.5-1.2-2.5-2.5-1.2 2.5-1.2 1.2-2.5z"/></svg>'
+    },
+    {
+      id: 'abyss_pure', cat: 'sin', catName: '困难原罪', tone: 'cosmic',
+      name: '深渊孤勇', cond: '在困难第 V～VII 幕中，不携带任何罪牌赢下一场首领战',
+      svg: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3.8l8.2 3.4v6.6c0 5-3.4 9-8.2 10.6-4.8-1.6-8.2-5.6-8.2-10.6V7.2L14 3.8z" fill="currentColor" fill-opacity="0.12"/><path d="M10.5 14l2.4 2.4 4.8-5"/></svg>'
+    },
+    {
       id: 'world_observer', cat: 'secret', catName: '隐秘契机', tone: 'world', secret: true,
       name: '世界观测者', cond: '集齐八种花色流派并收下隐藏祝福「世界」',
       rewardBack: 'world_xxi',
       svg: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="14" r="9.6" stroke-dasharray="2.4 2.2"/><ellipse cx="14" cy="14" rx="9.6" ry="3.8" transform="rotate(-24 14 14)"/><ellipse cx="14" cy="14" rx="9.6" ry="3.8" transform="rotate(24 14 14)"/><circle cx="14" cy="14" r="2.2" fill="currentColor" stroke="none"/></svg>'
+    },
+    {
+      id: 'sin_bearer', cat: 'secret', catName: '隐秘契机', tone: 'crimson', secret: true,
+      name: '原罪背负者', cond: '集齐全部七张原罪并背负隐藏祝福「罪孽」',
+      rewardBack: 'seven_sins',
+      svg: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="14" r="10"/><polygon points="14,4.5 17.2,10.2 23.2,11.6 19,16.4 19.8,22.4 14,19.5 8.2,22.4 9,16.4 4.8,11.6 10.8,10.2" fill="currentColor" fill-opacity="0.16"/><circle cx="14" cy="14" r="2.6"/></svg>'
+    },
+    {
+      id: 'twin_crowns', cat: 'secret', catName: '隐秘契机', tone: 'world', secret: true,
+      name: '穹渊双冕', cond: '单局同时持有终极隐藏祝福「世界」与「罪孽」',
+      svg: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.2" cy="14" r="6.8"/><circle cx="17.8" cy="14" r="6.8"/><path d="M14 8.2l1.6 5.8-1.6 5.8-1.6-5.8L14 8.2z" fill="currentColor" fill-opacity="0.28"/></svg>'
     }
   ];
   const MEDAL_MAP = Object.create(null);
@@ -622,12 +752,32 @@ window.RogueMode = (function () {
       unlockMedal: 'flawless_std', desc: '珠光象牙宣纸与浮雕月桂金箔，0 战败通关任意远征解锁。'
     },
     {
+      id: 'alchemy_amber', name: '织梦虹吸 · 琥珀铜箔', en: 'ALCHEMY AMBER',
+      unlockMedal: 'alchemy_miracle', desc: '焦糖琥珀玻璃与古铜炼金星轨，达成织梦工坊「秘酿奇迹」解锁。'
+    },
+    {
+      id: 'veloria_dusk', name: '维洛利亚 · 暮色霓虹', en: 'VELORIA NEON',
+      unlockMedal: 'all_eight_rainbows', desc: '靛蓝海港暮色与玫瑰金斜切折光，集齐全部 8 张彩卡解锁。'
+    },
+    {
+      id: 'chenhai_ink', name: '枯山月影 · 辰海和墨', en: 'CHENHAI INK',
+      unlockMedal: 'plain_champion', desc: '青灰水墨宣纸与枯山水银月涟漪，0 彩卡「素牌胜天」通关解锁。'
+    },
+    {
       id: 'horizon', name: '星海深渊 · 视界之眼', en: 'HORIZON EYE',
       unlockMedal: 'hard_clear', desc: '深邃星海玄金与高维视界纹印，通关困难 7 幕远征解锁。'
     },
     {
+      id: 'nostalgia_ash', name: '诺斯塔伽 · 灰烬双日', en: 'ASHES OF NOSTALGIA',
+      unlockMedal: 'flawless_hard', desc: '灰金和纸焦边与鎏金暗绯双日蚀环，困难 7 幕 0 战败「星海无伤」解锁。'
+    },
+    {
       id: 'world_xxi', name: '大阿尔克那 · XXI', en: 'THE WORLD · XXI',
-      unlockMedal: 'world_observer', secret: true, desc: '八曜虹彩星环与紫金秘纹，触发隐藏终极契机后解锁。'
+      unlockMedal: 'world_observer', secret: true, desc: '八曜虹彩星环与紫金秘纹，触发隐藏终极契机「世界」后解锁。'
+    },
+    {
+      id: 'seven_sins', name: '七宗原罪 · 黑红六芒', en: 'SEVEN DEADLY SINS',
+      unlockMedal: 'sin_bearer', secret: true, desc: '深邃黑曜与暗红双框，中央烙印绯红六芒星，触发隐藏契机「罪孽」后解锁。'
     }
   ];
   const CARD_BACK_MAP = Object.create(null);
@@ -695,6 +845,7 @@ window.RogueMode = (function () {
     st.medals = Array.from(set);
     if (!st.pinnedMedal) st.pinnedMedal = newly[0];
     if (set.has('world_observer')) st.worldUnlocked = true;
+    if (set.has('sin_bearer')) st.sinUnlocked = true;
     saveStats(st);
     if (run) {
       if (!Array.isArray(run.newlyUnlockedMedals)) run.newlyUnlockedMedals = [];
@@ -708,21 +859,43 @@ window.RogueMode = (function () {
 
   function evaluateRunMedals(run, isVictory) {
     if (!run || run.isTutorial || run.isDemo) return [];
-    const RE = window.RogueEngine;
     const toUnlock = [];
-    // 流派宗师：任意花色流派达到 IV 阶（或持有世界）
-    if (Array.isArray(run.relics)) {
-      if (run.relics.indexOf('the_world') >= 0) {
-        toUnlock.push('world_observer', 'suit_master');
-      } else {
-        const hasT4 = run.relics.some((id) => RELIC_MAP[id] && RELIC_MAP[id].cat === 'suit' && RELIC_MAP[id].tier >= 4);
-        if (hasT4) toUnlock.push('suit_master');
-      }
+    // 记录本局累计收容过的不同罪牌（即使后续弃置或净炼，也保留历史收容计数）
+    const curSins = ownedSinIds(run);
+    if (curSins.length) {
+      const prevSet = new Set(Array.isArray(run.collectedSins) ? run.collectedSins : []);
+      curSins.forEach((id) => prevSet.add(id));
+      run.collectedSins = Array.from(prevSet);
     }
-    // 虹彩满载：同时持有 >= 5 张彩卡
+    if (run.difficulty === 'hard' && ((run.collectedSins && run.collectedSins.length >= 3) || curSins.length >= 3)) {
+      toUnlock.push('sin_keeper');
+    }
+
+    // 流派宗师 / 双流派宗师 / 隐藏彩蛋（世界 / 罪孽 / 穹渊双冕）
+    if (Array.isArray(run.relics)) {
+      const hasWorld = run.relics.indexOf('the_world') >= 0;
+      const hasSinEgg = run.relics.indexOf('original_sin') >= 0;
+      if (hasWorld) {
+        toUnlock.push('world_observer', 'suit_master', 'double_suit_master');
+      } else {
+        const t4Suits = new Set();
+        run.relics.forEach((id) => {
+          const r = RELIC_MAP[id];
+          if (r && r.cat === 'suit' && r.tier >= 4) t4Suits.add(r.suit);
+        });
+        if (t4Suits.size >= 1) toUnlock.push('suit_master');
+        if (t4Suits.size >= 2) toUnlock.push('double_suit_master');
+      }
+      if (hasSinEgg) toUnlock.push('sin_bearer');
+      if (hasWorld && hasSinEgg) toUnlock.push('twin_crowns');
+    }
+
+    // 虹彩满载（>=5 彩卡）& 八彩齐辉（全部 8 张不同彩卡，含「世界」直赠）
     const owned = allOwnedIds(run);
-    const caiCount = owned.filter((id) => id.indexOf('|彩|') >= 0).length;
+    const caiSet = new Set(owned.filter((id) => id.indexOf('|彩|') >= 0));
+    const caiCount = caiSet.size;
     if (caiCount >= 5) toUnlock.push('rainbow_hoard');
+    if (caiCount >= 8) toUnlock.push('all_eight_rainbows');
 
     if (isVictory) {
       const isHard = run.difficulty === 'hard';
@@ -735,6 +908,8 @@ window.RogueMode = (function () {
       if ((run.battlesLost | 0) > 0) {
         toUnlock.push('ember_comeback');
       }
+      if (caiCount === 0) toUnlock.push('plain_champion');
+      if (run.revivedWithOneEmber) toUnlock.push('last_ember_clear');
     }
     return unlockMedals(toUnlock, run, !!isVictory);
   }
@@ -774,6 +949,7 @@ window.RogueMode = (function () {
     if (clears > 0) medSet.add('std_clear');
     if (hardClears > 0) medSet.add('hard_clear');
     if (loc.worldUnlocked || remote.worldUnlocked) medSet.add('world_observer');
+    if (loc.sinUnlocked || remote.sinUnlocked) medSet.add('sin_bearer');
     const medals = Array.from(medSet);
     const bestOrder = Math.max(loc.bestOrder | 0, remote.bestOrder | 0);
     const hardBestOrder = Math.max(loc.hardBestOrder | 0, remote.hardBestOrder | 0);
@@ -788,6 +964,7 @@ window.RogueMode = (function () {
       clears, bestOrder, bestLabel,
       hardClears, hardBestOrder, hardBestLabel,
       worldUnlocked: medSet.has('world_observer') || !!loc.worldUnlocked || !!remote.worldUnlocked,
+      sinUnlocked: medSet.has('sin_bearer') || !!loc.sinUnlocked || !!remote.sinUnlocked,
       medals, pinnedMedal, cardBack
     };
     saveStats(merged);
@@ -829,6 +1006,22 @@ window.RogueMode = (function () {
     if (st.medals.indexOf('world_observer') < 0) {
       st.medals = st.medals.concat('world_observer');
       if (!st.pinnedMedal) st.pinnedMedal = 'world_observer';
+      changed = true;
+    }
+    if (changed) {
+      saveStats(st);
+      pushProgress();
+      notifyPlaque();
+    }
+  }
+
+  function markSinUnlocked() {
+    const st = loadStats();
+    let changed = false;
+    if (!st.sinUnlocked) { st.sinUnlocked = true; changed = true; }
+    if (st.medals.indexOf('sin_bearer') < 0) {
+      st.medals = st.medals.concat('sin_bearer');
+      if (!st.pinnedMedal) st.pinnedMedal = 'sin_bearer';
       changed = true;
     }
     if (changed) {
@@ -950,38 +1143,63 @@ window.RogueMode = (function () {
     return run.nodeAffixes[key].slice();
   }
 
-  /* 渲染敌方词条胶囊（供战斗顶部敌方栏与营地敌方预告共用；liveCtx 可在触发回合点亮脉冲预警！） */
+  /* 渲染敌方词条胶囊（供战斗顶部敌方栏与营地敌方预告共用；liveCtx 可在触发回合点亮脉冲预警，并支持「相对平等」失效灰化！） */
   function affixesStripHtml(affixIds, liveCtx) {
     const list = (affixIds || []).map((id) => AFFIX_MAP[id]).filter(Boolean);
     if (!list.length) return '';
     const round = liveCtx && (liveCtx.round | 0);
     const aiSpec = liveCtx && typeof liveCtx.aiSpec === 'number' ? liveCtx.aiSpec : 99;
+    const nullifiedSet = new Set(liveCtx && Array.isArray(liveCtx.nullified) ? liveCtx.nullified : []);
     return '<div class="rg-affix-list">' + list.map((a) => {
+      const isNullified = nullifiedSet.has(a.id);
       let firing = false;
-      if (liveCtx && round > 0) {
+      if (!isNullified && liveCtx && round > 0) {
         if ((a.id === 'first_strike' || a.id === 'silent_open') && round === 1) firing = true;
         if (a.id === 'charge_rhythm' && round % 3 === 0) firing = true;
         if (a.id === 'endgame_surge' && aiSpec <= 4) firing = true;
       }
-      const badgeExtra = (a.id === 'charge_rhythm' && liveCtx && round > 0)
+      const badgeExtra = (!isNullified && a.id === 'charge_rhythm' && liveCtx && round > 0)
         ? (round % 3 === 0 ? ' · 本回合+2!' : (' · R' + (Math.ceil(round / 3) * 3)))
         : '';
-      return '<span class="rg-affix-pill is-' + a.cat + (firing ? ' is-firing' : '') + '" title="' + esc(a.name + '：' + a.desc) + '">'
-        + '<i aria-hidden="true">' + a.icon + '</i><b>' + esc(a.name + badgeExtra) + '</b></span>';
+      const tip = isNullified
+        ? ('【相对平等 · 本局已失效】' + a.name + '：' + a.desc)
+        : (a.name + '：' + a.desc);
+      return '<span class="rg-affix-pill is-' + a.cat + (firing ? ' is-firing' : '') + (isNullified ? ' is-nullified' : '') + '" title="' + esc(tip) + '">'
+        + '<i aria-hidden="true">' + a.icon + '</i><b>' + esc(a.name + badgeExtra) + '</b>'
+        + (isNullified ? '<em class="rg-af-null">已失效</em>' : '')
+        + '</span>';
     }).join('') + '</div>';
+  }
+
+  /* 计算本趟远征中已消耗完毕的一次性祝福 ID 列表（供营地/神龛/战斗/结算统一灰化并标注「已生效」） */
+  function spentRelicsOf(run) {
+    if (!run || !Array.isArray(run.relics)) return [];
+    const spent = [];
+    const has = (id) => run.relics.indexOf(id) >= 0;
+    const inActiveMultiShrine = (run.shrineTotalPicks | 0) > 1 && (run.shrinePicksLeft | 0) > 0;
+    if (has('revive_shield') && run.reviveUsed) spent.push('revive_shield');
+    if (has('gods_glimpse') && (run.godsGlimpseUsed || !run.godsGlimpseReady)) spent.push('gods_glimpse');
+    if (has('shrine_extra_pick') && (run.starWishUsed || ((run.extraShrinePicksPending | 0) <= 0 && !inActiveMultiShrine))) {
+      spent.push('shrine_extra_pick');
+    }
+    if (has('sin_blood_tithe') && (run.bloodTitheUsed || ((run.extraShrinePicksPending | 0) <= 0 && !inActiveMultiShrine))) {
+      spent.push('sin_blood_tithe');
+    }
+    return spent;
   }
 
   function allOwnedIds(run) {
     return [].concat(run.loadout || [], run.pack || [], run.surplus || []);
   }
 
-  /* 将牌对象数组或 ID 数组按品质降序整理 */
+  /* 将牌对象数组或 ID 数组按品质降序整理（彩 > 金 > 普 > 封印罪牌） */
   function sortCardIds(ids) {
     const RE = window.RogueEngine;
+    const rank = (c) => (c.sin || c.q === '罪') ? 0 : (c.q === '彩' ? 3 : c.q === '金' ? 2 : 1);
     return (ids || []).slice().sort((a, b) => {
       const ca = RE.cardFromId(a), cb = RE.cardFromId(b);
       if (!ca || !cb) return 0;
-      if (cb.pts !== ca.pts) return cb.pts - ca.pts;
+      if (rank(cb) !== rank(ca)) return rank(cb) - rank(ca);
       return RE.TYPES.indexOf(ca.type) - RE.TYPES.indexOf(cb.type);
     });
   }
@@ -990,11 +1208,21 @@ window.RogueMode = (function () {
     const RE = window.RogueEngine;
     const c = RE.cardFromId(id);
     if (!c) return '';
-    const m = window.CardArt ? CardArt.meta(c.type) : { key: 'blank', title: '' };
-    const qCls = c.q === '彩' ? 'q-cai' : c.q === '金' ? 'q-jin' : 'q-pu';
-    const sk = (c.q === '彩' && typeof SKILL_SHORT !== 'undefined' && SKILL_SHORT[c.type]) ? SKILL_SHORT[c.type] : '';
+    const isSinCard = !!(c.sin || c.q === '罪');
+    const m = window.CardArt ? CardArt.meta(c.type) : { key: 'blank', title: c.type };
+    const qCls = isSinCard ? 'q-sin' : c.q === '彩' ? 'q-cai' : c.q === '金' ? 'q-jin' : 'q-pu';
+    const sk = isSinCard
+      ? c.type
+      : (c.q === '彩' && typeof SKILL_SHORT !== 'undefined' && SKILL_SHORT[c.type]) ? SKILL_SHORT[c.type] : '';
+    const hasSinUnlock = !!(activeRun && Array.isArray(activeRun.relics) && activeRun.relics.indexOf('sin_forbidden_cast') >= 0);
+    const sinSeal = isSinCard
+      ? (hasSinUnlock
+        ? '<span class="rg-sin-seal is-unlocked" title="禁果破戒已解封：可打出并触发原罪技能（打出须手弃1张，冷却3回合）">破</span>'
+        : '<span class="rg-sin-seal" title="封印中的罪牌：不可打出，留于行囊可阻止敌方再抽">封</span>')
+      : '';
     return '<button type="button" class="rg-card ' + qCls + ' s-' + m.key + (extraCls ? ' ' + extraCls : '') + '" ' + actionAttr + ' data-cid="' + esc(id) + '">'
       + '<span class="rg-c-top"><b class="rg-c-pts">' + c.pts + '</b><i class="rg-c-q">' + c.q + '</i></span>'
+      + sinSeal
       + (badgeHtml || '')
       + '<span class="rg-c-art">' + (window.CardArt ? CardArt.cardEmblemSvg(c.type, c.q) : '') + '</span>'
       + (sk ? '<span class="rg-c-sk">' + esc(sk) + '</span>' : '')
@@ -1053,6 +1281,65 @@ window.RogueMode = (function () {
     return { ok: true, consumedCount, gainedCai: missingCai };
   }
 
+  /* 统计玩家当前行囊（出战手牌 + 牌包）中持有的全部罪牌 ID（去重） */
+  function ownedSinIds(run) {
+    if (!run) return [];
+    const seen = new Set();
+    const out = [];
+    const ids = allOwnedIds(run);
+    for (let i = 0; i < ids.length; i++) {
+      const id = String(ids[i] || '');
+      if (id.indexOf('罪|') === 0 && !seen.has(id)) {
+        seen.add(id);
+        out.push(id);
+      }
+    }
+    return out;
+  }
+
+  /* 列出牌海中尚未被玩家收容的罪牌 ID 列表 */
+  function unownedSinIds(run) {
+    const RE = window.RogueEngine;
+    if (!RE || !Array.isArray(RE.SIN_DEFS)) return [];
+    const owned = new Set(ownedSinIds(run));
+    return RE.SIN_DEFS.map((s) => '罪|' + s.type + '|1').filter((id) => !owned.has(id));
+  }
+
+  /* 判断是否已集齐全部 7 张不同「罪牌」且尚未合成隐藏彩蛋「罪孽」 */
+  function canSynthesizeOriginalSin(run) {
+    if (!run || !Array.isArray(run.relics)) return false;
+    if (run.relics.indexOf('original_sin') >= 0) return false;
+    return ownedSinIds(run).length >= 7;
+  }
+
+  /* 执行「罪孽」终极合成：将七张原罪归还牌海 → 授予隐藏祝福「罪孽」（视为持有 7 张罪牌且局内免疫敌方罪牌技能） → 解锁隐藏图鉴 */
+  function applyOriginalSinSynthesis(run) {
+    const RE = window.RogueEngine;
+    if (!run || !Array.isArray(run.relics)) return { ok: false };
+    const removedSins = ownedSinIds(run);
+    run.loadout = (run.loadout || []).filter((id) => String(id || '').indexOf('罪|') !== 0);
+    run.pack = (run.pack || []).filter((id) => String(id || '').indexOf('罪|') !== 0);
+    run.surplus = (run.surplus || []).filter((id) => String(id || '').indexOf('罪|') !== 0);
+    // 兜底保护：若极端情况下玩家行囊只剩 7 张罪牌，剥离后赠送 1 张随机金卡避免 0 牌死档
+    if (run.loadout.length + run.pack.length === 0 && RE && typeof RE.rollCardsFromRemaining === 'function') {
+      const rescue = RE.rollCardsFromRemaining([], ['金']);
+      if (rescue.length) run.pack = [rescue[0].id];
+    }
+    if (run.relics.indexOf('original_sin') < 0) run.relics.push('original_sin');
+    if (!Array.isArray(run.claimedRewards)) run.claimedRewards = [];
+    if (run.claimedRewards.indexOf('original_sin') < 0) run.claimedRewards.push('original_sin');
+    // 退回 7 张罪牌后重新评估是否仍超上限，避免卡在弃牌步骤
+    if (RE) {
+      const mods = RE.compileMods(run.relics, 0);
+      const totalCap = RE.MAX_LOADOUT + mods.packCap;
+      if (run.loadout.length + run.pack.length <= totalCap && run.campPhase === 'discard') {
+        run.campPhase = 'equip';
+      }
+    }
+    markSinUnlocked();
+    return { ok: true, removedSins };
+  }
+
   /* 判断前方是否还有后续奖励神龛（动态兼容标准 4 幕与困难 7 幕，避免在最终神龛刷出「星辰之愿」） */
   function hasFutureShrine(run) {
     if (!run || run.isTutorial) return false;
@@ -1080,6 +1367,13 @@ window.RogueMode = (function () {
     }
     if (r.isWorkshopRelic) {
       if (!hasFutureWorkshop(run, false)) return false;
+    }
+    if (r.isSinRelic) {
+      if (!run || run.isTutorial || run.difficulty !== 'hard' || (run.act | 0) < 5) return false;
+      if (r.id === 'sin_purify_swap' && ownedSinIds(run).length < 1) return false;
+      if (r.id === 'sin_pact_draw' || r.id === 'sin_blood_tithe') {
+        if ((run.relics && run.relics.indexOf('original_sin') >= 0) || unownedSinIds(run).length < 1) return false;
+      }
     }
     if (r.cat === 'suit') {
       if (run && Array.isArray(run.relics) && run.relics.indexOf('the_world') >= 0) return false;
@@ -1306,6 +1600,7 @@ window.RogueMode = (function () {
       const oldId = String(targetKey).slice(5);
       const oldR = RELIC_MAP[oldId];
       if (!oldR || oldR.secret || oldR.cat === 'suit' || oldR.instant) return { ok: false, reason: '该祝福不可重铸' };
+      if (spentRelicsOf(run).indexOf(oldId) >= 0) return { ok: false, reason: '该一次性祝福已生效完毕，不可重铸' };
       const idx = run.relics.indexOf(oldId);
       if (idx < 0) return { ok: false, reason: '当前未持有该祝福' };
 
@@ -1314,6 +1609,10 @@ window.RogueMode = (function () {
         if (r.id === oldId || run.relics.indexOf(r.id) >= 0) return false;
         if (r.id === 'shrine_extra_pick' && !hasFutureShrine(run)) return false;
         if (r.isWorkshopRelic && !hasFutureWorkshop(run, true)) return false;
+        if (r.isSinRelic) {
+          if (run.isTutorial || run.difficulty !== 'hard' || (run.act | 0) < 5) return false;
+          if ((r.id === 'sin_pact_draw' || r.id === 'sin_blood_tithe') && (run.relics.indexOf('original_sin') >= 0 || unownedSinIds(run).length < 1)) return false;
+        }
         return true;
       });
       if (!candidates.length) return { ok: false, reason: '已集齐全部可重铸的常驻祝福' };
@@ -1326,6 +1625,33 @@ window.RogueMode = (function () {
       }
       if (nextR.id === 'shrine_extra_pick') {
         run.extraShrinePicksPending = (run.extraShrinePicksPending | 0) + 2;
+        run.starWishUsed = false;
+      }
+      if (oldId === 'gods_glimpse') {
+        run.godsGlimpseReady = false;
+      }
+      if (nextR.id === 'gods_glimpse') {
+        run.godsGlimpseReady = true;
+        run.godsGlimpseUsed = false;
+      }
+      if (nextR.id === 'sin_pact_draw' || nextR.id === 'sin_blood_tithe') {
+        const unownedS = unownedSinIds(run);
+        if (unownedS.length) {
+          const pickedSin = unownedS[Math.floor(rand() * unownedS.length)];
+          run.pack = sortCardIds((run.pack || []).concat(pickedSin));
+        }
+        if (nextR.id === 'sin_blood_tithe') {
+          if (hasFutureShrine(run)) {
+            run.extraShrinePicksPending = (run.extraShrinePicksPending | 0) + 1;
+            run.bloodTitheUsed = false;
+          } else {
+            run.bloodTitheUsed = true;
+            if (RE && typeof RE.rollCardsFromRemaining === 'function') {
+              const gGold = RE.rollCardsFromRemaining(allOwnedIds(run), ['金']);
+              if (gGold.length) run.pack = sortCardIds((run.pack || []).concat(gGold[0].id));
+            }
+          }
+        }
       }
       /* 同步工坊专属祝福被重铸获得/失去时的即时次数变化 */
       if (nextR.id === 'ws_brew_99') ws.brewLeft = Math.max(ws.brewLeft, 99);
@@ -1361,6 +1687,7 @@ window.RogueMode = (function () {
     if (idx < 0) return { ok: false, reason: '未在行囊中找到该卡牌' };
     const src = RE.cardFromId(cardId);
     if (!src) return { ok: false, reason: '无效卡牌' };
+    if (src.sin || src.q === '罪') return { ok: false, reason: '罪牌不可进行卡牌重洗' };
 
     const ownedSet = new Set(allOwnedIds(run));
     const remPool = RE.makePool64().filter((c) => !ownedSet.has(c.id) && c.q === src.q);
@@ -1390,7 +1717,9 @@ window.RogueMode = (function () {
     if (i1 < 0 || i2 < 0) return { ok: false, reason: '所选卡牌已不在行囊中' };
     const c1 = RE.cardFromId(id1);
     const c2 = RE.cardFromId(id2);
-    if (!c1 || !c2 || c1.q === '彩' || c2.q === '彩') return { ok: false, reason: '仅支持投入普卡或金卡（彩卡不可投入）' };
+    if (!c1 || !c2 || c1.q === '彩' || c2.q === '彩' || c1.sin || c2.sin || c1.q === '罪' || c2.q === '罪') {
+      return { ok: false, reason: '仅支持投入普卡或金卡（彩卡与罪牌不可投入）' };
+    }
 
     const comboPts = c1.pts + c2.pts; // 2 (普+普), 3 (普+金), 4 (金+金)
     const table = getEffectiveBrewTable(run, comboPts);
@@ -1444,8 +1773,12 @@ window.RogueMode = (function () {
       cards: drawnIds,
       downgraded
     };
+    run.brewCount = (run.brewCount | 0) + 1;
     if (outcome === '彩' || bonus >= 1) {
       unlockMedals(['alchemy_miracle'], run);
+    }
+    if (run.brewCount >= 6) {
+      unlockMedals(['brew_alchemist'], run);
     }
     evaluateRunMedals(run, false);
     return { ok: true, result: ws.lastBrew };
@@ -1757,6 +2090,83 @@ window.RogueMode = (function () {
     });
   }
 
+  /* 终极条件彩蛋「罪孽」全屏七宗罪汇聚献祭仪式（集齐全部 7 张罪牌后在进入下一个休整界面前触发；若同时触发「世界」，本仪式严格排在「世界」之后！） */
+  function showSinCeremony(onClaimed) {
+    if (typeof document === 'undefined' || !document.body) {
+      if (activeRun) applyOriginalSinSynthesis(activeRun);
+      if (typeof onClaimed === 'function') onClaimed();
+      return;
+    }
+    const existing = document.getElementById('rgSinCeremony');
+    if (existing) existing.remove();
+
+    const RE = window.RogueEngine;
+    const sinDefs = (RE && Array.isArray(RE.SIN_DEFS)) ? RE.SIN_DEFS : [];
+    const orbitItemsHtml = sinDefs.map((sd, i) => {
+      const ang = (i * (360 / Math.max(1, sinDefs.length))) - 90;
+      const ico = window.CardArt ? CardArt.miniIconSvg(sd.type) : esc(sd.roman || '❖');
+      return '<span class="rg-wc-orb is-sin-orb" style="--ang:' + ang.toFixed(1) + 'deg;--i:' + i + ';--suit-acc:#c9384a">'
+        + '<i>' + ico + '</i></span>';
+    }).join('');
+
+    const el = document.createElement('div');
+    el.id = 'rgSinCeremony';
+    el.className = 'rg-world-ceremony is-sin-ceremony is-converging';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-label', '终极合成祝福：罪孽');
+    el.innerHTML = '<div class="rg-wc-backdrop"></div>'
+      + '<div class="rg-wc-starfield" aria-hidden="true"></div>'
+      + '<div class="rg-wc-stage">'
+      + '<div class="rg-wc-converge" aria-hidden="true">'
+      + '<span class="rg-wc-halo-outer"></span>'
+      + '<span class="rg-wc-halo-inner"></span>'
+      + '<div class="rg-wc-orbs">' + orbitItemsHtml + '</div>'
+      + '<span class="rg-wc-flash"></span>'
+      + '</div>'
+      + '<div class="rg-wc-card">'
+      + '<span class="rg-wc-corner tl" aria-hidden="true"></span>'
+      + '<span class="rg-wc-corner tr" aria-hidden="true"></span>'
+      + '<span class="rg-wc-corner bl" aria-hidden="true"></span>'
+      + '<span class="rg-wc-corner br" aria-hidden="true"></span>'
+      + '<span class="rg-wc-arcana">THE SEVEN DEADLY SINS · VII</span>'
+      + '<div class="rg-wc-emblem"><span class="rg-wc-emblem-ring"></span>' + relicIconSvg('original_sin') + '</div>'
+      + '<h2>罪 孽</h2>'
+      + '<span class="rg-wc-sub">七宗归渊 · 终极隐藏祝福</span>'
+      + '<div class="rg-wc-divider"><i></i><b>❖</b><i></i></div>'
+      + '<p class="rg-wc-desc">集齐七张原罪并归还牌海：<br>永久视为持有<strong>全部 7 张罪牌</strong>（原罪被动满额生效，敌方仍可抽到罪牌），且局内<strong>完全免疫敌方一切罪牌技能与状态影响</strong>！</p>'
+      + '<button type="button" class="rg-wc-claim-btn" id="rgSinClaimBtn"><span>❖ 背负「罪孽」</span></button>'
+      + '</div>'
+      + '</div>';
+    document.body.appendChild(el);
+
+    playSfx('sin', 'pride');
+    requestAnimationFrame(() => el.classList.add('is-live'));
+
+    const revealMs = prefersReducedMotion() ? 60 : 1280;
+    setTimeout(() => {
+      if (!document.body.contains(el)) return;
+      el.classList.remove('is-converging');
+      el.classList.add('is-unveiled');
+      playSfx('sin', 'wrath');
+    }, revealMs);
+
+    const claimBtn = el.querySelector('#rgSinClaimBtn');
+    let claimed = false;
+    claimBtn?.addEventListener('click', () => {
+      if (claimed) return;
+      claimed = true;
+      claimBtn.disabled = true;
+      playSfx('world_claim');
+      if (activeRun) applyOriginalSinSynthesis(activeRun);
+      el.classList.add('is-closing');
+      setTimeout(() => {
+        el.remove();
+        if (typeof onClaimed === 'function') onClaimed();
+      }, prefersReducedMotion() ? 30 : 420);
+    });
+  }
+
   let demoConsumed = false;
   let openVaultOnNextTitle = false;
   let vaultTab = 'medals'; // 'medals' | 'backs'
@@ -1768,21 +2178,105 @@ window.RogueMode = (function () {
     if (!demoConsumed && typeof location !== 'undefined'
         && /^(localhost|127\.0\.0\.1|::1)$/.test(location.hostname || '')
         && (location.pathname || '').indexOf('/.preview/') >= 0
-        && /(?:^|[?&])demo=(shrine|workshop|world|affix|victory|hard_victory|vault)(?:&|$)/.test(location.search || '')) {
-      const dm = (location.search.match(/(?:^|[?&])demo=(shrine|workshop|world|affix|victory|hard_victory|vault)(?:&|$)/) || [])[1];
+        && /(?:^|[?&])demo=(shrine|workshop|world|affix|victory|hard_victory|vault|sins|sin_egg)(?:&|$)/.test(location.search || '')) {
+      const dm = (location.search.match(/(?:^|[?&])demo=(shrine|workshop|world|affix|victory|hard_victory|vault|sins|sin_egg)(?:&|$)/) || [])[1];
       demoConsumed = true;
+      if (dm === 'sin_egg') {
+        selectedDifficulty = 'hard';
+        activeRun = {
+          ver: 1,
+          isDemo: true,
+          difficulty: 'hard',
+          screen: 'reward',
+          campPhase: 'equip',
+          act: 6,
+          nodeIdx: 1,
+          loadout: sortCardIds(['☀️|金|1', '☘️|金|1', '༄|金|1', '🌙|普|1', '☕️|普|1']),
+          pack: sortCardIds(['罪|傲慢|1', '罪|贪婪|1', '罪|纵欲|1', '罪|嫉妒|1', '罪|暴食|1', '罪|愤怒|1']),
+          surplus: [],
+          relics: [
+            'suit_coffee_1', 'suit_clover_1', 'suit_wind_1', 'suit_sun_1', 'suit_rain_1', 'suit_rainbow_1', 'suit_moon_1',
+            'sin_weight_power', 'sin_reliquary'
+          ],
+          claimedRewards: [
+            'suit_coffee_1', 'suit_clover_1', 'suit_wind_1', 'suit_sun_1', 'suit_rain_1', 'suit_rainbow_1', 'suit_moon_1',
+            'sin_weight_power', 'sin_reliquary'
+          ],
+          lastRewardChoices: [],
+          reviveUsed: false,
+          rewardChoices: ['sin_pact_draw', 'suit_whale_1', 'sin_forbidden_cast'],
+          rewardMaxRerolls: 1,
+          rewardRerollsLeft: [1, 1, 1],
+          rewardRerolled: [false, false, false],
+          rewardSeenThisShrine: ['sin_pact_draw', 'suit_whale_1', 'sin_forbidden_cast'],
+          shrinePickedIds: [],
+          shrinePickedNames: [],
+          shrineTotalPicks: 2,
+          shrinePicksLeft: 2,
+          extraShrinePicksPending: 0,
+          pendingNotice: null,
+          battlesWon: 18,
+          battlesLost: 0,
+          totalRounds: 92,
+          seed: 786
+        };
+        view = 'reward';
+        render();
+        notifyPlaque();
+        return;
+      }
+      if (dm === 'sins') {
+        selectedDifficulty = 'hard';
+        activeRun = {
+          ver: 1,
+          isDemo: true,
+          difficulty: 'hard',
+          screen: 'camp',
+          campPhase: 'equip',
+          act: 5,
+          nodeIdx: 4,
+          loadout: sortCardIds(['☀️|彩|1', '🌙|彩|1', '༄|金|1', '☘️|金|1', '罪|贪婪|1']),
+          pack: sortCardIds(['🐋|彩|1', '☂|彩|1', '☕️|金|1']),
+          surplus: [],
+          relics: ['suit_wind_1', 'suit_clover_1', 'relative_equality', 'gods_glimpse', 'shrine_extra_pick', 'revive_shield', 'pack_plus_2'],
+          claimedRewards: ['suit_wind_1', 'suit_clover_1', 'relative_equality', 'gods_glimpse', 'shrine_extra_pick', 'revive_shield', 'pack_plus_2'],
+          nodeAffixes: { '5-4': ['charge_rhythm', 'iron_guard'] },
+          forceEnemySins: ['罪|暴食|1', '罪|傲慢|1', '罪|懒惰|1'],
+          lastRewardChoices: [],
+          reviveUsed: true,
+          starWishUsed: true,
+          godsGlimpseReady: true,
+          godsGlimpseUsed: false,
+          rewardChoices: null,
+          extraShrinePicksPending: 0,
+          pendingNotice: { kind: 'info', title: '七原罪与新祝福演示 · 困难第 V 幕 5-5', body: '已携入「相对平等」「神明的瞥视」与已生效的「星辰之愿 / 不灭余烬」（灰化胶囊），点左侧「出战 5-5 →」可同时验看敌方词条失效、神明的瞥视 +2 预演与罪牌二段特效！' },
+          battlesWon: 14,
+          battlesLost: 0,
+          totalRounds: 72,
+          seed: 785
+        };
+        view = 'camp';
+        render();
+        notifyPlaque();
+        return;
+      }
       if (dm === 'vault') {
         vaultDemoOverride = {
-          runs: 12, clears: 3, bestOrder: 29, bestLabel: '全 4 幕通关',
-          hardClears: 1, hardBestOrder: 50, hardBestLabel: '全 7 幕通关',
-          worldUnlocked: false,
-          medals: ['std_clear', 'hard_clear', 'flawless_std', 'suit_master', 'alchemy_miracle', 'rainbow_hoard'],
-          pinnedMedal: 'hard_clear',
-          cardBack: 'horizon'
+          runs: 18, clears: 4, bestOrder: 29, bestLabel: '全 4 幕通关',
+          hardClears: 2, hardBestOrder: 50, hardBestLabel: '全 7 幕通关',
+          worldUnlocked: true, sinUnlocked: true,
+          medals: [
+            'std_clear', 'hard_clear', 'flawless_std', 'flawless_hard',
+            'suit_master', 'double_suit_master', 'alchemy_miracle', 'brew_alchemist',
+            'all_eight_rainbows', 'plain_champion', 'stalemate_breaker',
+            'sin_keeper', 'sin_breaker', 'sin_purifier', 'world_observer', 'sin_bearer'
+          ],
+          pinnedMedal: 'sin_bearer',
+          cardBack: 'seven_sins'
         };
-        applyCardBack('horizon');
+        applyCardBack('seven_sins');
         openVaultOnNextTitle = true;
-        vaultTab = 'medals';
+        vaultTab = 'backs';
         activeRun = loadSave();
         view = 'title';
         render();
@@ -2099,6 +2593,10 @@ window.RogueMode = (function () {
     if (!activeRun || !g || !g._rogue) return null;
     const node = nodeOf(activeRun.act, activeRun.nodeIdx);
     activeRun.totalRounds += (g.round || 0);
+    if (g._rogue.godsGlimpseActive || activeRun.godsGlimpseReady) {
+      activeRun.godsGlimpseReady = false;
+      activeRun.godsGlimpseUsed = true;
+    }
 
     /* 1) 平局：全部手牌与牌包汇入休整牌包，由玩家重新整理与选牌后再战本节点 */
     if (g.winner === 'draw') {
@@ -2125,6 +2623,7 @@ window.RogueMode = (function () {
       // 原卡包 + 可能的余烬保底
       const survivingPack = sortCardIds((activeRun.pack || []).concat(savedCards));
       if (survivingPack.length > 0) {
+        if (survivingPack.length === 1) activeRun.revivedWithOneEmber = true;
         // 只要卡包有牌，绝不判失败！全部火种留在牌包中，让玩家手动挑选出战
         activeRun.loadout = [];
         activeRun.pack = survivingPack;
@@ -2176,6 +2675,14 @@ window.RogueMode = (function () {
 
     /* 3) 胜利：保留当局所有手牌 + 精英掉落（0 彩卡必掉 1 张随机彩卡保底！），收入牌包 + 推进节点！ */
     activeRun.battlesWon++;
+    const isFinalBossWin = !activeRun.isTutorial && activeRun.act >= totalActsOf(activeRun) && activeRun.nodeIdx >= 6;
+    const winBattleMedals = [];
+    if (g._rogue.bState && (g._rogue.bState.mePlayedSinCount | 0) > 0) winBattleMedals.push('sin_breaker');
+    if (g._rogue.bState && g._rogue.bState.stalemateResetUsed) winBattleMedals.push('stalemate_breaker');
+    if (!activeRun.isTutorial && activeRun.difficulty === 'hard' && activeRun.act >= 5 && node.type === 'boss' && !g._rogue.startedWithSin) {
+      winBattleMedals.push('abyss_pure');
+    }
+    if (winBattleMedals.length) unlockMedals(winBattleMedals, activeRun, isFinalBossWin);
     const keptIds = RE.specOf(g.me.hand).map((c) => c.id);
     let dropCard = null;
     let pityCai = false;
@@ -2312,7 +2819,30 @@ window.RogueMode = (function () {
     else if (activeRun.screen === 'workshop') { ensureWorkshopState(activeRun); view = 'workshop'; }
     else if (activeRun.screen === 'victory') view = 'victory';
     else if (activeRun.screen === 'defeat') view = 'defeat';
-    else view = 'camp';
+    else {
+      view = 'camp';
+      if (canSynthesizeOriginalSin(activeRun)) {
+        saveRun(activeRun);
+        notifyPlaque();
+        showSinCeremony(() => {
+          const RE = window.RogueEngine;
+          enterCampPool(activeRun, []);
+          const modsAfter = RE ? RE.compileMods(activeRun.relics, ownedSinIds(activeRun).length) : { packCap: 5 };
+          const totalCapAfter = (RE ? RE.MAX_LOADOUT : 5) + modsAfter.packCap;
+          const overAfter = Math.max(0, activeRun.pack.length - totalCapAfter);
+          activeRun.pendingNotice = {
+            kind: 'win',
+            title: '❖ 终极合成 · 获得「罪孽」（七宗归渊 · 免疫敌方罪牌技能）',
+            body: '已将七张原罪归还牌海并凝结为永恒印记「罪孽」：视为持续持有全部 7 张罪牌，且局内免疫敌方一切罪牌技能与状态影响。'
+              + (overAfter > 0 ? (' 当前共 ' + activeRun.pack.length + ' 张牌，请先至少弃置 ' + overAfter + ' 张。') : '')
+          };
+          saveRun(activeRun);
+          render();
+          notifyPlaque();
+        });
+        return;
+      }
+    }
     render();
     notifyPlaque();
   }
@@ -2325,9 +2855,10 @@ window.RogueMode = (function () {
       const rem = [];
       if ((ws.brewLeft | 0) > 0 && (activeRun.pack || []).length >= 3) rem.push('秘酿淬炼 ' + ws.brewLeft + ' 次');
       if ((ws.cardLeft | 0) > 0 && (activeRun.pack || []).length > 0) rem.push('卡牌重洗 ' + ws.cardLeft + ' 次');
+      const spentNow = spentRelicsOf(activeRun);
       const hasReforgeableRelic = (activeRun.relics || []).some((id) => {
         const r = RELIC_MAP[id];
-        return r && !r.instant && !r.secret;
+        return r && !r.instant && !r.secret && spentNow.indexOf(id) < 0;
       });
       if ((ws.relicLeft | 0) > 0 && hasReforgeableRelic) rem.push('祝福重铸 ' + ws.relicLeft + ' 次');
       if (rem.length) {
@@ -2347,44 +2878,59 @@ window.RogueMode = (function () {
     const maxNodeIdx = activeRun.isTutorial ? (TUTORIAL_ACT.nodes.length - 1) : 6;
     activeRun.nodeIdx = Math.min(maxNodeIdx, activeRun.nodeIdx + 1);
     activeRun.screen = 'camp';
-    enterCampPool(activeRun, []);
+    const finishLeaveWorkshop = (synthesizedSin) => {
+      enterCampPool(activeRun, []);
+      const modsAfter = RE.compileMods(activeRun.relics, ownedSinIds(activeRun).length);
+      const totalCapAfter = RE.MAX_LOADOUT + modsAfter.packCap;
+      /* 教学关专属：离开 T-3 教学工坊前往 T-4 营地时，若牌数未超上限，补足至 totalCap + 2 张非彩演示牌，保证体验「步骤 ① 弃牌 → 步骤 ② 选牌」 */
+      if (activeRun.isTutorial && activeRun.pack.length <= totalCapAfter) {
+        const needDemo = (totalCapAfter + 2) - activeRun.pack.length;
+        const demoRecipe = [];
+        for (let di = 0; di < needDemo; di++) demoRecipe.push(di === 0 ? '金' : '普');
+        const demoCards = RE.rollCardsFromRemaining(allOwnedIds(activeRun), demoRecipe);
+        if (demoCards.length) enterCampPool(activeRun, demoCards.map((c) => c.id));
+      }
+      const overAfter = Math.max(0, activeRun.pack.length - totalCapAfter);
+      const nextNode = nodeOf(activeRun.act, activeRun.nodeIdx);
+      activeRun.pendingNotice = activeRun.isTutorial
+        ? null
+        : synthesizedSin
+          ? {
+              kind: 'win',
+              title: '❖ 终极合成 · 获得「罪孽」（七宗归渊 · 免疫敌方罪牌技能）',
+              body: '已将七张原罪归还牌海并凝结为「罪孽」，即将前往 ' + nextNode.label + ' ' + nextNode.name + '！'
+            }
+          : {
+              kind: 'info',
+              title: '织梦工坊整备完毕 · 前往 ' + nextNode.label + ' ' + nextNode.name,
+              body: overAfter > 0
+                ? ('当前行囊共 ' + activeRun.pack.length + ' 张牌，超出总上限 ' + totalCapAfter + ' 张，请先至少弃置 ' + overAfter + ' 张回公共牌堆后再挑出战手牌。')
+                : ('行囊共 ' + activeRun.pack.length + ' 张牌已整理完毕，请挑选下一战的出战手牌迎战 ' + nextNode.name + '！')
+            };
+      recordProgress(activeRun.act, activeRun.nodeIdx, false);
+      saveRun(activeRun);
+      playTransition({
+        kind: 'from_workshop',
+        tone: 'workshop',
+        iconSvg: synthesizedSin ? relicIconSvg('original_sin') : CAMP_LANTERN_SVG,
+        kicker: synthesizedSin ? 'THE SEVEN DEADLY SINS · VII' : 'WORKSHOP COMPLETE',
+        title: synthesizedSin ? '「罪孽」已凝结于行囊' : (overAfter > 0 ? '工坊闭炉 · 前往弃牌整备' : ('整装出发 · 前往 ' + nextNode.label)),
+        sub: nextNode.name + '（' + NODE_FULL[nextNode.type] + '）',
+        swapMs: 430, holdMs: 310, outMs: 480
+      }, () => {
+        view = 'camp';
+        render();
+        notifyPlaque();
+      });
+    };
 
-    const modsAfter = RE.compileMods(activeRun.relics);
-    const totalCapAfter = RE.MAX_LOADOUT + modsAfter.packCap;
-    /* 教学关专属：离开 T-3 教学工坊前往 T-4 营地时，若牌数未超上限，补足至 totalCap + 2 张非彩演示牌，保证体验「步骤 ① 弃牌 → 步骤 ② 选牌」 */
-    if (activeRun.isTutorial && activeRun.pack.length <= totalCapAfter) {
-      const needDemo = (totalCapAfter + 2) - activeRun.pack.length;
-      const demoRecipe = [];
-      for (let di = 0; di < needDemo; di++) demoRecipe.push(di === 0 ? '金' : '普');
-      const demoCards = RE.rollCardsFromRemaining(allOwnedIds(activeRun), demoRecipe);
-      if (demoCards.length) enterCampPool(activeRun, demoCards.map((c) => c.id));
-    }
-    const overAfter = Math.max(0, activeRun.pack.length - totalCapAfter);
-    const nextNode = nodeOf(activeRun.act, activeRun.nodeIdx);
-    activeRun.pendingNotice = activeRun.isTutorial
-      ? null
-      : {
-          kind: 'info',
-          title: '织梦工坊整备完毕 · 前往 ' + nextNode.label + ' ' + nextNode.name,
-          body: overAfter > 0
-            ? ('当前行囊共 ' + activeRun.pack.length + ' 张牌，超出总上限 ' + totalCapAfter + ' 张，请先至少弃置 ' + overAfter + ' 张回公共牌堆后再挑出战手牌。')
-            : ('行囊共 ' + activeRun.pack.length + ' 张牌已整理完毕，请挑选下一战的出战手牌迎战 ' + nextNode.name + '！')
-        };
-    recordProgress(activeRun.act, activeRun.nodeIdx, false);
-    saveRun(activeRun);
-    playTransition({
-      kind: 'from_workshop',
-      tone: 'workshop',
-      iconSvg: CAMP_LANTERN_SVG,
-      kicker: 'WORKSHOP COMPLETE',
-      title: overAfter > 0 ? '工坊闭炉 · 前往弃牌整备' : ('整装出发 · 前往 ' + nextNode.label),
-      sub: nextNode.name + '（' + NODE_FULL[nextNode.type] + '）',
-      swapMs: 430, holdMs: 310, outMs: 480
-    }, () => {
-      view = 'camp';
-      render();
+    if (canSynthesizeOriginalSin(activeRun)) {
+      saveRun(activeRun);
       notifyPlaque();
-    });
+      showSinCeremony(() => finishLeaveWorkshop(true));
+      return;
+    }
+    finishLeaveWorkshop(false);
   }
 
   /* 领取奖励关选项（严格唯一，支持「双星祈愿」三选二与「重铸沙漏」多刷新） */
@@ -2436,11 +2982,42 @@ window.RogueMode = (function () {
         }
         activeRun.pack = sortCardIds(activeRun.pack);
         bodyNote = upgraded > 0 ? ('淬炼完成：' + upgradedNames.join('、') + ' 已加入牌包！') : '当前暂无可淬炼的普卡或剩余金卡。';
+      } else if (r.id === 'sin_purify_swap') {
+        enterCampPool(activeRun, []);
+        const sinInPack = activeRun.pack.filter((id) => String(id || '').indexOf('罪|') === 0);
+        if (sinInPack.length) {
+          const rmSinId = sinInPack[Math.floor(Math.random() * sinInPack.length)];
+          const rmIdx = activeRun.pack.indexOf(rmSinId);
+          if (rmIdx >= 0) activeRun.pack.splice(rmIdx, 1);
+          const rmSinCard = RE.cardFromId(rmSinId);
+          const ownedNow = new Set(allOwnedIds(activeRun));
+          const rem64 = RE.makePool64().filter((c) => !ownedNow.has(c.id));
+          const remCai = rem64.filter((c) => c.q === '彩');
+          const remJin = rem64.filter((c) => c.q === '金');
+          const gainedC = remCai.length
+            ? remCai[Math.floor(Math.random() * remCai.length)]
+            : (remJin.length ? remJin[Math.floor(Math.random() * remJin.length)] : null);
+          if (gainedC) {
+            activeRun.pack = sortCardIds(activeRun.pack.concat(gainedC.id));
+            if (gainedC.q === '彩') unlockMedals(['sin_purifier'], activeRun);
+            const m = window.CardArt ? CardArt.meta(gainedC.type) : { title: gainedC.type };
+            bodyNote = '赎罪净炼：已将「' + (rmSinCard ? rmSinCard.type : '罪牌') + '」退回牌海，换得「' + m.title + '·' + gainedC.q + '」收入牌包！';
+          } else {
+            bodyNote = '赎罪净炼：已将「' + (rmSinCard ? rmSinCard.type : '罪牌') + '」退回牌海（剩余彩/金牌池已空）。';
+          }
+        } else {
+          bodyNote = '当前行囊中暂无罪牌可净炼。';
+        }
       }
     } else {
       activeRun.relics.push(r.id);
       if (r.id === 'shrine_extra_pick') {
         activeRun.extraShrinePicksPending = (activeRun.extraShrinePicksPending | 0) + 2;
+        activeRun.starWishUsed = false;
+      }
+      if (r.id === 'gods_glimpse') {
+        activeRun.godsGlimpseReady = true;
+        activeRun.godsGlimpseUsed = false;
       }
       if (r.id === 'shrine_reroll_plus_1') {
         activeRun.rewardMaxRerolls = (activeRun.rewardMaxRerolls || 1) + 1;
@@ -2451,7 +3028,32 @@ window.RogueMode = (function () {
           });
         }
       }
-      enterCampPool(activeRun, []);
+      if (r.id === 'sin_pact_draw' || r.id === 'sin_blood_tithe') {
+        const unownedS = unownedSinIds(activeRun);
+        const pickedSinId = unownedS.length ? unownedS[Math.floor(Math.random() * unownedS.length)] : '';
+        const pickedSinCard = pickedSinId ? RE.cardFromId(pickedSinId) : null;
+        const extraIds = pickedSinId ? [pickedSinId] : [];
+        if (r.id === 'sin_blood_tithe') {
+          if (hasFutureShrine(activeRun)) {
+            activeRun.extraShrinePicksPending = (activeRun.extraShrinePicksPending | 0) + 1;
+            activeRun.bloodTitheUsed = false;
+            bodyNote = (pickedSinCard ? ('收容原罪「' + pickedSinCard.type + '」进入牌包，') : '') + '并在下一座奖励神龛额外多选 1 张祝福！';
+          } else {
+            activeRun.bloodTitheUsed = true;
+            const gGold = RE.rollCardsFromRemaining(allOwnedIds(activeRun).concat(extraIds), ['金']);
+            if (gGold.length) {
+              extraIds.push(gGold[0].id);
+              const gm = window.CardArt ? CardArt.meta(gGold[0].type) : { title: gGold[0].type };
+              bodyNote = (pickedSinCard ? ('收容原罪「' + pickedSinCard.type + '」进入牌包，') : '') + '前方已无神龛，改为获赠「' + gm.title + '·金」！';
+            }
+          }
+        } else {
+          bodyNote = (pickedSinCard ? ('收容原罪「' + pickedSinCard.type + '」进入牌包（敌方不再抽到），') : '') + '且每场开局自动透视敌方全部罪牌！';
+        }
+        enterCampPool(activeRun, extraIds);
+      } else {
+        enterCampPool(activeRun, []);
+      }
     }
 
     const curPicksLeft = typeof activeRun.shrinePicksLeft === 'number' ? activeRun.shrinePicksLeft : 1;
@@ -2480,6 +3082,10 @@ window.RogueMode = (function () {
       }
 
       const pickedSummaryNames = activeRun.shrinePickedNames.slice();
+      if ((activeRun.shrineTotalPicks | 0) > 1 && (activeRun.extraShrinePicksPending | 0) <= 0) {
+        if (activeRun.relics.indexOf('shrine_extra_pick') >= 0) activeRun.starWishUsed = true;
+        if (activeRun.relics.indexOf('sin_blood_tithe') >= 0) activeRun.bloodTitheUsed = true;
+      }
       activeRun.rewardChoices = null;
       activeRun.rewardRerolled = null;
       activeRun.rewardRerollsLeft = null;
@@ -2525,44 +3131,76 @@ window.RogueMode = (function () {
         return;
       }
 
-      activeRun.screen = 'camp';
-      const modsAfter = RE.compileMods(activeRun.relics);
-      const totalCapAfter = RE.MAX_LOADOUT + modsAfter.packCap;
-      const overAfter = Math.max(0, activeRun.pack.length - totalCapAfter);
-      if (overAfter > 0) {
-        bodyNote += ' · 当前共 ' + activeRun.pack.length + ' 张牌（总上限 ' + totalCapAfter + ' 张），请先至少弃置 ' + overAfter + ' 张。';
-      }
-      const multiPicked = pickedSummaryNames.length > 1;
-      activeRun.pendingNotice = activeRun.isTutorial
-        ? null
-        : {
-            kind: 'win',
-            title: synthesizedWorld
-              ? '✦ 终极合成 · 获得「世界」（全 8 彩卡 + 全流派 IV 阶）'
-              : multiPicked
-                ? ('✦ 星辰之愿 · 获得「' + pickedSummaryNames.join('」「') + '」')
-                : (r.icon + ' 获得「' + r.name + '」'),
-            body: bodyNote
-          };
-      recordProgress(activeRun.act, activeRun.nodeIdx, false);
-      evaluateRunMedals(activeRun, false);
-      saveRun(activeRun);
-      if (!synthesizedWorld) playSfx('shrine_pick');
-      const leadIcon = synthesizedWorld ? relicIconSvg('the_world') : relicIconSvg(r.id);
-      playTransition({
-        kind: 'from_shrine',
-        tone: 'shrine',
-        silentSfx: true,
-        iconSvg: leadIcon,
-        kicker: synthesizedWorld ? 'MAJOR ARCANA · XXI' : multiPicked ? 'STAR WISH ENGRAVED' : 'BLESSING ENGRAVED',
-        title: synthesizedWorld ? '「世界」已降临行囊' : '祝福已刻入行囊',
-        sub: '✦ ' + pickedSummaryNames.join(' · ') + '　→　前往 ' + nextNodeAfter.label + ' ' + nextNodeAfter.name,
-        swapMs: 430, holdMs: 320, outMs: 480
-      }, () => {
-        view = 'camp';
-        render();
+      const proceedToCamp = (synthesizedSin) => {
+        if (synthesizedSin) {
+          if (pickedSummaryNames.indexOf('罪孽') < 0) pickedSummaryNames.push('罪孽');
+          enterCampPool(activeRun, []);
+          bodyNote = synthesizedWorld
+            ? '八曜归穹且七宗归渊！已依次合成隐藏终极祝福「世界」与「罪孽」——获得全部 8 彩卡与全流派 IV 阶，同时七原罪归还牌海化为永恒印记！'
+            : '七宗归渊！已将七张原罪归还牌海并合成隐藏终极祝福「罪孽」，视为持续持有 7 张罪牌且局内免疫敌方一切罪牌技能！';
+        }
+        activeRun.screen = 'camp';
+        const modsAfter = RE.compileMods(activeRun.relics, ownedSinIds(activeRun).length);
+        const totalCapAfter = RE.MAX_LOADOUT + modsAfter.packCap;
+        const overAfter = Math.max(0, activeRun.pack.length - totalCapAfter);
+        if (overAfter > 0) {
+          bodyNote += ' · 当前共 ' + activeRun.pack.length + ' 张牌（总上限 ' + totalCapAfter + ' 张），请先至少弃置 ' + overAfter + ' 张。';
+        }
+        const multiPicked = pickedSummaryNames.length > 1;
+        activeRun.pendingNotice = activeRun.isTutorial
+          ? null
+          : {
+              kind: 'win',
+              title: (synthesizedWorld && synthesizedSin)
+                ? '✦ 终极双重合成 · 「世界」与「罪孽」同时降临！'
+                : synthesizedWorld
+                  ? '✦ 终极合成 · 获得「世界」（全 8 彩卡 + 全流派 IV 阶）'
+                  : synthesizedSin
+                    ? '❖ 终极合成 · 获得「罪孽」（七宗归渊 · 免疫敌方罪牌技能）'
+                    : multiPicked
+                      ? ('✦ 星辰之愿 · 获得「' + pickedSummaryNames.join('」「') + '」')
+                      : (r.icon + ' 获得「' + r.name + '」'),
+              body: bodyNote
+            };
+        recordProgress(activeRun.act, activeRun.nodeIdx, false);
+        evaluateRunMedals(activeRun, false);
+        saveRun(activeRun);
+        if (!synthesizedWorld && !synthesizedSin) playSfx('shrine_pick');
+        const leadIcon = synthesizedSin ? relicIconSvg('original_sin') : synthesizedWorld ? relicIconSvg('the_world') : relicIconSvg(r.id);
+        playTransition({
+          kind: 'from_shrine',
+          tone: 'shrine',
+          silentSfx: true,
+          iconSvg: leadIcon,
+          kicker: (synthesizedWorld && synthesizedSin)
+            ? 'MAJOR ARCANA XXI · ORIGINAL SIN VII'
+            : synthesizedSin
+              ? 'THE SEVEN DEADLY SINS · VII'
+              : synthesizedWorld
+                ? 'MAJOR ARCANA · XXI'
+                : multiPicked ? 'STAR WISH ENGRAVED' : 'BLESSING ENGRAVED',
+          title: (synthesizedWorld && synthesizedSin)
+            ? '「世界」与「罪孽」已降临行囊'
+            : synthesizedSin
+              ? '「罪孽」已凝结于行囊'
+              : synthesizedWorld ? '「世界」已降临行囊' : '祝福已刻入行囊',
+          sub: '✦ ' + pickedSummaryNames.join(' · ') + '　→　前往 ' + nextNodeAfter.label + ' ' + nextNodeAfter.name,
+          swapMs: 430, holdMs: 320, outMs: 480
+        }, () => {
+          view = 'camp';
+          render();
+          notifyPlaque();
+        });
+      };
+
+      /* 进入下一个休整界面前，检查是否集齐全部 7 张原罪 → 播放「罪孽」仪式（若刚刚触发了「世界」，本仪式严格排在「世界」之后！） */
+      if (canSynthesizeOriginalSin(activeRun)) {
+        saveRun(activeRun);
         notifyPlaque();
-      });
+        showSinCeremony(() => proceedToCamp(true));
+        return;
+      }
+      proceedToCamp(false);
     };
 
     /* 检查是否刚刚集齐全部 8 种不同花色流派 → 立即奏响终极彩蛋「世界」合成仪式！ */
@@ -2579,9 +3217,10 @@ window.RogueMode = (function () {
   function launchCurrentBattle() {
     const RE = window.RogueEngine;
     if (!activeRun || !bridge || !bridge.startBattle) return;
-    const mods = RE.compileMods(activeRun.relics);
+    const mods = RE.compileMods(activeRun.relics, ownedSinIds(activeRun).length);
     if (activeRun.campPhase === 'discard' || voluntaryDiscard) return;
     if (activeRun.loadout.length < 1 || activeRun.loadout.length > RE.MAX_LOADOUT) return;
+    if (!mods.sinForbiddenCast && !activeRun.loadout.some((id) => id.indexOf('罪|') !== 0)) return;
     if (activeRun.pack.length > mods.packCap) return;
 
     const actObj = actOf(activeRun.act);
@@ -2658,11 +3297,14 @@ window.RogueMode = (function () {
       enemyAi: node.ai,
       enemyRecipe: node.recipe,
       enemyAffixes: nodeAffixes,
+      forceEnemySins: Array.isArray(activeRun.forceEnemySins) ? activeRun.forceEnemySins.slice() : null,
       difficulty: activeRun.difficulty || 'standard',
       isBoss: node.type === 'boss',
       isTutorial: !!activeRun.isTutorial,
       tutorialTip: tutTip,
       dealWindow: actObj.dealWindow,
+      godsGlimpseActive: !!activeRun.godsGlimpseReady,
+      spentRelics: spentRelicsOf(activeRun),
       loadoutIds: activeRun.loadout.slice(),
       packIds: activeRun.pack.slice(),
       relics: activeRun.relics.slice()
@@ -2717,7 +3359,7 @@ window.RogueMode = (function () {
   /* ---------- 渲染各屏 ---------- */
   function mapBarHtml(run) {
     const actObj = actOf(run.act);
-    const mods = window.RogueEngine.compileMods(run.relics);
+    const mods = window.RogueEngine.compileMods(run.relics, ownedSinIds(run).length);
     const trackParts = [];
     actObj.nodes.forEach((n, i) => {
       const done = i < run.nodeIdx;
@@ -2752,12 +3394,16 @@ window.RogueMode = (function () {
       + '</div>';
   }
 
-  /* 祝福栏渲染：通用祝福正常展示；同一花色的多阶流派自动折叠合成为 1 枚带罗马阶位的专属徽章（悬停看全部已解锁阶效） */
-  function relicsStripHtml(relicIds) {
+  /* 祝福栏渲染：通用祝福正常展示；同一花色的多阶流派自动折叠合成为 1 枚带罗马阶位的专属徽章；已消耗完毕的一次性祝福自动灰化并标注「已生效」 */
+  function relicsStripHtml(relicIds, runOrSpent) {
     const uniq = Array.from(new Set(relicIds || [])).filter((id) => !!RELIC_MAP[id]);
     if (!uniq.length) {
       return '<div class="rg-relics-empty">尚未获得梦境祝福（抵达宝箱节点即可三选一，含 8 花色 4 阶流派与破局奇物）</div>';
     }
+    const spentArr = Array.isArray(runOrSpent)
+      ? runOrSpent
+      : (runOrSpent && typeof runOrSpent === 'object' ? spentRelicsOf(runOrSpent) : []);
+    const spentSet = new Set(spentArr);
     const baseItems = [];
     const suitGroups = Object.create(null);
     const suitOrder = [];
@@ -2783,12 +3429,19 @@ window.RogueMode = (function () {
         + '</span>';
     }).join('');
 
-    const baseHtml = baseItems.map((r) =>
-      '<span class="rg-relic-pill is-' + (r.id === 'the_world' ? 'world' : r.cat) + '" title="' + esc(r.desc) + '">'
-      + '<i class="rg-rp-ico" aria-hidden="true">' + relicIconSvg(r.id) + '</i><b>' + esc(r.name) + '</b>'
-      + (r.id === 'the_world' ? '<em class="rg-rp-tier">XXI</em>' : '')
-      + '</span>'
-    ).join('');
+    const baseHtml = baseItems.map((r) => {
+      const isSpent = spentSet.has(r.id);
+      const tip = r.desc + (isSpent ? '\n【本趟已生效完毕】' : '');
+      return '<span class="rg-relic-pill is-' + (r.id === 'the_world' ? 'world' : r.id === 'original_sin' ? 'original-sin' : r.cat)
+        + (r.isSinRelic ? ' is-sin-relic' : '')
+        + (isSpent ? ' is-spent' : '')
+        + '" title="' + esc(tip) + '">'
+        + '<i class="rg-rp-ico" aria-hidden="true">' + relicIconSvg(r.id) + '</i><b>' + esc(r.name) + '</b>'
+        + (isSpent
+          ? '<em class="rg-rp-spent">已生效</em>'
+          : (r.id === 'the_world' ? '<em class="rg-rp-tier">XXI</em>' : r.id === 'original_sin' ? '<em class="rg-rp-tier">VII</em>' : ''))
+        + '</span>';
+    }).join('');
 
     return '<div class="rg-relics-list">' + suitHtml + baseHtml + '</div>';
   }
@@ -2921,36 +3574,58 @@ window.RogueMode = (function () {
         + '</article>';
     }).join('');
 
-    /* 构建祝福图鉴弹窗内容（直接读取 RELICS + SUIT_META；隐藏彩蛋「世界」仅在获得过 1 次后显现） */
+    /* 构建祝福图鉴弹窗内容（直接读取 RELICS + SUIT_META；隐藏彩蛋「世界」「罪孽」仅在获得过 1 次后显现） */
     const baseByCat = (cat) => RELICS.filter((r) => r.cat === cat);
     const codexRuleList = baseByCat('rule');
     const codexBlessList = baseByCat('bless');
     const codexSupList = baseByCat('supply');
     const codexSuitList = RELICS.filter((r) => r.cat === 'suit');
     const showSecretWorld = !!st.worldUnlocked;
-    const codexVisibleTotal = RELICS.length + (showSecretWorld ? 1 : 0);
+    const showSecretSin = !!st.sinUnlocked;
+    const secretVisibleCount = (showSecretWorld ? 1 : 0) + (showSecretSin ? 1 : 0);
+    const codexVisibleTotal = RELICS.length + secretVisibleCount;
 
     const renderBaseCodexCards = (list) => list.map((r) =>
-      '<article class="rg-cx-item is-' + r.cat + '">'
+      '<article class="rg-cx-item is-' + r.cat + (r.isSinRelic ? ' is-sin-relic' : '') + '">'
       + '<div class="rg-cx-ico" aria-hidden="true">' + relicIconSvg(r.id) + '</div>'
       + '<div class="rg-cx-body">'
-      + '<div class="rg-cx-top"><b>' + esc(r.name) + '</b><span class="rg-cx-tag is-' + r.cat + '">' + esc(r.catName) + '</span>'
-      + (r.weight && r.weight < 0.5 ? '<span class="rg-cx-rare">稀有</span>' : '') + '</div>'
+      + '<div class="rg-cx-top"><b>' + esc(r.name) + '</b><span class="rg-cx-tag is-' + (r.isSinRelic ? 'sin' : r.cat) + '">' + esc(r.catName) + '</span>'
+      + (r.weight && r.weight <= 0.15 ? '<span class="rg-cx-rare">稀有</span>' : '') + '</div>'
       + '<p>' + esc(r.desc) + '</p>'
       + '</div></article>'
     ).join('');
 
-    const codexWorldHtml = showSecretWorld
+    const codexWorldHtml = secretVisibleCount > 0
       ? '<div class="rg-cx-sec rg-cx-world-sec" data-cx-sec="secret">'
-        + '<div class="rg-cx-sec-head"><h4>隐藏彩蛋 · 大阿尔克那 XXI</h4><span>集齐全部 8 种不同花色流派时自动触发合成</span></div>'
-        + '<article class="rg-cx-item is-world">'
-        + '<div class="rg-cx-ico" aria-hidden="true">' + relicIconSvg('the_world') + '</div>'
-        + '<div class="rg-cx-body">'
-        + '<div class="rg-cx-top"><b>' + esc(THE_WORLD_RELIC.name) + '</b><span class="rg-cx-tag is-world">已解锁彩蛋</span></div>'
-        + '<p>' + esc(THE_WORLD_RELIC.desc) + '</p>'
-        + '</div></article>'
+        + '<div class="rg-cx-sec-head"><h4>隐藏彩蛋 · 终极合成祝福</h4><span>满足苛刻远征条件时自动触发合成，获得一次后永久收录于图鉴</span></div>'
+        + (showSecretWorld
+          ? '<article class="rg-cx-item is-world">'
+            + '<div class="rg-cx-ico" aria-hidden="true">' + relicIconSvg('the_world') + '</div>'
+            + '<div class="rg-cx-body">'
+            + '<div class="rg-cx-top"><b>' + esc(THE_WORLD_RELIC.name) + '</b><span class="rg-cx-tag is-world">大阿尔克那 XXI · 已解锁</span></div>'
+            + '<p>' + esc(THE_WORLD_RELIC.desc) + '</p>'
+            + '</div></article>'
+          : '')
+        + (showSecretSin
+          ? '<article class="rg-cx-item is-original-sin">'
+            + '<div class="rg-cx-ico" aria-hidden="true">' + relicIconSvg('original_sin') + '</div>'
+            + '<div class="rg-cx-body">'
+            + '<div class="rg-cx-top"><b>' + esc(ORIGINAL_SIN_RELIC.name) + '</b><span class="rg-cx-tag is-sin">原罪之冕 VII · 已解锁</span></div>'
+            + '<p>' + esc(ORIGINAL_SIN_RELIC.desc) + '</p>'
+            + '</div></article>'
+          : '')
         + '</div>'
       : '';
+
+    const codexSinsList = (window.RogueEngine && Array.isArray(window.RogueEngine.SIN_DEFS)) ? window.RogueEngine.SIN_DEFS : [];
+    const codexSinsHtml = codexSinsList.map((s) =>
+      '<article class="rg-cx-item is-sin">'
+      + '<div class="rg-cx-sin-ico" aria-hidden="true">' + (window.CardArt ? CardArt.cardEmblemSvg(s.type, '罪') : '') + '</div>'
+      + '<div class="rg-cx-body">'
+      + '<div class="rg-cx-top"><b>' + esc(s.type) + '</b><span class="rg-cx-tag is-sin">' + esc(s.roman + ' · ' + s.latin) + '</span><span class="rg-cx-rare">3点 · 冷却2</span></div>'
+      + '<p>' + esc(s.desc) + '</p>'
+      + '</div></article>'
+    ).join('');
 
     const codexSuitGroupsHtml = Object.keys(SUIT_META).map((sym) => {
       const sm = SUIT_META[sym];
@@ -3030,14 +3705,16 @@ window.RogueMode = (function () {
       + '</div>'
       + '<div class="rg-cx-tabs" id="rgCodexTabs" role="tablist">'
       + '<button type="button" class="rg-cx-tab is-on" data-cx-tab="all">全部 (' + codexVisibleTotal + ')</button>'
-      + (showSecretWorld ? '<button type="button" class="rg-cx-tab is-world-tab" data-cx-tab="secret">✦ 隐藏彩蛋 (1)</button>' : '')
+      + (secretVisibleCount > 0 ? '<button type="button" class="rg-cx-tab is-world-tab" data-cx-tab="secret">✦ 隐藏彩蛋 (' + secretVisibleCount + ')</button>' : '')
       + '<button type="button" class="rg-cx-tab" data-cx-tab="suit">八花色流派 (' + codexSuitList.length + ')</button>'
       + '<button type="button" class="rg-cx-tab" data-cx-tab="rule">打破规则 (' + codexRuleList.length + ')</button>'
       + '<button type="button" class="rg-cx-tab" data-cx-tab="bless">梦境祝福 (' + codexBlessList.length + ')</button>'
       + '<button type="button" class="rg-cx-tab" data-cx-tab="supply">牌库补给 (' + codexSupList.length + ')</button>'
+      + '<button type="button" class="rg-cx-tab is-sin-tab" data-cx-tab="sins">七原罪 · 困难 (' + codexSinsList.length + ')</button>'
       + '</div>'
       + '<div class="rg-cx-scroll" id="rgCodexBody">'
       + codexWorldHtml
+      + '<div class="rg-cx-sec" data-cx-sec="sins"><div class="rg-cx-sec-head"><h4>七原罪 · 困难模式专属罪牌（7 张）</h4><span>仅敌方可在困难模式抽取与使用（与彩牌同权）；玩家赢下后无法打出但占用上限，留存行囊可封印敌方再抽，不可淬炼与重洗</span></div><div class="rg-cx-grid">' + codexSinsHtml + '</div></div>'
       + '<div class="rg-cx-sec" data-cx-sec="rule"><div class="rg-cx-sec-head"><h4>打破规则</h4><span>改写牌包、手牌、敌人、神龛或工坊底层规则</span></div><div class="rg-cx-grid">' + renderBaseCodexCards(codexRuleList) + '</div></div>'
       + '<div class="rg-cx-sec" data-cx-sec="bless"><div class="rg-cx-sec-head"><h4>梦境祝福</h4><span>全局常驻战斗增益与信息优势</span></div><div class="rg-cx-grid">' + renderBaseCodexCards(codexBlessList) + '</div></div>'
       + '<div class="rg-cx-sec" data-cx-sec="supply"><div class="rg-cx-sec-head"><h4>牌库补给与淬炼</h4><span>即时扩充或淬炼你的 64 张守恒行囊</span></div><div class="rg-cx-grid">' + renderBaseCodexCards(codexSupList) + '</div></div>'
@@ -3283,7 +3960,7 @@ window.RogueMode = (function () {
     const RE = window.RogueEngine;
     const run = activeRun;
     if (!run) { openTitle(); return; }
-    const mods = RE.compileMods(run.relics);
+    const mods = RE.compileMods(run.relics, ownedSinIds(run).length);
     const brewMax = mods.wsBrewMax || 3;
     const cardMax = mods.wsCardMax || 5;
     const relicMax = mods.wsRelicMax || 1;
@@ -3359,7 +4036,8 @@ window.RogueMode = (function () {
 
     const packOver = run.pack.length > mods.packCap;
     const loadoutOver = run.loadout.length > RE.MAX_LOADOUT;
-    const canLaunch = !inDiscard && run.loadout.length >= 1 && !loadoutOver && !packOver;
+    const hasPlayableLoadout = mods.sinForbiddenCast || run.loadout.some((id) => id.indexOf('罪|') !== 0);
+    const canLaunch = !inDiscard && run.loadout.length >= 1 && hasPlayableLoadout && !loadoutOver && !packOver;
 
     const noticeHtml = run.pendingNotice
       ? '<div class="rg-notice is-' + esc(run.pendingNotice.kind || 'info') + '">'
@@ -3373,7 +4051,9 @@ window.RogueMode = (function () {
         ? ('出战 ' + esc(node.label) + ' →')
         : packOver
           ? ('请再选 ' + (run.pack.length - mods.packCap) + ' 张出战，或点主动弃牌')
-          : '请从右侧牌包点选出战手牌（至少 1 张）';
+          : (run.loadout.length >= 1 && !hasPlayableLoadout)
+            ? '出战手牌至少需含 1 张非罪牌'
+            : '请从右侧牌包点选出战手牌（至少 1 张）';
 
     const enemyCardHtml = node.type === 'reward'
       ? '<div class="rg-enemy-card is-reward">'
@@ -3548,7 +4228,7 @@ window.RogueMode = (function () {
       + '<div class="rg-camp-grid">'
       + '<div class="rg-camp-side">'
       + enemyCardHtml
-      + '<section class="rg-relics-box"><h4>已持梦境祝福（' + run.relics.length + '）</h4>' + relicsStripHtml(run.relics) + '</section>'
+      + '<section class="rg-relics-box"><h4>已持梦境祝福（' + run.relics.length + '）</h4>' + relicsStripHtml(run.relics, run) + '</section>'
       + '</div>'
       + '<div class="rg-camp-main">'
       + stepsBarHtml
@@ -3689,8 +4369,11 @@ window.RogueMode = (function () {
       hostEl.querySelector('#rgAutoBestBtn')?.addEventListener('click', () => {
         withCardFlip(() => {
           const combined = sortCardIds(run.loadout.concat(run.pack));
-          run.loadout = combined.slice(0, RE.MAX_LOADOUT);
-          run.pack = combined.slice(RE.MAX_LOADOUT);
+          const ordered = mods.sinForbiddenCast
+            ? combined
+            : combined.filter((id) => id.indexOf('罪|') !== 0).concat(combined.filter((id) => id.indexOf('罪|') === 0));
+          run.loadout = ordered.slice(0, RE.MAX_LOADOUT);
+          run.pack = ordered.slice(RE.MAX_LOADOUT);
           saveRun(run);
           notifyPlaque();
           playSfx('deal');
@@ -3718,6 +4401,7 @@ window.RogueMode = (function () {
   }
 
   function renderReward() {
+    if (!hostEl) return;
     const run = activeRun;
     if (!run) { openTitle(); return; }
     const RE = window.RogueEngine;
@@ -3765,7 +4449,7 @@ window.RogueMode = (function () {
           + '</div>'
         : '';
 
-      return '<article class="rg-rew-card is-' + r.cat + (isSuit ? (' s-' + r.suitKey + ' tier-' + r.tier) : '') + (isPicked ? ' is-claimed' : '') + flipCls + '"' + suitStyle + ' data-relic="' + esc(r.id) + '" tabindex="' + (isPicked ? '-1' : '0') + '" role="button" aria-label="选择祝福：' + esc(r.name) + '">'
+      return '<article class="rg-rew-card is-' + r.cat + (r.isSinRelic ? ' is-sin-relic' : '') + (isSuit ? (' s-' + r.suitKey + ' tier-' + r.tier) : '') + (isPicked ? ' is-claimed' : '') + flipCls + '"' + suitStyle + ' data-relic="' + esc(r.id) + '" tabindex="' + (isPicked ? '-1' : '0') + '" role="button" aria-label="选择祝福：' + esc(r.name) + '">'
         + '<span class="rg-rew-corner tl" aria-hidden="true"></span>'
         + '<span class="rg-rew-corner tr" aria-hidden="true"></span>'
         + '<span class="rg-rew-corner bl" aria-hidden="true"></span>'
@@ -3810,7 +4494,7 @@ window.RogueMode = (function () {
       + '</section>'
       + multiBannerHtml
       + '<div class="rg-rew-grid">' + cardsHtml + '</div>'
-      + '<section class="rg-relics-box"><h4>当前已持祝福与流派（' + run.relics.length + ' 枚）</h4>' + relicsStripHtml(run.relics) + '</section>'
+      + '<section class="rg-relics-box"><h4>当前已持祝福与流派（' + run.relics.length + ' 枚）</h4>' + relicsStripHtml(run.relics, run) + '</section>'
       + '</div>';
 
     hostEl.querySelectorAll('[data-reroll]').forEach((btn) => {
@@ -3928,7 +4612,7 @@ window.RogueMode = (function () {
         + '<h4>本趟铭刻祝福与流派</h4>'
         + '<span class="rg-end-sec-meta">共 ' + run.relics.length + ' 枚</span>'
         + '</div>'
-        + '<div class="rg-end-relics">' + relicsStripHtml(run.relics) + '</div>'
+        + '<div class="rg-end-relics">' + relicsStripHtml(run.relics, run) + '</div>'
         + '</section>'
       : '';
 
@@ -4102,8 +4786,8 @@ window.RogueMode = (function () {
     const tabSwapCls = (opts && opts.tabSwap) ? ' is-tab-swap' : '';
     const brewJustFinished = !!(opts && opts.brewReveal);
 
-    // 清理失效的秘酿已选卡 ID
-    wsBrewSel = wsBrewSel.filter((id) => (run.pack || []).indexOf(id) >= 0 && id.indexOf('|彩|') < 0).slice(0, 2);
+    // 清理失效的秘酿已选卡 ID（排除彩卡与罪牌）
+    wsBrewSel = wsBrewSel.filter((id) => (run.pack || []).indexOf(id) >= 0 && id.indexOf('|彩|') < 0 && id.indexOf('罪|') !== 0).slice(0, 2);
 
     const tabIcons = {
       brew: '<svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 3h5M8.5 3v3.8L5 13.4A2.2 2.2 0 0 0 6.9 16.8h6.2A2.2 2.2 0 0 0 15 13.4l-3.5-6.6V3"/><path d="M6.6 12.2h6.8" opacity="0.7"/></svg>',
@@ -4188,11 +4872,13 @@ window.RogueMode = (function () {
       /* 已投入原料槽的牌从下方牌垫移入上方槽位，保证同 data-cid 唯一节点，支持 FLIP 真飞牌过渡动画！ */
       const trayCardsHtml = (run.pack || []).filter((cid) => wsBrewSel.indexOf(cid) < 0).map((cid) => {
         const isCai = cid.indexOf('|彩|') >= 0;
-        const cantPick = isCai || ws.brewLeft <= 0 || !canOpenCrucible || wsBrewBusy || wsBrewSel.length >= 2;
+        const isSinId = cid.indexOf('罪|') === 0;
+        const isLocked = isCai || isSinId;
+        const cantPick = isLocked || ws.brewLeft <= 0 || !canOpenCrucible || wsBrewBusy || wsBrewSel.length >= 2;
         return cardTileHtml(
           cid,
-          (isCai ? 'disabled title="彩卡不可投入秘酿炉"' : ('data-ws-brew-pick="1"' + (cantPick ? ' disabled' : ''))),
-          isCai ? 'is-ws-locked' : ''
+          (isLocked ? ('disabled title="' + (isSinId ? '罪牌不可投入秘酿炉' : '彩卡不可投入秘酿炉') + '"') : ('data-ws-brew-pick="1"' + (cantPick ? ' disabled' : ''))),
+          isLocked ? 'is-ws-locked' : ''
         );
       }).join('');
 
@@ -4223,11 +4909,14 @@ window.RogueMode = (function () {
         ? '<div class="rg-ws-log-pill">✦ 最近重洗：<span>' + esc(cardShortName(ws.lastCardLog.fromId)) + '</span> <i>→</i> <b>' + esc(cardShortName(ws.lastCardLog.toId)) + '</b></div>'
         : '';
       const trayCardsHtml = (run.pack || []).map((cid) => {
+        const isSinId = cid.indexOf('罪|') === 0;
         const isFresh = ws.lastCardId && ws.lastCardId === cid;
         return cardTileHtml(
           cid,
-          'data-ws-reforge-card="1"' + (ws.cardLeft <= 0 || wsActionBusy ? ' disabled' : ''),
-          isFresh ? 'is-ws-fresh' : ''
+          isSinId
+            ? 'disabled title="罪牌不可进行卡牌重洗"'
+            : ('data-ws-reforge-card="1"' + (ws.cardLeft <= 0 || wsActionBusy ? ' disabled' : '')),
+          isSinId ? 'is-ws-locked' : (isFresh ? 'is-ws-fresh' : '')
         );
       }).join('');
       panelHtml = '<div class="rg-ws-panel is-card' + tabSwapCls + '">'
@@ -4273,16 +4962,18 @@ window.RogueMode = (function () {
           + '</article>';
       }).join('');
 
+      const wsSpentSet = new Set(spentRelicsOf(run));
       const baseCardsHtml = baseList.map((r) => {
         const isSecret = !!r.secret;
-        const canDo = !isSecret && ws.relicLeft > 0 && !wsActionBusy;
+        const isSpent = wsSpentSet.has(r.id);
+        const canDo = !isSecret && !isSpent && ws.relicLeft > 0 && !wsActionBusy;
         const isBorn = wsBornRelicKey === ('base:' + r.id);
-        return '<article class="rg-ws-rel-card is-' + (r.id === 'the_world' ? 'world' : r.cat) + (isBorn ? ' is-ws-rel-born' : '') + '" data-rel-card="base:' + esc(r.id) + '">'
+        return '<article class="rg-ws-rel-card is-' + (r.id === 'the_world' ? 'world' : r.cat) + (isSpent ? ' is-spent' : '') + (isBorn ? ' is-ws-rel-born' : '') + '" data-rel-card="base:' + esc(r.id) + '">'
           + '<div class="rg-ws-rc-top"><span class="rg-ws-rc-ico">' + relicIconSvg(r.id) + '</span>'
-          + '<div><span class="rg-ws-rc-tag">' + esc(r.catName) + '</span><h4>' + esc(r.name) + '</h4></div></div>'
+          + '<div><span class="rg-ws-rc-tag">' + esc(r.catName) + (isSpent ? ' · 已生效' : '') + '</span><h4>' + esc(r.name) + '</h4></div></div>'
           + '<p class="rg-ws-rc-desc">' + esc(r.desc) + '</p>'
           + '<button type="button" class="rg-ws-rc-btn" data-ws-reforge-relic="base:' + esc(r.id) + '"' + (canDo ? '' : ' disabled') + '>'
-          + (isSecret ? '至高彩蛋 · 不可重铸' : ws.relicLeft <= 0 ? '本站重铸次数已用完' : '随机重铸 →')
+          + (isSecret ? '至高彩蛋 · 不可重铸' : isSpent ? '已生效 · 不可重铸' : ws.relicLeft <= 0 ? '本站重铸次数已用完' : '随机重铸 →')
           + '</button>'
           + '</article>';
       }).join('');
@@ -4612,14 +5303,15 @@ window.RogueMode = (function () {
   }
 
   return {
-    ACTS, HARD_ACTS, TUTORIAL_ACT, RELICS, RELIC_MAP, THE_WORLD_RELIC, ENEMY_AFFIXES, AFFIX_MAP, AI_LABEL, NODE_FULL, BREW_TABLE,
+    ACTS, HARD_ACTS, TUTORIAL_ACT, RELICS, RELIC_MAP, THE_WORLD_RELIC, ORIGINAL_SIN_RELIC, ENEMY_AFFIXES, AFFIX_MAP, AI_LABEL, NODE_FULL, BREW_TABLE,
     MEDALS, MEDAL_MAP, CARD_BACKS, CARD_BACK_MAP,
     init, openTitle, continueSaved, startNewDraft, startTutorial, exitTutorial,
     isInTutorial, currentRun, currentView: () => view, playTransition, postBattleTransitionSpec,
     onBattleFinish, proceedAfterBattle, leaveWorkshop, claimReward,
     createWorkshopState, getEffectiveBrewTable, reforgeWorkshopRelic, reforgeWorkshopCard, brewWorkshopCards,
-    canSynthesizeTheWorld, applyTheWorldSynthesis, hasFutureShrine, hasFutureWorkshop,
-    totalActsOf, affixesForNode, rollNodeAffixes, affixesStripHtml,
+    canSynthesizeTheWorld, applyTheWorldSynthesis, ownedSinIds, unownedSinIds, canSynthesizeOriginalSin, applyOriginalSinSynthesis,
+    hasFutureShrine, hasFutureWorkshop,
+    totalActsOf, affixesForNode, rollNodeAffixes, affixesStripHtml, spentRelicsOf,
     loadSave, loadStats, getStatsView, actOf, nodeOf, relicsStripHtml, nodeIconSvg,
     unlockMedals, evaluateRunMedals, pinMedal, equipCardBack, applyCardBack, syncProgress, pushProgress, isCardBackUnlocked
   };

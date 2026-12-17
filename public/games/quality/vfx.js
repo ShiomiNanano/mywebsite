@@ -36,13 +36,13 @@ window.DreamVfx = (function () {
       field.innerHTML = '';
     }
     const arena = document.getElementById('battleArena');
-    if (arena) arena.classList.remove('shake', 'fx-shake-heavy');
+    if (arena) arena.classList.remove('shake', 'fx-shake-heavy', 'fx-sin-vignette');
     const hand = document.getElementById('meHand');
     if (hand) hand.classList.remove('sealed', 'fx-hand-hit');
     const opp = document.getElementById('oppZone');
     if (opp) opp.classList.remove('fx-opp-hit');
-    document.querySelectorAll('.slot.fx-slot-seal, .slot.fx-slot-wind, .slot.fx-slot-boost, .slot.fx-slot-coffee, .slot.fx-slot-sun, .slot.fx-slot-rainbow, .slot.fx-slot-rain').forEach((el) => {
-      el.classList.remove('fx-slot-seal', 'fx-slot-wind', 'fx-slot-boost', 'fx-slot-coffee', 'fx-slot-sun', 'fx-slot-rainbow', 'fx-slot-rain');
+    document.querySelectorAll('.slot.fx-slot-seal, .slot.fx-slot-wind, .slot.fx-slot-boost, .slot.fx-slot-coffee, .slot.fx-slot-sun, .slot.fx-slot-rainbow, .slot.fx-slot-rain, .slot.fx-slot-sin').forEach((el) => {
+      el.classList.remove('fx-slot-seal', 'fx-slot-wind', 'fx-slot-boost', 'fx-slot-coffee', 'fx-slot-sun', 'fx-slot-rainbow', 'fx-slot-rain', 'fx-slot-sin');
     });
   }
 
@@ -408,19 +408,105 @@ window.DreamVfx = (function () {
     }
   }
 
-  /* 主入口：接收本回合触发列表，按优先级只演最高 1 个，返回演出总时长(ms) */
-  function play(list, playSfxFn) {
+  /* ==================== 七原罪 · 暗黑塔罗切镜（简洁、高区分度、强压迫感） ==================== */
+  const SIN_VFX_META = {
+    pride:    { type: '傲慢', roman: 'I · SUPERBIA',  tag: '傲慢裁夺', desc: '反夺对方手牌最高点之牌', badge: '反夺', tone: 'pride' },
+    greed:    { type: '贪婪', roman: 'II · AVARITIA', tag: '贪婪固守', desc: '本回合重置仅对自身无效', badge: '锁盘', tone: 'greed' },
+    lust:     { type: '纵欲', roman: 'III · LUXURIA', tag: '纵欲攫取', desc: '平局强夺对方最高点出牌', badge: '夺牌', tone: 'lust' },
+    envy:     { type: '嫉妒', roman: 'IV · INVIDIA',  tag: '嫉妒反噬', desc: '遭削点反击 · 对方总点 −7', badge: '−7',   tone: 'envy' },
+    gluttony: { type: '暴食', roman: 'V · GULA',      tag: '暴食吞噬', desc: '吞噬增益 · 自身总点 +7',   badge: '+7',   tone: 'gluttony' },
+    wrath:    { type: '愤怒', roman: 'VI · IRA',      tag: '愤怒燃刃', desc: '进入[暴怒] 2 回合 · 总点 +2', badge: '暴怒', tone: 'wrath' },
+    sloth:    { type: '懒惰', roman: 'VII · ACEDIA',  tag: '懒惰沉锚', desc: '对方陷入[怠惰] 2 回合 · 禁获牌', badge: '怠惰', tone: 'sloth' },
+  };
+
+  function buildSinScene(sinFx) {
+    const sm = SIN_VFX_META[sinFx.sinKey] || SIN_VFX_META.pride;
+    const emblem = (window.CardArt && CardArt.cardEmblemSvg) ? CardArt.cardEmblemSvg(sm.type, '罪') : '';
+    const detail = sinFx.detail || sm.desc;
+    const kickerPrefix = sinFx.side === 'me' ? '我方破戒 · ORIGINAL SIN' : 'THE SEVEN DEADLY SINS';
+    return `
+      <div class="vfx-backdrop vfx-bg-sin is-${sm.tone}"></div>
+      <div class="vfx-sin-card is-${sm.tone}${sinFx.side === 'me' ? ' is-me-sin' : ''}">
+        <span class="vsin-corner tl"></span>
+        <span class="vsin-corner tr"></span>
+        <span class="vsin-corner bl"></span>
+        <span class="vsin-corner br"></span>
+        <div class="vsin-slash" aria-hidden="true"></div>
+        <div class="vsin-inner">
+          <div class="vsin-emblem-wrap">
+            <span class="vsin-ring"></span>
+            ${emblem}
+          </div>
+          <div class="vsin-copy">
+            <span class="vsin-kicker">${kickerPrefix} · ${esc(sm.roman)}</span>
+            <div class="vsin-title-row">
+              <div class="vsin-title">${titleChars(sm.type)}</div>
+              <span class="vsin-badge">${esc(sm.badge)}</span>
+            </div>
+            <span class="vsin-desc">${esc(detail)}</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function triggerSinField(sinFx) {
+    const sm = SIN_VFX_META[sinFx.sinKey] || SIN_VFX_META.pride;
+    const field = document.getElementById('tableFieldFx');
+    const arena = document.getElementById('battleArena');
+    const aiSlots = document.querySelectorAll('#aiSlots .slot.on');
+    aiSlots.forEach((s) => s.classList.add('fx-slot-sin'));
+    if (arena) arena.classList.add('fx-shake-heavy', 'fx-sin-vignette');
+    if (field) {
+      field.className = 'dc-field-fx on is-sin is-sin-' + sm.tone;
+      field.innerHTML = '<div class="ff-sin-pulse"></div><span class="ff-sin-tag">' + esc(sm.type + ' · ' + sm.badge) + '</span>';
+    }
+    if (sm.tone === 'pride' || sm.tone === 'lust' || sm.tone === 'sloth' || sm.tone === 'envy') {
+      const hand = document.getElementById('meHand');
+      if (hand) hand.classList.add('fx-hand-hit');
+    }
+  }
+
+  /* 主入口：支持 彩卡单段 / 罪牌单段 / 彩卡 + 罪牌二段接力演出（罪牌严格在彩卡后播放），返回总时长(ms) */
+  function play(list, playSfxFn, sinFx) {
     clear();
     const top = pickTopSkill(list);
-    if (!top || !top.type) return 0;
+    const hasSin = !!(sinFx && sinFx.sinKey);
+    if ((!top || !top.type) && !hasSin) return 0;
+
+    const runSinStage = () => {
+      const stage = document.getElementById('vfxStage');
+      const sinDur = 1480;
+      if (stage) {
+        stage.innerHTML = buildSinScene(sinFx);
+        stage.className = 'vfx-stage k-sin s-ai';
+        requestAnimationFrame(() => { stage.classList.add('on'); });
+      }
+      triggerSinField(sinFx);
+      if (typeof playSfxFn === 'function') {
+        playSfxFn('sin', sinFx.sinKey);
+      }
+      TIMERS.push(setTimeout(() => {
+        if (stage) stage.classList.add('out');
+      }, sinDur - 300));
+      TIMERS.push(setTimeout(() => {
+        clear();
+      }, sinDur));
+      return sinDur;
+    };
+
+    /* 仅罪牌触发 */
+    if (!top || !top.type) {
+      return runSinStage();
+    }
 
     const stage = document.getElementById('vfxStage');
     const side = top.side === 'ai' ? 'ai' : 'me';
     const sideLabel = side === 'ai' ? '对方发动' : '我方发动';
     const title = top.name || (typeof SKILL !== 'undefined' && SKILL[top.type]) || '';
-    const dur = durationOf(top.type);
+    const dur1 = durationOf(top.type);
 
-    /* A 融合：渲染专属切镜舞台 */
+    /* 第一段：彩卡切镜 + 牌桌演武 */
     if (stage) {
       let html = '';
       let kindCls = '';
@@ -440,27 +526,31 @@ window.DreamVfx = (function () {
         stage.classList.add('on');
       });
     }
-
-    /* B 融合：同步播放牌桌实地演武 */
     triggerTableField(top.type, side);
 
-    /* 音效按花色精准触发 */
     if (typeof playSfxFn === 'function') {
       const heavyMap = { '🐋': 'whale', '☂': 'umb', '🌈': 'rainbow', '🌙': 'moon' };
       if (heavyMap[top.type]) playSfxFn('heavy', heavyMap[top.type]);
       else playSfxFn('skill');
     }
 
-    /* 优雅退场 */
-    TIMERS.push(setTimeout(() => {
-      if (stage) stage.classList.add('out');
-    }, dur - 320));
-    TIMERS.push(setTimeout(() => {
-      clear();
-    }, dur));
+    if (!hasSin) {
+      TIMERS.push(setTimeout(() => { if (stage) stage.classList.add('out'); }, dur1 - 320));
+      TIMERS.push(setTimeout(() => { clear(); }, dur1));
+      return dur1;
+    }
 
-    return dur;
+    /* 二段接力：先让第一段彩卡完整收束，间隔 80ms 后无缝切入第二段「罪牌」暗黑切镜！ */
+    const sinStartAt = dur1 - 120;
+    const sinDur = 1480;
+    TIMERS.push(setTimeout(() => { if (stage) stage.classList.add('out'); }, Math.max(200, dur1 - 360)));
+    TIMERS.push(setTimeout(() => {
+      if (stage) { stage.className = 'vfx-stage'; stage.innerHTML = ''; }
+      runSinStage();
+    }, sinStartAt));
+
+    return sinStartAt + sinDur;
   }
 
-  return { PRIORITY, pickTopSkill, durationOf, play, clear };
+  return { PRIORITY, SIN_VFX_META, pickTopSkill, durationOf, play, clear };
 })();

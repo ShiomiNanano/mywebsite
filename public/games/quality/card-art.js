@@ -76,6 +76,77 @@ window.CardArt = (function () {
       order: 8,
       charHint: '月宫琉玥 · 弃牌',
     },
+    /* ---------- 七原罪 · 困难模式专属罪牌（仿古典塔罗版画纹章） ---------- */
+    '傲慢': {
+      key: 'sin-pride',
+      title: '傲慢',
+      en: 'I · SUPERBIA',
+      roman: 'I',
+      order: 11,
+      sin: true,
+      sinKey: 'pride',
+      charHint: '原罪 · 反夺最高点牌',
+    },
+    '贪婪': {
+      key: 'sin-greed',
+      title: '贪婪',
+      en: 'II · AVARITIA',
+      roman: 'II',
+      order: 12,
+      sin: true,
+      sinKey: 'greed',
+      charHint: '原罪 · 免疫重置 · 滞留手牌',
+    },
+    '纵欲': {
+      key: 'sin-lust',
+      title: '纵欲',
+      en: 'III · LUXURIA',
+      roman: 'III',
+      order: 13,
+      sin: true,
+      sinKey: 'lust',
+      charHint: '原罪 · 平局强夺最高点牌',
+    },
+    '嫉妒': {
+      key: 'sin-envy',
+      title: '嫉妒',
+      en: 'IV · INVIDIA',
+      roman: 'IV',
+      order: 14,
+      sin: true,
+      sinKey: 'envy',
+      charHint: '原罪 · 遭削点反噬对方 −7',
+    },
+    '暴食': {
+      key: 'sin-gluttony',
+      title: '暴食',
+      en: 'V · GULA',
+      roman: 'V',
+      order: 15,
+      sin: true,
+      sinKey: 'gluttony',
+      charHint: '原罪 · 对方加点触发自身 +7',
+    },
+    '愤怒': {
+      key: 'sin-wrath',
+      title: '愤怒',
+      en: 'VI · IRA',
+      roman: 'VI',
+      order: 16,
+      sin: true,
+      sinKey: 'wrath',
+      charHint: '原罪 · 胜点入[暴怒] +2×2回合',
+    },
+    '懒惰': {
+      key: 'sin-sloth',
+      title: '懒惰',
+      en: 'VII · ACEDIA',
+      roman: 'VII',
+      order: 17,
+      sin: true,
+      sinKey: 'sloth',
+      charHint: '原罪 · 令对方[怠惰] 2回合',
+    },
   };
 
   function meta(type) {
@@ -268,6 +339,134 @@ window.CardArt = (function () {
           <ellipse cx="38" cy="65.5" rx="24" ry="4.6" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.75"/>
         `;
 
+      /* ==================== 七原罪 · 塔罗线绘纹章（精准呼应参考图 I~VII） ==================== */
+      /* I · 傲慢（SUPERBIA）：尖顶王冠 + 椭圆手镜 */
+      case '傲慢':
+        return `
+          <circle cx="40" cy="40" r="27" fill="currentColor" opacity="0.08"/>
+          <!-- 顶部尖顶王冠 -->
+          <path d="M25 27 L27 16 L33.5 22 L40 13 L46.5 22 L53 16 L55 27 Z" fill="currentColor" fill-opacity="0.26" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+          <line x1="25" y1="29.5" x2="55" y2="29.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          <circle cx="40" cy="22" r="1.8" fill="currentColor"/>
+          <!-- 两侧辉光短芒 -->
+          <path d="M18 18 L22 20 M62 18 L58 20 M19 25 L22 25 M61 25 L58 25" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity="0.72"/>
+          <!-- 椭圆古镜与镜柄 -->
+          <ellipse cx="40" cy="47.5" rx="13.5" ry="15.5" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.9"/>
+          <ellipse cx="40" cy="47.5" rx="9.8" ry="11.8" fill="none" stroke="currentColor" stroke-width="1.05" opacity="0.75"/>
+          <path d="M35 42 L42 38 M34 50 L45 43" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" opacity="0.65"/>
+          <path d="M37.5 63 L42.5 63 L41.5 73.5 C41.3 75 38.7 75 38.5 73.5 Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+        `;
+
+      /* II · 贪婪（AVARITIA）：天平 + 金币堆 */
+      case '贪婪':
+        return `
+          <circle cx="40" cy="40" r="27" fill="currentColor" opacity="0.08"/>
+          <!-- 天平立柱与底座 -->
+          <line x1="36" y1="18" x2="36" y2="62" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="36" cy="15.5" r="2.5" fill="currentColor"/>
+          <path d="M25 65 Q36 60 47 65 L49 69 L23 69 Z" fill="currentColor" fill-opacity="0.26" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+          <!-- 横梁与左右秤盘 -->
+          <path d="M16 27 Q36 22 56 27" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <path d="M18 27 L12 43 M18 27 L24 43" stroke="currentColor" stroke-width="1.15" opacity="0.82"/>
+          <path d="M10.5 43 Q18 50.5 25.5 43 Z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M54 27 L48 42 M54 27 L60 42" stroke="currentColor" stroke-width="1.15" opacity="0.82"/>
+          <path d="M46.5 42 Q54 49.5 61.5 42 Z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+          <!-- 右下角堆叠金币 -->
+          <ellipse cx="56" cy="67" rx="8.5" ry="3.1" fill="currentColor" fill-opacity="0.34" stroke="currentColor" stroke-width="1.4"/>
+          <ellipse cx="56" cy="63" rx="8.5" ry="3.1" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.4"/>
+          <ellipse cx="56" cy="59" rx="8.5" ry="3.1" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.4"/>
+          <ellipse cx="64.5" cy="66.5" rx="6" ry="2.4" fill="currentColor" fill-opacity="0.3" stroke="currentColor" stroke-width="1.3"/>
+        `;
+
+      /* III · 纵欲（LUXURIA）：荆棘缠绕的燃火之心 + 玫瑰 */
+      case '纵欲':
+        return `
+          <circle cx="40" cy="42" r="26" fill="currentColor" opacity="0.09"/>
+          <!-- 顶部心焰 -->
+          <path d="M40 10 C45 17 47 22 43.5 29 C46 27 48.5 23 48.5 19 C52 24 51 31 45 35 L35 35 C29 30 30 22 34.5 18 C34 22 36 25 37.5 26 C36 20 37 14 40 10 Z"
+                fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+          <!-- 心形主体 -->
+          <path d="M40 68 C22 57 16 44 19 34 C22 25 33 25 40 34 C47 25 58 25 61 34 C64 44 58 57 40 68 Z"
+                fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+          <!-- 斜缠带刺荆棘 -->
+          <path d="M16 48 C28 45 48 39 62 31 M19 36 C30 43 46 53 58 56" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          <path d="M27 45 L24 40 M39 42 L37 37 M49 38 L52 33 M31 44 L28 49 M44 50 L47 55" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+          <!-- 右侧棘刺玫瑰花苞 -->
+          <circle cx="62" cy="27" r="5.5" fill="currentColor" fill-opacity="0.3" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M59.5 27 C61 24.5 64 25 64 27.5 C64 29.5 61 30 60 28.5" fill="none" stroke="currentColor" stroke-width="1.15"/>
+        `;
+
+      /* IV · 嫉妒（INVIDIA）：盘绕毒蛇 + 竖瞳之眼 */
+      case '嫉妒':
+        return `
+          <circle cx="40" cy="40" r="26" fill="currentColor" opacity="0.08"/>
+          <!-- 盘绕蛇身（上下穿梭） -->
+          <path d="M49 16 C40 12 31 16 33 22 C35 28 53 26 53 33 M27 48 C27 55 51 54 50 61 C49 67 35 67 37 73"
+                fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          <!-- 蛇头与分叉信子 -->
+          <ellipse cx="48" cy="15.5" rx="5.5" ry="3.2" fill="currentColor" fill-opacity="0.3" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M53.5 15.5 L58.5 14 M56.5 15 L59 17.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+          <!-- 中央锐利嫉妒之眼 -->
+          <path d="M13 40 Q40 22 67 40 Q40 58 13 40 Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+          <circle cx="40" cy="40" r="10.2" fill="currentColor" fill-opacity="0.26" stroke="currentColor" stroke-width="1.6"/>
+          <ellipse cx="40" cy="40" rx="2.6" ry="7.8" fill="currentColor"/>
+          <circle cx="37" cy="36.5" r="1.6" fill="#fffdf8" opacity="0.85"/>
+        `;
+
+      /* V · 暴食（GULA）：张开的尖牙巨口 + 圣杯 */
+      case '暴食':
+        return `
+          <circle cx="40" cy="39" r="26" fill="currentColor" opacity="0.09"/>
+          <!-- 张开的巨口轮廓与尖牙 -->
+          <path d="M16 34 C20 18 30 13 40 13 C50 13 60 18 64 34 C60 47 50 51 40 51 C30 51 20 47 16 34 Z"
+                fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+          <!-- 上排锯齿尖牙 -->
+          <path d="M22 25 L26 32 L30 24 L35 31 L40 23 L45 31 L50 24 L54 32 L58 25"
+                fill="currentColor" fill-opacity="0.3" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+          <!-- 中央圣杯 -->
+          <path d="M29 39 L51 39 C50 50 46 55 40 55 C34 55 30 50 29 39 Z"
+                fill="currentColor" fill-opacity="0.34" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+          <ellipse cx="40" cy="39" rx="11" ry="2.8" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.4"/>
+          <line x1="40" y1="55" x2="40" y2="68" stroke="currentColor" stroke-width="2.1"/>
+          <path d="M30 70 Q40 66 50 70" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+        `;
+
+      /* VI · 愤怒（IRA）：烈焰缠绕的垂直长剑 */
+      case '愤怒':
+        return `
+          <circle cx="40" cy="42" r="26" fill="currentColor" opacity="0.09"/>
+          <!-- 升腾烈焰背景 -->
+          <path d="M21 67 C15 55 19 42 26 34 C25 42 28 45 31 44 C28 36 31 28 36 24 L44 24 C49 28 52 36 49 44 C52 45 55 42 54 34 C61 42 65 55 59 67 C53 62 47 64 40 71 C33 64 27 62 21 67 Z"
+                fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+          <!-- 垂直长剑（剑柄 + 剑格 + 锋利剑刃） -->
+          <circle cx="40" cy="11.5" r="2.6" fill="currentColor"/>
+          <rect x="37.8" y="13.5" width="4.4" height="10" rx="1.4" fill="currentColor" fill-opacity="0.35" stroke="currentColor" stroke-width="1.4"/>
+          <path d="M26 24 L54 24 L51 28 L29 28 Z" fill="currentColor" fill-opacity="0.45" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+          <polygon points="35.5,28 44.5,28 43,60 40,71 37,60" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+          <line x1="40" y1="29" x2="40" y2="63" stroke="currentColor" stroke-width="1.25" opacity="0.88"/>
+        `;
+
+      /* VII · 懒惰（ACEDIA）：缠绳重铁锚 + 沙漏 */
+      case '懒惰':
+        return `
+          <circle cx="40" cy="42" r="26" fill="currentColor" opacity="0.08"/>
+          <!-- 重铁锚主体 -->
+          <circle cx="35" cy="17" r="4.5" fill="none" stroke="currentColor" stroke-width="1.9"/>
+          <line x1="35" y1="21.5" x2="35" y2="63" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+          <line x1="25" y1="28.5" x2="45" y2="28.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+          <path d="M16 49 C17 61 25 67 35 67 C45 67 52 61 54 50" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>
+          <polygon points="16,47 12.5,53 20,52" fill="currentColor"/>
+          <polygon points="54,48 50,53 57.5,53" fill="currentColor"/>
+          <!-- 缠绕绳索 -->
+          <path d="M29 24 C22 34 39 39 27 51" fill="none" stroke="currentColor" stroke-width="1.35" stroke-dasharray="2.6 2" opacity="0.78"/>
+          <!-- 右侧静止沙漏 -->
+          <rect x="49" y="42" width="18" height="2.4" rx="1" fill="currentColor"/>
+          <rect x="49" y="65.5" width="18" height="2.4" rx="1" fill="currentColor"/>
+          <path d="M51.5 44.5 L64.5 44.5 L59.5 55 L64.5 65.5 L51.5 65.5 L56.5 55 Z"
+                fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+          <polygon points="54,65 62,65 58,59" fill="currentColor" opacity="0.72"/>
+        `;
+
       /* BLANK 空白卡：和纸留白星环 */
       default:
         return `
@@ -280,10 +479,13 @@ window.CardArt = (function () {
 
   function cardEmblemSvg(type, quality) {
     const isCai = quality === '彩';
+    const isSin = quality === '罪' || !!(SUITS[type] && SUITS[type].sin);
     const isBlank = !type || type === 'BLANK';
-    const arch = isCai
-      ? `<path d="M7 75 L7 34 A33 33 0 0 1 73 34 L73 75" fill="none" stroke="currentColor" stroke-width="0.9" opacity="0.34"/>`
-      : '';
+    const arch = isSin
+      ? `<path d="M6 75 L6 24 Q40 4 74 24 L74 75" fill="none" stroke="currentColor" stroke-width="1.05" opacity="0.46"/><path d="M10 75 L10 27 Q40 10 70 27 L70 75" fill="none" stroke="currentColor" stroke-width="0.6" stroke-dasharray="2.4 3" opacity="0.32"/>`
+      : isCai
+        ? `<path d="M7 75 L7 34 A33 33 0 0 1 73 34 L73 75" fill="none" stroke="currentColor" stroke-width="0.9" opacity="0.34"/>`
+        : '';
     return `<svg class="dc-emblem-svg" viewBox="0 0 80 80" aria-hidden="true">${arch}${emblemInner(isBlank ? '' : type, isCai)}</svg>`;
   }
 
@@ -306,6 +508,20 @@ window.CardArt = (function () {
         return `<path d="M2.2 13A6.8 6.8 0 0 1 15.8 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M4.6 13A4.4 4.4 0 0 1 13.4 13" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" opacity=".72"/><path d="M7 13A2 2 0 0 1 11 13" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity=".46"/>`;
       case '☕️':
         return `<path d="M3.2 7.5H12.5C12.2 12 10.6 13.8 7.8 13.8C5 13.8 3.5 12 3.2 7.5Z" fill="currentColor" fill-opacity=".28" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M12.3 8.5C15 8.5 15 11.8 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M6.2 5.2C5.6 4 7 3.4 6.4 2.2M9.2 5.2C8.6 4 10 3.4 9.4 2.2" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>`;
+      case '傲慢':
+        return `<path d="M3.5 7.5L4.6 3.5L7.2 5.6L9 2.6L10.8 5.6L13.4 3.5L14.5 7.5Z" fill="currentColor" fill-opacity=".35" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><ellipse cx="9" cy="12" rx="3.4" ry="3.8" fill="none" stroke="currentColor" stroke-width="1.35"/>`;
+      case '贪婪':
+        return `<path d="M9 3V15M4 6.2H14M6 15H12" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/><path d="M2.5 10.4Q4.2 12.6 5.9 10.4Z M12.1 10.4Q13.8 12.6 15.5 10.4Z" fill="currentColor" fill-opacity=".35" stroke="currentColor" stroke-width="1.1"/>`;
+      case '纵欲':
+        return `<path d="M9 15.2C4.5 12.2 3 9.2 3.8 6.8C4.6 4.6 7.3 4.6 9 7C10.7 4.6 13.4 4.6 14.2 6.8C15 9.2 13.5 12.2 9 15.2Z" fill="currentColor" fill-opacity=".3" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/><path d="M3.5 10.5L14.5 6.8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>`;
+      case '嫉妒':
+        return `<path d="M2 9Q9 4 16 9Q9 14 2 9Z" fill="currentColor" fill-opacity=".22" stroke="currentColor" stroke-width="1.35"/><circle cx="9" cy="9" r="2.6" fill="none" stroke="currentColor" stroke-width="1.2"/><ellipse cx="9" cy="9" rx=".8" ry="2.2" fill="currentColor"/>`;
+      case '暴食':
+        return `<path d="M3.2 7.5C4.5 3.6 13.5 3.6 14.8 7.5" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/><path d="M5.5 8.5H12.5C12 12 10.8 13.2 9 13.2C7.2 13.2 6 12 5.5 8.5Z" fill="currentColor" fill-opacity=".35" stroke="currentColor" stroke-width="1.3"/><path d="M9 13.2V16M6.8 16H11.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>`;
+      case '愤怒':
+        return `<path d="M9 2.2V15.5M5.8 5.6H12.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M4.5 14C3.5 11.5 5 9 6.5 8M13.5 14C14.5 11.5 13 9 11.5 8" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>`;
+      case '懒惰':
+        return `<circle cx="9" cy="4.2" r="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M9 5.8V15M6.2 7.8H11.8M4.2 11.6C4.5 14 6.5 15.2 9 15.2C11.5 15.2 13.5 14 13.8 11.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>`;
       default:
         return `<circle cx="9" cy="9" r="5.2" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 2"/><circle cx="9" cy="9" r="1.5" fill="currentColor"/>`;
     }
@@ -322,9 +538,9 @@ window.CardArt = (function () {
       return `<span class="dc-chip q-blank">${miniIconSvg('BLANK')}<span>空白</span></span>`;
     }
     const m = meta(type);
-    const qCls = q === '彩' ? 'q-cai' : q === '金' ? 'q-jin' : 'q-pu';
+    const qCls = (q === '罪' || m.sin) ? 'q-sin' : q === '彩' ? 'q-cai' : q === '金' ? 'q-jin' : 'q-pu';
     const ptsStr = pts !== undefined && pts !== null && pts !== '' ? String(pts) : '';
-    return `<span class="dc-chip ${qCls} s-${m.key}">${miniIconSvg(type)}<span>${m.title}·${q}${ptsStr}</span></span>`;
+    return `<span class="dc-chip ${qCls} s-${m.key}">${miniIconSvg(type)}<span>${m.title}${m.sin ? '·罪' : ('·' + q)}${ptsStr}</span></span>`;
   }
 
   /* 把 "🐋彩 ☀️金" 或 "空白 ☕️普1" 拆解并渲染成小花色徽章（供战报与 PvP 历史复用） */

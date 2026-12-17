@@ -1482,14 +1482,23 @@ export async function onRequest(context) {
     /* ===== 幻梦牌 · 梦境远征勋章与卡背（账号云端同步，跨设备自动合并） ===== */
     const ROGUE_MEDAL_IDS = [
       'std_clear', 'hard_clear', 'flawless_std', 'flawless_hard',
-      'suit_master', 'alchemy_miracle', 'ember_comeback', 'rainbow_hoard', 'world_observer'
+      'suit_master', 'double_suit_master', 'alchemy_miracle', 'brew_alchemist',
+      'ember_comeback', 'rainbow_hoard', 'all_eight_rainbows',
+      'plain_champion', 'last_ember_clear', 'stalemate_breaker',
+      'sin_keeper', 'sin_breaker', 'sin_purifier', 'abyss_pure',
+      'world_observer', 'sin_bearer', 'twin_crowns'
     ];
     const ROGUE_BACK_REQ = {
       default: '',
       shionagi: 'std_clear',
       ivory_gold: 'flawless_std',
+      alchemy_amber: 'alchemy_miracle',
+      veloria_dusk: 'all_eight_rainbows',
+      chenhai_ink: 'plain_champion',
       horizon: 'hard_clear',
-      world_xxi: 'world_observer'
+      nostalgia_ash: 'flawless_hard',
+      world_xxi: 'world_observer',
+      seven_sins: 'sin_bearer'
     };
     const sanitizeRogueProg = (raw) => {
       const s = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
@@ -1505,13 +1514,15 @@ export async function onRequest(context) {
       if (clears > 0) medSet.add('std_clear');
       if (hardClears > 0) medSet.add('hard_clear');
       if (s.worldUnlocked) medSet.add('world_observer');
+      if (s.sinUnlocked) medSet.add('sin_bearer');
       const medals = Array.from(medSet);
       const worldUnlocked = !!s.worldUnlocked || medSet.has('world_observer');
+      const sinUnlocked = !!s.sinUnlocked || medSet.has('sin_bearer');
       const pinnedMedal = (typeof s.pinnedMedal === 'string' && medSet.has(s.pinnedMedal)) ? s.pinnedMedal : '';
       const rawBack = String(s.cardBack || 'default');
       const req = Object.prototype.hasOwnProperty.call(ROGUE_BACK_REQ, rawBack) ? ROGUE_BACK_REQ[rawBack] : null;
       const cardBack = (req !== null && (!req || medSet.has(req))) ? rawBack : 'default';
-      return { runs, clears, bestOrder, bestLabel, hardClears, hardBestOrder, hardBestLabel, worldUnlocked, medals, pinnedMedal, cardBack };
+      return { runs, clears, bestOrder, bestLabel, hardClears, hardBestOrder, hardBestLabel, worldUnlocked, sinUnlocked, medals, pinnedMedal, cardBack };
     };
     const mergeRogueProg = (baseRaw, incRaw) => {
       const a = sanitizeRogueProg(baseRaw);
@@ -1522,6 +1533,7 @@ export async function onRequest(context) {
       if (clears > 0) medSet.add('std_clear');
       if (hardClears > 0) medSet.add('hard_clear');
       if (a.worldUnlocked || b.worldUnlocked) medSet.add('world_observer');
+      if (a.sinUnlocked || b.sinUnlocked) medSet.add('sin_bearer');
       const medals = Array.from(medSet);
       const pinnedCand = (incRaw && typeof incRaw.pinnedMedal === 'string') ? incRaw.pinnedMedal : a.pinnedMedal;
       const pinnedMedal = (pinnedCand && medSet.has(pinnedCand)) ? pinnedCand : '';
@@ -1537,6 +1549,7 @@ export async function onRequest(context) {
         hardBestOrder: Math.max(a.hardBestOrder, b.hardBestOrder),
         hardBestLabel: b.hardBestOrder > a.hardBestOrder ? b.hardBestLabel : a.hardBestLabel,
         worldUnlocked: medSet.has('world_observer') || a.worldUnlocked || b.worldUnlocked,
+        sinUnlocked: medSet.has('sin_bearer') || a.sinUnlocked || b.sinUnlocked,
         medals,
         pinnedMedal,
         cardBack

@@ -334,6 +334,17 @@ function engDiscardWhy(g2) {
 function engHandCap(g2) {
   return (g2 && g2._mode === 'rogue' && window.RogueEngine) ? RogueEngine.handCapOf(g2, 'me') : CONF.cap;
 }
+function engIsSin(c) {
+  return !!(c && !c.blank && (c.sin || c.q === '罪'));
+}
+function engCanMeCastSin() {
+  return isRogueMatch() && !!(g._rogue && g._rogue.mods && g._rogue.mods.sinForbiddenCast);
+}
+function engIsPlayableMe(c, round) {
+  if (!c) return false;
+  if (engIsSin(c) && !engCanMeCastSin()) return false;
+  return isPlayable(c, round);
+}
 
 function clearPlayTimers() {
   while (playTimers.length) clearTimeout(playTimers.shift());
@@ -763,6 +774,16 @@ function sfx(name, kind) {
     sfxTone(c, 155.56, 1.02, 'triangle', 0.055, t + 0.08, 146.83, 0.58);
     sfxTone(c, 220, 0.88, 'sine', 0.03, t + 0.16, 207.65, 0.62);
     sfxNoiseHit(c, 0.62, 0.065, 360, 0.8, t, 0.48, 140);
+  } else if (name === 'sin') {
+    /* 七原罪专属低沉压迫感音效：深渊次低频重锤 + 暗沉小二度铜钟共鸣 + 滞重空气震波 */
+    const baseMap = { pride: 65.4, greed: 61.7, lust: 58.3, envy: 55.0, gluttony: 49.0, wrath: 73.4, sloth: 46.2 };
+    const root = baseMap[kind] || 55.0;
+    sfxTone(c, root, 1.48, 'sine', 0.24, t, root * 0.72, 0.26);
+    sfxTone(c, root * 1.5, 1.18, 'triangle', 0.11, t + 0.02, root * 1.414, 0.34, -8);
+    sfxTone(c, root * 2.0, 0.96, 'sawtooth', 0.045, t + 0.05, root * 1.88, 0.46, 11);
+    sfxTone(c, root * 3.16, 0.74, 'triangle', 0.038, t + 0.09, root * 2.98, 0.54, -14);
+    sfxNoiseHit(c, 0.58, 0.095, 290, 0.95, t, 0.44, 95);
+    sfxNoiseHit(c, 0.36, 0.052, 680, 1.4, t + 0.08, 0.38, 220);
   }
 }
 
@@ -1048,8 +1069,8 @@ function applyRank(result) {
 function clearFx() {
   if (window.DreamVfx) window.DreamVfx.clear();
 }
-function paintSkillFx(list) {
-  if (window.DreamVfx) return window.DreamVfx.play(list, sfx);
+function paintSkillFx(list, sinFx) {
+  if (window.DreamVfx) return window.DreamVfx.play(list, sfx, sinFx);
   return 0;
 }
 
@@ -1062,24 +1083,36 @@ function hasSunAfterglow(hand, round) {
 
 function faceHtml(c, round, picked, opts) {
   const o = opts || {};
+  const isSinC = engIsSin(c);
   const m = CardArt.meta(c.blank ? 'BLANK' : c.type);
-  const cold = !o.ignoreCd && !c.blank && !isPlayable(c, round);
-  const qClass = c.blank ? 'q-blank' : (c.q === '普' ? 'q-pu' : c.q === '金' ? 'q-jin' : 'q-cai');
+  const sinCanCast = isSinC && !!o.meHand && engCanMeCastSin();
+  const cold = !o.ignoreCd && !c.blank && (!isSinC || sinCanCast) && !isPlayable(c, round);
+  const sinLocked = isSinC && !!o.meHand && phase !== 'discard' && !sinCanCast;
+  const qClass = c.blank ? 'q-blank' : isSinC ? 'q-sin' : (c.q === '普' ? 'q-pu' : c.q === '金' ? 'q-jin' : 'q-cai');
   const suitCls = c.blank ? '' : (' s-' + m.key);
-  const afterglow = !o.ignoreCd && !c.blank && !cold && !isCai(c) && c.type === '☀️' && !!o.sunGlow;
-  const qLbl = c.blank ? '空' : c.q;
+  const afterglow = !o.ignoreCd && !c.blank && !cold && !isCai(c) && !isSinC && c.type === '☀️' && !!o.sunGlow;
+  const qLbl = c.blank ? '空' : isSinC ? '罪' : c.q;
+  const sinTip = isSinC && window.RogueEngine && RogueEngine.SIN_MAP && RogueEngine.SIN_MAP[c.type]
+    ? (' title="' + escT('【原罪·' + c.type + '】' + RogueEngine.SIN_MAP[c.type].desc
+      + (o.meHand
+        ? (sinCanCast ? '（禁果破戒已解封：可打出触发原罪技能；代价：打出后须手弃 1 张牌，冷却 3 回合）' : '（已封印于手牌：不可打出，可弃置或保留以阻止敌方再抽）')
+        : '')) + '"')
+    : '';
 
-  /* 普卡、金卡与空白卡均不显示底部文字，只留彩卡底部的两字技能短名丝带 */
+  /* 普卡、金卡与空白卡均不显示底部文字；彩卡留两字技能短名，罪牌留原罪中文名 */
   return '<div class="card ' + qClass + suitCls
-    + (cold ? ' cold' : '') + (picked ? ' pick' : '') + (afterglow ? ' is-afterglow' : '')
-    + '" data-id="' + escT(c.id) + '">'
+    + (cold ? ' cold' : '') + (sinLocked ? ' is-sin-locked' : '') + (sinCanCast && !cold ? ' is-sin-unsealed' : '') + (picked ? ' pick' : '') + (afterglow ? ' is-afterglow' : '')
+    + '" data-id="' + escT(c.id) + '"' + sinTip + '>'
     + '<div class="card-corner"><span class="card-pts">' + c.pts + '</span><span class="card-q">' + qLbl + '</span></div>'
     + (cold ? '<span class="card-cd">❄' + cdLeft(c, round) + '</span>' : '')
+    + (sinLocked ? '<span class="card-sin-seal">封</span>' : (sinCanCast && !cold ? '<span class="card-sin-cast">破</span>' : ''))
     + (afterglow ? '<span class="card-glow-pill">余晖</span>' : '')
-    + '<div class="card-emblem">' + CardArt.cardEmblemSvg(c.blank ? 'BLANK' : c.type, c.q) + '</div>'
-    + (c.q === '彩'
-      ? '<div class="card-skill-tag"><span>' + escT(SKILL_SHORT[c.type] || '') + '</span></div>'
-      : '')
+    + '<div class="card-emblem">' + CardArt.cardEmblemSvg(c.blank ? 'BLANK' : c.type, isSinC ? '罪' : c.q) + '</div>'
+    + (isSinC
+      ? '<div class="card-skill-tag is-sin"><span>' + escT(c.type) + '</span></div>'
+      : c.q === '彩'
+        ? '<div class="card-skill-tag"><span>' + escT(SKILL_SHORT[c.type] || '') + '</span></div>'
+        : '')
     + '</div>';
 }
 
@@ -1129,7 +1162,9 @@ function paintTacticalBar() {
     bar.classList.add('is-warn');
     left.innerHTML = dw === 'moon'
       ? '<b>🌙 对方的月亮强制弃置</b>：请挑选 <b>' + dn + '</b> 张特殊牌回牌堆（已预选点数最低）'
-      : '<b>手牌超出 ' + engHandCap(g) + ' 张上限</b>：请挑选 <b>' + dn + '</b> 张特殊牌回牌堆（已预选点数最低）';
+      : dw === 'sin_cost'
+        ? '<b>❖ 禁果破戒代价</b>：打出罪牌后须手动弃置 <b>' + dn + '</b> 张特殊牌回牌堆（已预选点数最低）'
+        : '<b>手牌超出 ' + engHandCap(g) + ' 张上限</b>：请挑选 <b>' + dn + '</b> 张特殊牌回牌堆（已预选点数最低）';
     right.innerHTML = '<span class="dc-tac-badge is-danger">已选 ' + sel.length + ' / ' + dn + '</span>';
     return;
   }
@@ -1150,7 +1185,9 @@ function paintTacticalBar() {
     const c = picked[0];
     const m = CardArt.meta(c.blank ? 'BLANK' : c.type);
     const badges = [];
-    if (isCai(c)) {
+    if (engIsSin(c)) {
+      badges.push('<span class="dc-tac-badge is-danger">❖ 禁果破戒：打出须手弃 1 张 · 冷却 3</span>');
+    } else if (isCai(c)) {
       if (c.type === '☘️') badges.push('<span class="dc-tac-badge is-muted">搭档彩卡时 +1 点</span>');
       else if (c.type === '༄') badges.push('<span class="dc-tac-badge is-muted">搭档非彩卡削对方点（同风 −2）</span>');
       else if (c.type === '☕️') badges.push('<span class="dc-tac-badge is-muted">搭档非彩卡败局保底回手</span>');
@@ -1179,6 +1216,10 @@ function paintTacticalBar() {
       estPts += rMods.firstRoundBonus;
       tags.push('<span class="dc-tac-badge is-glow">⚡ 先声夺人 +' + rMods.firstRoundBonus + '</span>');
     }
+    if (g._rogue && g._rogue.godsGlimpseActive) {
+      estPts += 2;
+      tags.push('<span class="dc-tac-badge is-glow">👁️ 神明的瞥视 +2</span>');
+    }
     if (rMods.blankBonus > 0 && picked.some((c) => c.blank)) {
       estPts += rMods.blankBonus;
       tags.push('<span class="dc-tac-badge is-glow">🌸 留白生花 +' + rMods.blankBonus + '</span>');
@@ -1186,6 +1227,18 @@ function paintTacticalBar() {
     if (rMods.goldFastCd && picked.some((c) => !c.blank && c.q === '金')) {
       picked.forEach((c) => { if (!c.blank && c.q === '金') cdMap.set(c, 0); });
       tags.push('<span class="dc-tac-badge is-glow">❄️ 金卡零冷却</span>');
+    }
+    if (rMods.sinWeightPower && window.RogueEngine && typeof RogueEngine.effectiveSinCountOf === 'function') {
+      const swBonus = Math.min(2, Math.floor(RogueEngine.effectiveSinCountOf(g) / 3));
+      if (swBonus > 0) {
+        estPts += swBonus;
+        tags.push('<span class="dc-tac-badge is-glow">♛ 负罪冠冕 +' + swBonus + '</span>');
+      }
+    }
+    const pickedSinN = picked.filter((c) => engIsSin(c)).length;
+    if (pickedSinN > 0) {
+      picked.forEach((c) => { if (engIsSin(c)) cdMap.set(c, 3); });
+      tags.push('<span class="dc-tac-badge is-danger">❖ 破戒代价：手弃 ' + pickedSinN + ' 张 · 罪冷却 3</span>');
     }
   }
 
@@ -1214,7 +1267,7 @@ function paintTacticalBar() {
       if (!isCai(pc) || (rMods && rMods.coffeeAnyKeep)) tags.push('<span class="dc-tac-badge">☕️ 败局保底回手</span>');
       else tags.push('<span class="dc-tac-badge is-muted">☕️ 彩卡搭档（不回手）</span>');
     } else if (c.type === '☀️') {
-      const drawN = 1 + (rMods ? rMods.sunExtraDraw : 0);
+      const drawN = 1 + (rMods && rMods.suitTier && (rMods.suitTier['☀️'] | 0) >= 3 ? 1 : 0);
       tags.push('<span class="dc-tac-badge">☀️ 抽 ' + drawN + ' 张</span>');
     } else if (c.type === '🌙') {
       tags.push('<span class="dc-tac-badge">🌙 令对方弃 1 张</span>');
@@ -1236,8 +1289,9 @@ function paintTacticalBar() {
   const willSunDraw = hasCai(picked, '☀️') || (sunGlow && picked.some((c) => !c.blank && !isCai(c) && c.type === '☀️'));
   if (!willDrawNext && !willSunDraw && !hasCai(picked, '☂')) {
     let nextPlayable = 0;
+    const allowMeSin = !!(rMods && rMods.sinForbiddenCast);
     for (const c of g.me.hand) {
-      if (c.blank) continue;
+      if (c.blank || (engIsSin(c) && !allowMeSin)) continue;
       if (picked.indexOf(c) >= 0) {
         let L = cdMap.has(c) ? cdMap.get(c) : c.cdL;
         if (!cdMap.has(c) && rMods && rMods.caiFastCd && isCai(c)) L = Math.max(1, L - rMods.caiFastCd);
@@ -1428,7 +1482,7 @@ function paintSkillPop() {
   const picked = [];
   for (const i of sel) {
     const c = g.me.hand[i];
-    if (!c || c.blank || c.q !== '彩') continue;
+    if (!c || c.blank || (c.q !== '彩' && !engIsSin(c))) continue;
     if (!picked.some((x) => x.id === c.id)) picked.push(c);
   }
   if (!picked.length || phase === 'ready' || phase === 'over') {
@@ -1436,13 +1490,18 @@ function paintSkillPop() {
     pop.innerHTML = '';
     return;
   }
-  pop.innerHTML = picked.map((c) =>
-    '<div class="sp-row"><b>' + CardArt.miniIconSvg(c.type) + ' ' + escT(SKILL[c.type] || '彩卡')
-    + '</b><span>' + escT(SKILL_DESC[c.type] || '') + '</span></div>'
-  ).join('');
+  pop.innerHTML = picked.map((c) => {
+    if (engIsSin(c)) {
+      const sd = window.RogueEngine && RogueEngine.SIN_MAP ? RogueEngine.SIN_MAP[c.type] : null;
+      return '<div class="sp-row"><b>' + CardArt.miniIconSvg(c.type) + ' 原罪·' + escT(c.type)
+        + '</b><span>' + escT(sd ? sd.desc : '') + '（禁果破戒：打出须手弃 1 张，冷却 3 回合）</span></div>';
+    }
+    return '<div class="sp-row"><b>' + CardArt.miniIconSvg(c.type) + ' ' + escT(SKILL[c.type] || '彩卡')
+      + '</b><span>' + escT(SKILL_DESC[c.type] || '') + '</span></div>';
+  }).join('');
   pop.className = 'skill-pop on';
   try {
-    const el = document.querySelector('#meHand .card.pick.q-cai');
+    const el = document.querySelector('#meHand .card.pick.q-cai, #meHand .card.pick.q-sin');
     const box = pop.parentElement;
     if (el && box) {
       const r = el.getBoundingClientRect(), br = box.getBoundingClientRect(), pr = pop.getBoundingClientRect();
@@ -1604,20 +1663,52 @@ function paintRogueOppBar() {
   if ($('rogueOppAi')) $('rogueOppAi').textContent = aiLbl + ' AI';
   if ($('rogueOppPack')) $('rogueOppPack').textContent = '卡包火种 ' + (info.packIds ? info.packIds.length : 0) + ' 张';
 
-  /* 敌方名下：专放本战敌方随机词条（带回合触发脉冲提示） */
+  /* 敌方名下：专放本战敌方随机词条 + 敌方罪牌状态([暴怒]/[怠惰]) */
+  const bSt = info.bState || {};
+  const curR = (g && g.round) || 1;
+  const wrathLeft = Math.max(0, (bSt.wrathUntil || 0) - curR + 1);
+  const slothLeft = Math.max(0, (bSt.slothUntil || 0) - curR + 1);
+  const aiSlothLeft = Math.max(0, (bSt.aiSlothUntil || 0) - curR + 1);
+  const meWrathLeft = Math.max(0, (bSt.meWrathUntil || 0) - curR + 1);
+
   const afEl = $('rogueOppAffixes');
   if (afEl && window.RogueMode && typeof RogueMode.affixesStripHtml === 'function') {
     const aiSpecCnt = g && g.ai ? specOf(g.ai.hand).length : 0;
-    const ah = info.enemyAffixes && info.enemyAffixes.length
-      ? RogueMode.affixesStripHtml(info.enemyAffixes, { round: g.round || 0, aiSpec: aiSpecCnt })
+    const shownAffixes = (info.allEnemyAffixes && info.allEnemyAffixes.length) ? info.allEnemyAffixes : info.enemyAffixes;
+    const baseAh = shownAffixes && shownAffixes.length
+      ? RogueMode.affixesStripHtml(shownAffixes, { round: curR, aiSpec: aiSpecCnt, nullified: info.nullifiedAffixes })
       : '';
+    const oppSinPills =
+      (wrathLeft > 0
+        ? '<span class="rg-sin-status is-wrath" title="愤怒罪牌赋予的[暴怒]状态：每回合总点数 +2（不可被鲸渊封锁）">🔥 暴怒 +2 · 剩 ' + wrathLeft + ' 回合</span>'
+        : '')
+      + (aiSlothLeft > 0
+        ? '<span class="rg-sin-status is-sloth" title="我方懒惰罪牌赋予的[怠惰]状态：敌方除回合补牌外无法以任何方式获牌">⚓ 敌方怠惰（禁获牌）· 剩 ' + aiSlothLeft + ' 回合</span>'
+        : '');
+    const ah = baseAh && oppSinPills
+      ? baseAh.replace(/<\/div>$/, oppSinPills + '</div>')
+      : oppSinPills
+        ? ('<div class="rg-affix-list">' + oppSinPills + '</div>')
+        : baseAh;
     if (afEl._html !== ah) { afEl.innerHTML = ah; afEl._html = ah; }
     afEl.hidden = !ah;
   }
 
-  /* 我方手牌胶囊下方：专放我方已持梦境祝福、流派与「世界」 */
+  /* 我方手牌胶囊下方：专放我方已持梦境祝福、流派、「世界」「罪孽」及我方罪牌状态([怠惰]/[暴怒]) */
   if (mineRelEl && window.RogueMode) {
-    const rh = info.relics && info.relics.length ? RogueMode.relicsStripHtml(info.relics) : '';
+    const baseRh = info.relics && info.relics.length ? RogueMode.relicsStripHtml(info.relics, info.spentRelics) : '';
+    const meSinPills =
+      (meWrathLeft > 0
+        ? '<span class="rg-sin-status is-wrath is-me-wrath" title="我方愤怒罪牌赋予的[暴怒]状态：每回合总点数 +2">🔥 我方暴怒 +2 · 剩 ' + meWrathLeft + ' 回合</span>'
+        : '')
+      + (slothLeft > 0
+        ? '<span class="rg-sin-status is-sloth" title="懒惰罪牌赋予的[怠惰]状态：除回合补牌外无法以任何方式获牌（不可被鲸渊封锁）">⚓ 怠惰（禁获牌）· 剩 ' + slothLeft + ' 回合</span>'
+        : '');
+    const rh = baseRh && meSinPills
+      ? baseRh.replace('<div class="rg-relics-list">', '<div class="rg-relics-list">' + meSinPills)
+      : meSinPills
+        ? ('<div class="rg-relics-list">' + meSinPills + '</div>')
+        : baseRh;
     if (mineRelEl._html !== rh) { mineRelEl.innerHTML = rh; mineRelEl._html = rh; }
     mineRelEl.hidden = !rh;
   }
@@ -1943,7 +2034,7 @@ function render() {
     if (handEl._html !== bkHtml) { handEl.innerHTML = bkHtml; handEl._html = bkHtml; }
     setHand('meBlank', blanks.map((p) => faceHtml(p[0], r, false)).join(''));
   } else {
-    setHand('meHand', specials.map((p) => faceHtml(p[0], r, sel.indexOf(p[1]) >= 0, { sunGlow })).join(''));
+    setHand('meHand', specials.map((p) => faceHtml(p[0], r, sel.indexOf(p[1]) >= 0, { sunGlow, meHand: true })).join(''));
     setHand('meBlank', blanks.map((p) => faceHtml(p[0], r, sel.indexOf(p[1]) >= 0)).join(''));
   }
 
@@ -1991,7 +2082,11 @@ function render() {
   } else if (phase === 'discard') {
     const dn = engDiscardNeed(g), dw = engDiscardWhy(g);
     noticeHtml = '<div class="dc-chronicle-banner is-danger">'
-      + (dw === 'moon' ? '<b>🌙 对方的月亮：</b>请弃置 <b>' + dn + '</b> 张特殊牌' : '<b>超出上限：</b>请弃置 <b>' + dn + '</b> 张特殊牌')
+      + (dw === 'moon'
+        ? '<b>🌙 对方的月亮：</b>请弃置 <b>' + dn + '</b> 张特殊牌'
+        : dw === 'sin_cost'
+          ? '<b>❖ 禁果破戒代价：</b>请手动弃置 <b>' + dn + '</b> 张特殊牌'
+          : '<b>超出上限：</b>请弃置 <b>' + dn + '</b> 张特殊牌')
       + '</div>';
   }
   const fullLogHtml = noticeHtml
@@ -2202,7 +2297,7 @@ function onPick(id) {
     if (phase !== 'discard') return;
     sel.shift();
   }
-  if (phase === 'select' && !isPlayable(g.me.hand[i], g.round)) return;
+  if (phase === 'select' && !engIsPlayableMe(g.me.hand[i], g.round)) return;
   if (phase === 'discard' && g.me.hand[i].blank) return;
   sel.push(i);
   sfx('pick');
@@ -2290,7 +2385,11 @@ function paintChronicleOnly() {
   } else if (phase === 'discard') {
     const dn = engDiscardNeed(g), dw = engDiscardWhy(g);
     noticeHtml = '<div class="dc-chronicle-banner is-danger">'
-      + (dw === 'moon' ? '<b>🌙 对方的月亮：</b>请弃置 <b>' + dn + '</b> 张特殊牌' : '<b>超出上限：</b>请弃置 <b>' + dn + '</b> 张特殊牌')
+      + (dw === 'moon'
+        ? '<b>🌙 对方的月亮：</b>请弃置 <b>' + dn + '</b> 张特殊牌'
+        : dw === 'sin_cost'
+          ? '<b>❖ 禁果破戒代价：</b>请手动弃置 <b>' + dn + '</b> 张特殊牌'
+          : '<b>超出上限：</b>请弃置 <b>' + dn + '</b> 张特殊牌')
       + '</div>';
   }
   const fullLogHtml = noticeHtml
@@ -2318,7 +2417,7 @@ function paintChronicleOnly() {
    第 4 拍 (+580ms收牌)  ：直接在原卡槽切 class 做滑移/咖啡弹回，动画结束后一次性干净刷新进入下回合 */
 function playPair() {
   const mine = sel.map((i) => g.me.hand[i]);
-  if (mine.some((c) => !isPlayable(c, g.round))) return;
+  if (mine.some((c) => !engIsPlayableMe(c, g.round))) return;
 
   const snap = {
     handMe: g.me.hand.slice(), handAi: g.ai.hand.slice(),
@@ -2378,6 +2477,7 @@ function playPair() {
         const shortCards = (arr) => arr.map((c) => c.blank ? '空白' : c.type + c.q).join(' ');
         const fxTxt = (res.sk || []).map((x) => (x.side === 'me' ? '我方' : '对方') + '·'
           + (x.name === SKILL[x.type] ? (SKILL_SHORT[x.type] || x.name) : x.name));
+        if (res.sinFx && res.sinFx.type) fxTxt.push('罪·' + res.sinFx.type);
         g.blocks.unshift({ r: g.round, m: shortCards(mine), mp: res.pP, t: shortCards(theirs), tp: res.aP, fx: fxTxt, res: res.result });
         if (g.blocks.length > 16) g.blocks.length = 16;
 
@@ -2411,9 +2511,9 @@ function playPair() {
           document.querySelectorAll('#aiSlots .slot').forEach((el) => el.classList.add('is-win'));
         }
 
-        /* 触发融合版特效（仅最高优先级 1 个），并返回从容观赏时长 */
-        const vfxDur = paintSkillFx(res.sk);
-        const holdMs = vfxDur > 0 ? Math.max(900, vfxDur - 140) : 780;
+        /* 触发融合版特效（若有彩卡+罪牌同时触发，自动按「先彩卡、后罪牌」两段接力播放！） */
+        const vfxDur = paintSkillFx(res.sk, res.sinFx);
+        const holdMs = vfxDur > 0 ? Math.max(900, vfxDur - 120) : 780;
 
         /* 角色茶桌：触发本命彩卡或每回合分出胜负时亮起顶部大号对话气泡（带打字机与光晕脉冲） */
         if (isTeaMatch()) {
@@ -2922,8 +3022,14 @@ if (/^(localhost|127\.0\.0\.1|::1)$/.test(location.hostname || '')) {
       const val = devFx.value;
       if (!val) return;
       const parts = val.split('|');
-      const type = parts[0], side = parts[1] || 'me';
-      paintSkillFx([{ side, type, name: SKILL[type] || '' }]);
+      if (parts[0] === 'sin') {
+        const skey = parts[1] || 'pride';
+        const chainCai = parts[2] ? [{ side: 'me', type: parts[2], name: SKILL[parts[2]] || '' }] : [];
+        paintSkillFx(chainCai, { side: 'ai', sinKey: skey });
+      } else {
+        const type = parts[0], side = parts[1] || 'me';
+        paintSkillFx([{ side, type, name: SKILL[type] || '' }]);
+      }
       devFx.value = '';
     });
   }
