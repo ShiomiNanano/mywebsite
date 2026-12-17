@@ -5615,6 +5615,149 @@ html.hard .rg-shrine-art img {
   transform: none !important;
   filter: saturate(0.7);
 }
+/* 防误触：点击祝福卡本体时的选中发光边框高亮（不直接领取，须点「收下此祝福 →」） */
+.rg-rew-card.is-focused:not(.is-claimed) {
+  transform: translateY(-6px);
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--accent) 32%, transparent),
+    0 0 26px -2px color-mix(in srgb, var(--accent) 55%, transparent),
+    var(--shadow-lg);
+}
+.rg-rew-card.is-focused:not(.is-claimed)::before {
+  border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+}
+.rg-rew-card.is-rule.is-focused:not(.is-claimed) {
+  border-color: var(--hanko);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--hanko) 30%, transparent),
+    0 0 26px -2px color-mix(in srgb, var(--hanko) 52%, transparent),
+    var(--shadow-lg);
+}
+.rg-rew-card.is-supply.is-focused:not(.is-claimed) {
+  border-color: var(--warm);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--warm) 32%, transparent),
+    0 0 26px -2px color-mix(in srgb, var(--warm) 54%, transparent),
+    var(--shadow-lg);
+}
+.rg-rew-card.is-suit.is-focused:not(.is-claimed) {
+  border-color: var(--suit-acc, var(--accent));
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--suit-acc, var(--accent)) 32%, transparent),
+    0 0 28px -2px color-mix(in srgb, var(--suit-acc, var(--accent)) 56%, transparent),
+    var(--shadow-lg);
+}
+.rg-rew-card.is-sin-relic.is-focused:not(.is-claimed) {
+  border-color: #d4384e;
+  box-shadow:
+    0 0 0 3px rgba(212, 56, 78, 0.34),
+    0 0 28px -2px rgba(196, 36, 58, 0.58),
+    var(--shadow-lg);
+}
+.rg-rew-card.is-focused:not(.is-claimed) .rg-rew-pick-btn {
+  background: var(--accent);
+  color: #fffdf8;
+  box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--accent) 65%, transparent);
+}
+.rg-rew-card.is-rule.is-focused:not(.is-claimed) .rg-rew-pick-btn { background: var(--hanko); color: #fffdf8; }
+.rg-rew-card.is-supply.is-focused:not(.is-claimed) .rg-rew-pick-btn { background: var(--warm); color: #fffdf8; }
+.rg-rew-card.is-suit.is-focused:not(.is-claimed) .rg-rew-pick-btn { background: var(--suit-acc, var(--accent)); color: #fffdf8; }
+.rg-rew-card.is-sin-relic.is-focused:not(.is-claimed) .rg-rew-pick-btn {
+  background: linear-gradient(135deg, #8e1d30, #c43248);
+  color: #fff6ea;
+}
+
+/* 神龛行囊速览胶囊按钮 & 弹窗 */
+.rg-shrine-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.rg-deck-peek-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--surface-solid) 88%, transparent);
+  border: 1.3px solid color-mix(in srgb, var(--warm) 54%, var(--line-strong));
+  box-shadow: 0 6px 16px -8px rgba(132, 92, 28, 0.34);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  cursor: pointer;
+  transition: transform 180ms var(--ease-spring), border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+}
+.rg-deck-peek-pill svg { color: var(--warm); flex: 0 0 auto; }
+.rg-deck-peek-pill b {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  background: color-mix(in srgb, var(--warm) 16%, transparent);
+  color: #945d10;
+  font-variant-numeric: tabular-nums;
+}
+html[data-mood="night"] .rg-deck-peek-pill b { color: #f6d48a; }
+.rg-deck-peek-pill:hover {
+  transform: translateY(-1px);
+  border-color: var(--warm);
+  background: var(--surface-solid);
+  box-shadow: 0 10px 22px -8px rgba(164, 114, 30, 0.44);
+}
+.rg-dp-modal-card { max-width: 760px; }
+.rg-dp-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+}
+.rg-dp-meta .rg-end-deck-counts .is-sin {
+  background: rgba(168, 34, 54, 0.16);
+  color: #a62438;
+  border: 1px solid rgba(186, 48, 68, 0.36);
+}
+html[data-mood="night"] .rg-dp-meta .rg-end-deck-counts .is-sin { color: #f4aab4; }
+.rg-dp-suits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rg-dp-suit {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  border: 1px solid color-mix(in srgb, var(--suit-acc, var(--line)) 42%, var(--line));
+  background: color-mix(in srgb, var(--suit-acc, var(--surface-solid)) 10%, var(--surface-solid));
+  color: var(--ink);
+}
+.rg-dp-suit.is-zero {
+  opacity: 0.46;
+  filter: grayscale(0.75);
+  border-style: dashed;
+}
+.rg-dp-suit i { display: inline-flex; width: 14px; height: 14px; color: var(--suit-acc, var(--ink-2)); }
+.rg-dp-suit i svg { width: 14px; height: 14px; display: block; }
+.rg-dp-suit b { font-weight: 600; }
+.rg-dp-suit em { font-style: normal; font-weight: 700; color: var(--suit-acc, var(--ink-2)); font-variant-numeric: tabular-nums; }
+.rg-dp-scroll { max-height: 50vh; }
+.rg-dp-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 4px 2px;
+}
+.rg-dp-cards .rg-card { cursor: default; }
 .rg-rew-claimed-stamp {
   position: absolute;
   top: 44px;

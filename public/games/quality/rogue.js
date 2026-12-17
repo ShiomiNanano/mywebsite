@@ -4432,6 +4432,7 @@ window.RogueMode = (function () {
     const hasRerollCandidates = RELICS.some((r) => isRelicEligible(r, run, blockedNow));
 
     const refreshSvg = '<svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.2 10a6.2 6.2 0 1 1-1.6-4.2"/><path d="M16.5 3.8v3.6h-3.6"/></svg>';
+    const deckPeekSvg = '<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="9.5" height="13" rx="1.8" transform="rotate(-7 8 11)"/><rect x="7.2" y="3.2" width="9.5" height="13" rx="1.8" transform="rotate(6 12 10)"/></svg>';
     const node = nodeOf(run.act, run.nodeIdx);
     const cardsHtml = run.rewardChoices.map((id, idx) => {
       const r = RELIC_MAP[id];
@@ -4449,7 +4450,7 @@ window.RogueMode = (function () {
           + '</div>'
         : '';
 
-      return '<article class="rg-rew-card is-' + r.cat + (r.isSinRelic ? ' is-sin-relic' : '') + (isSuit ? (' s-' + r.suitKey + ' tier-' + r.tier) : '') + (isPicked ? ' is-claimed' : '') + flipCls + '"' + suitStyle + ' data-relic="' + esc(r.id) + '" tabindex="' + (isPicked ? '-1' : '0') + '" role="button" aria-label="选择祝福：' + esc(r.name) + '">'
+      return '<article class="rg-rew-card is-' + r.cat + (r.isSinRelic ? ' is-sin-relic' : '') + (isSuit ? (' s-' + r.suitKey + ' tier-' + r.tier) : '') + (isPicked ? ' is-claimed' : '') + flipCls + '"' + suitStyle + ' data-relic="' + esc(r.id) + '" tabindex="' + (isPicked ? '-1' : '0') + '" aria-label="预览祝福：' + esc(r.name) + '（点击下方按钮确认收下）">'
         + '<span class="rg-rew-corner tl" aria-hidden="true"></span>'
         + '<span class="rg-rew-corner tr" aria-hidden="true"></span>'
         + '<span class="rg-rew-corner bl" aria-hidden="true"></span>'
@@ -4478,6 +4479,29 @@ window.RogueMode = (function () {
     }).join('');
     justRerolledSlot = -1;
 
+    /* 构建「查看当前行囊（手牌 + 牌包）」弹窗内容，方便玩家对照花色与品质精准挑祝福 */
+    const ownedAllIds = sortCardIds(allOwnedIds(run));
+    let dpCai = 0, dpJin = 0, dpPu = 0, dpSin = 0;
+    const dpSuitCounts = countOwnedSuits(run);
+    ownedAllIds.forEach((cid) => {
+      const c = RE.cardFromId(cid);
+      if (!c) return;
+      if (c.sin || c.q === '罪') dpSin++;
+      else if (c.q === '彩') dpCai++;
+      else if (c.q === '金') dpJin++;
+      else dpPu++;
+    });
+    const dpSuitStripHtml = Object.keys(SUIT_META).map((sym) => {
+      const sm = SUIT_META[sym];
+      const cnt = dpSuitCounts[sym] || 0;
+      const ico = window.CardArt ? CardArt.miniIconSvg(sym) : esc(sym);
+      return '<span class="rg-dp-suit' + (cnt > 0 ? ' has-any' : ' is-zero') + '" style="--suit-acc:' + sm.accent + '" title="' + esc(sm.label) + ' ' + cnt + ' 张">'
+        + '<i aria-hidden="true">' + ico + '</i><b>' + esc(sm.label) + '</b><em>×' + cnt + '</em></span>';
+    }).join('');
+    const dpCardsHtml = ownedAllIds.length
+      ? ownedAllIds.map((cid) => cardTileHtml(cid, 'disabled', 'is-no-flip')).join('')
+      : '<div class="rg-zone-empty">当前行囊暂无卡牌</div>';
+
     const multiBannerHtml = totalPicks > 1
       ? '<div class="rg-shrine-bonus-bar"><strong>✦ 星辰之愿生效中！</strong><span>本座神龛共可挑选 <b>' + totalPicks + '</b> 项祝福（还可再选 <b>' + picksLeft + '</b> 项）</span></div>'
       : '';
@@ -4490,11 +4514,34 @@ window.RogueMode = (function () {
       + '<div class="rg-shrine-copy">'
       + '<span class="rg-kicker">REWARD SHRINE · ' + esc(node.label) + '</span>'
       + '<h2>' + esc(node.name) + ' · 梦境馈赠</h2>'
+      + '<div class="rg-shrine-tools">'
+      + '<button type="button" class="rg-deck-peek-pill" id="rgShrineDeckBtn" title="查看当前手牌与牌包中的全部卡牌，便于对照挑选祝福">'
+      + deckPeekSvg + '<span>查看当前行囊</span><b>' + ownedAllIds.length + ' 张</b>'
+      + '</button>'
+      + '</div>'
       + '</div>'
       + '</section>'
       + multiBannerHtml
       + '<div class="rg-rew-grid">' + cardsHtml + '</div>'
       + '<section class="rg-relics-box"><h4>当前已持祝福与流派（' + run.relics.length + ' 枚）</h4>' + relicsStripHtml(run.relics, run) + '</section>'
+      + '<div class="rg-rules-modal" id="rgDeckPeekModal" role="dialog" aria-modal="true" aria-labelledby="rgDeckPeekTitle" hidden>'
+      + '<div class="rg-rm-card rg-dp-modal-card">'
+      + '<div class="rg-rm-head">'
+      + '<div><span class="rg-kicker">CURRENT DECK · 手牌 + 牌包</span><h3 id="rgDeckPeekTitle">当前行囊总览（共 ' + ownedAllIds.length + ' 张）</h3></div>'
+      + '<button type="button" class="rg-rm-close" id="rgDeckPeekCloseBtn" aria-label="关闭行囊总览">✕</button>'
+      + '</div>'
+      + '<div class="rg-dp-meta">'
+      + '<div class="rg-end-deck-counts">'
+      + (dpCai ? '<span class="is-cai">彩 ×' + dpCai + '</span>' : '')
+      + (dpJin ? '<span class="is-jin">金 ×' + dpJin + '</span>' : '')
+      + (dpPu ? '<span class="is-pu">普 ×' + dpPu + '</span>' : '')
+      + (dpSin ? '<span class="is-sin">罪 ×' + dpSin + '</span>' : '')
+      + '</div>'
+      + '<div class="rg-dp-suits">' + dpSuitStripHtml + '</div>'
+      + '</div>'
+      + '<div class="rg-cx-scroll rg-dp-scroll"><div class="rg-dp-cards">' + dpCardsHtml + '</div></div>'
+      + '<div class="rg-rm-foot"><button type="button" class="dc-btn-primary" id="rgDeckPeekOkBtn">收起行囊</button></div>'
+      + '</div></div>'
       + '</div>';
 
     hostEl.querySelectorAll('[data-reroll]').forEach((btn) => {
@@ -4510,16 +4557,43 @@ window.RogueMode = (function () {
         claimReward(btn.getAttribute('data-pick-relic'));
       });
     });
-    hostEl.querySelectorAll('.rg-rew-card[data-relic]').forEach((card) => {
+    /* 防误触：点击祝福卡本体仅切换选中边框发光高亮，必须点击「收下此祝福 →」按钮才会真正领取！ */
+    const allRewardCards = hostEl.querySelectorAll('.rg-rew-card[data-relic]');
+    allRewardCards.forEach((card) => {
       if (card.classList.contains('is-claimed')) return;
-      card.addEventListener('click', () => claimReward(card.getAttribute('data-relic')));
+      const toggleFocus = () => {
+        const wasFocused = card.classList.contains('is-focused');
+        allRewardCards.forEach((c) => c.classList.remove('is-focused'));
+        if (!wasFocused) card.classList.add('is-focused');
+        playSfx('ui');
+      };
+      card.addEventListener('click', toggleFocus);
       card.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          claimReward(card.getAttribute('data-relic'));
+          toggleFocus();
         }
       });
     });
+
+    /* 行囊速览弹窗开关 */
+    const dpModal = hostEl.querySelector('#rgDeckPeekModal');
+    const openDp = () => {
+      if (!dpModal) return;
+      dpModal.hidden = false;
+      requestAnimationFrame(() => dpModal.classList.add('is-open'));
+      playSfx('ui');
+    };
+    const closeDp = () => {
+      if (!dpModal || dpModal.hidden) return;
+      dpModal.classList.remove('is-open');
+      setTimeout(() => { if (dpModal && !dpModal.classList.contains('is-open')) dpModal.hidden = true; }, 180);
+    };
+    hostEl.querySelector('#rgShrineDeckBtn')?.addEventListener('click', openDp);
+    hostEl.querySelector('#rgDeckPeekCloseBtn')?.addEventListener('click', closeDp);
+    hostEl.querySelector('#rgDeckPeekOkBtn')?.addEventListener('click', closeDp);
+    dpModal?.addEventListener('click', (e) => { if (e.target === dpModal) closeDp(); });
+
     hostEl.querySelector('#rgBackTitleBtn')?.addEventListener('click', () => (run.isTutorial ? exitTutorial() : openTitle()));
     hostEl.querySelectorAll('[data-exit-tutorial]').forEach((b) => b.addEventListener('click', exitTutorial));
   }
