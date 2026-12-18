@@ -28,7 +28,7 @@ window.RogueMode = (function () {
         { type: 'workshop', label: '1-4', name: '雾港调梦亭' },
         { type: 'elite',    label: '1-5', name: '守渊巡夜者',   ai: 'hard',      recipe: ['金', '金', '普', '普'] },
         { type: 'reward',   label: '1-6', name: '灯塔赠礼' },
-        { type: 'boss',     label: '1-7', name: '汐凪潮主',     ai: 'nightmare', recipe: ['金', '金', '金', '金'] }
+        { type: 'boss',     label: '1-7', name: '千岛神社 · 神尾雪', ai: 'nightmare', recipe: ['金', '金', '金', '金'] }
       ]
     },
     {
@@ -96,7 +96,7 @@ window.RogueMode = (function () {
         { type: 'workshop', label: '1-4', name: '雾港调梦亭' },
         { type: 'elite',    label: '1-5', name: '守渊巡夜者',   ai: 'hard',      recipe: ['金', '金', '金', '普', '普'] },
         { type: 'reward',   label: '1-6', name: '灯塔赠礼' },
-        { type: 'boss',     label: '1-7', name: '汐凪潮主',     ai: 'nightmare', recipe: ['金', '金', '金', '金', '普', '普'] }
+        { type: 'boss',     label: '1-7', name: '千岛神社 · 神尾雪', ai: 'nightmare', recipe: ['金', '金', '金', '金', '普', '普'] }
       ]
     },
     {
@@ -161,7 +161,7 @@ window.RogueMode = (function () {
         { type: 'workshop', label: '6-4', name: '余烬锻造炉' },
         { type: 'elite',    label: '6-5', name: '焦土骑卫',     ai: 'hard',      recipe: ['彩', '彩', '金', '金', '金', '金'] },
         { type: 'reward',   label: '6-6', name: '旧世遗珍' },
-        { type: 'boss',     label: '6-7', name: '双日残响王',   ai: 'nightmare', recipe: ['彩', '彩', '彩', '金', '金', '金', '金'] }
+        { type: 'boss',     label: '6-7', name: '归墟旧恨',     ai: 'nightmare', recipe: ['彩', '彩', '彩', '金', '金', '金', '金'] }
       ]
     },
     {
@@ -174,7 +174,7 @@ window.RogueMode = (function () {
         { type: 'workshop', label: '7-4', name: '终末织梦炉' },
         { type: 'elite',    label: '7-5', name: '渊海代行者',   ai: 'hard',      recipe: ['彩', '彩', '彩', '金', '金', '金'] },
         { type: 'reward',   label: '7-6', name: '彼岸终赠' },
-        { type: 'boss',     label: '7-7', name: '星海巨鲸·高维之眼', ai: 'nightmare', recipe: ['彩', '彩', '彩', '彩', '金', '金', '金'] }
+        { type: 'boss',     label: '7-7', name: '塔尔塔洛斯',   ai: 'nightmare', recipe: ['彩', '彩', '彩', '彩', '金', '金', '金'] }
       ]
     }
   ];
@@ -227,18 +227,18 @@ window.RogueMode = (function () {
   const ENEMY_AFFIXES = [
     { id: 'first_strike',    cat: 'atk',    icon: '⚡', name: '先声夺势', desc: '战斗第 1 回合，敌方总点数额外 +1。' },
     { id: 'endgame_surge',   cat: 'atk',    icon: '🌊', name: '残局狂潮', desc: '当敌方特殊手牌 ≤ 4 张时，敌方每回合总点数 +1。' },
-    { id: 'charge_rhythm',   cat: 'atk',    icon: '⏱', name: '蓄力节拍', desc: '每逢第 3、6、9… 回合，敌方本回合总点数 +2（可提前规避）。' },
+    { id: 'charge_rhythm',   cat: 'atk',    icon: '⏱', name: '蓄力节拍', desc: '每在3n回合时，敌方本回合总点数+2。' },
     { id: 'void_form',       cat: 'atk',    icon: '◌', name: '虚空赋形', desc: '敌方打出的「空白」牌本回合额外提供 +1 点。' },
     { id: 'fast_gold_cd',    cat: 'tempo',  icon: '✦', name: '速冷压制', desc: '敌方打出的「金卡」基础冷却 −1 回合。' },
     { id: 'frost_counter',   cat: 'tempo',  icon: '❄', name: '霜冻回击', desc: '敌方每次赢下回合时，随机冻结我方 1 张未冷却特殊牌额外冷却 1 回合。' },
-    { id: 'short_tide',      cat: 'tempo',  icon: '⌛', name: '急促潮汐', desc: '本场补牌窗口 −2 回合（最低 3 回合），节奏极快。', excludes: ['long_mist'] },
-    { id: 'long_mist',       cat: 'tempo',  icon: '🌫', name: '漫长雾夜', desc: '本场补牌窗口 +3 回合，拖入持久消耗战。', excludes: ['short_tide'] },
-    { id: 'silent_open',     cat: 'rule',   icon: '🔇', name: '静默序幕', desc: '第 1 回合双方所有「彩卡」技能暂时失效，仅比拼基础点数。' },
+    { id: 'short_tide',      cat: 'tempo',  icon: '⌛', name: '急促潮汐', desc: '本场补牌窗口 −2 回合。', excludes: ['long_mist'] },
+    { id: 'long_mist',       cat: 'tempo',  icon: '🌫', name: '漫长雾夜', desc: '本场补牌窗口 +3 回合。', excludes: ['short_tide'] },
+    { id: 'silent_open',     cat: 'rule',   icon: '🔇', name: '静默序幕', desc: '第 1 回合双方所有「彩卡」技能暂时失效。' },
     { id: 'iron_guard',      cat: 'rule',   icon: '🛡', name: '护心障壁', desc: '每场前 1 次（首领前 2 次），敌方仅差 1 点落败时强行改判平局。' },
     { id: 'mist_veil',       cat: 'rule',   icon: '👁', name: '迷雾遮蔽', desc: '本场战斗无法观测敌方的「已知牌」。', noBoss: true },
     { id: 'greedy_loot',     cat: 'rule',   icon: '♠', name: '贪婪夺势', desc: '敌方每次赢下回合时，额外从公共牌堆多摸 1 张牌。' },
     { id: 'star_delay',      cat: 'danger', icon: '🌘', name: '星轨迟滞', desc: '我方手牌中全部「彩卡」基础冷却 +1 回合。', danger: true },
-    { id: 'abyss_reinforce', cat: 'danger', icon: '👑', name: '渊海增援', desc: '敌方开局从剩余 64 张牌海额外多抓 1 张随机金卡（严格守恒）。', danger: true }
+    { id: 'abyss_reinforce', cat: 'danger', icon: '👑', name: '渊海增援', desc: '敌方的初始手牌数+1。', danger: true }
   ];
   const AFFIX_MAP = Object.create(null);
   ENEMY_AFFIXES.forEach((a) => { AFFIX_MAP[a.id] = a; });
@@ -299,45 +299,45 @@ window.RogueMode = (function () {
 
   const SUIT_TIER_DEFS = [
     /* ☕️ 温杯 */
-    { suit: '☕️', tier: 1, name: '温杯微醺', desc: '打出 ☕️ 普/金 搭配「空白」落败时，该 ☕️ 牌保底回手；我方打 ☕️ 取得平局，下回合总点数 +1。' },
-    { suit: '☕️', tier: 2, name: '手冲锁香', desc: '我方 ☕️ 金 搭配任意非彩牌落败时必定保底回手；任意 ☕️ 牌保底回手时清除自身冷却。' },
-    { suit: '☕️', tier: 3, name: '双倍特调', desc: '解除 ☕️ 彩 搭档限制（配彩卡败局也保底）；每场战斗前 2 次触发 ☕️ 保底时，搭档牌一并回手！' },
-    { suit: '☕️', tier: 4, name: '白日梦私藏', desc: '我方全部 ☕️ 牌（普/金/彩）败局均可保底回手；每次保底回手额外摸 1 张牌且下回合总点数 +2。' },
+    { suit: '☕️', tier: 1, name: '温杯微醺', desc: '我方的「☕️普」或「☕️金」搭配「空白」使用时，☕️总会回到手牌；我方打出☕️取得平局时，我方下回合的总点数额外+1。' },
+    { suit: '☕️', tier: 2, name: '咖啡锁香', desc: '我方「☕️金」与非「彩卡」搭档使用时，☕️总会回到手牌；任意☕️因回手效果回到手牌时，清除☕️的冷却回合数。' },
+    { suit: '☕️', tier: 3, name: '双倍特调', desc: '我方「☕️彩」与「彩卡」搭档使用时，☕️也能回到手牌；每场战斗限2次：触发☕️的回手效果时，与☕️搭档的牌一同回手。' },
+    { suit: '☕️', tier: 4, name: '白日梦私藏', desc: '我方全部的☕️均可触发回手效果；每次触发☕️的回手效果时，我方从牌堆额外获得1张牌且下回合的总点数额外+2。' },
     /* ☘️ 幸叶 */
-    { suit: '☘️', tier: 1, name: '三叶萌芽', desc: '本回合我方同时打出 2 张 ☘️ 牌（任意品质）时，本回合总点数额外 +1。' },
-    { suit: '☘️', tier: 2, name: '翠叶连击', desc: '我方打出 ☘️ 金（任意搭档）时本回合总点数 +1；与双 ☘️ 效果叠加，火力猛增。' },
-    { suit: '☘️', tier: 3, name: '四叶狂喜', desc: '消除 ☘️ 彩 双彩爆发的重冷却惩罚（3 → 2）；含 ☘️ 回合净胜对手 ≥ 2 点时，下回合总点数延续 +1。' },
-    { suit: '☘️', tier: 4, name: '幸运满溢', desc: '我方全部 ☘️ 牌（普/金/彩）战斗点数永久 +1；打出双 ☘️ 时我方 ☘️ 牌本回合冷却清零！' },
+    { suit: '☘️', tier: 1, name: '三叶萌芽', desc: '我方同时打出任意两张☘️时，本回合的总点数额外+1。' },
+    { suit: '☘️', tier: 2, name: '翠叶连击', desc: '我方打出「☘️金」时，本回合总点数额外+1。' },
+    { suit: '☘️', tier: 3, name: '机遇爆发', desc: '消除我方「☘️彩」与「彩卡」搭档使用时的冷却回合数增加的惩罚；当本回合打出☘️且回合总点数净胜对手 ≥ 2 点时，下回合总点数延续 +1。' },
+    { suit: '☘️', tier: 4, name: '幸运满溢', desc: '我方所有☘️的点数额外+1；我方同时打出两张☘️时，清除☘️的冷却回合数。' },
     /* ༄ 惠风 */
-    { suit: '༄', tier: 1, name: '拂面微风', desc: '我方打出 ༄ 金 时，使对手本回合有效点数 −1（金卡即可轻盈吹散对手点数）。' },
-    { suit: '༄', tier: 2, name: '穿林清风', desc: '同时打出 2 张 ༄ 牌（含普卡）额外使对手点数 −1；且我方 ༄ 金 冷却 −1（零冷却顺滑连吹）。' },
-    { suit: '༄', tier: 3, name: '顺风窃息', desc: '每当我方打出 ༄ 牌并赢下该回合，随机令对手 1 张未冷却特殊牌额外冻结冷却 1 回合。' },
-    { suit: '༄', tier: 4, name: '蒙福飓风', desc: '我方任意 ༄ 牌（含普卡）每张均使对手点数 −1（可与 ༄ 彩叠加），且全部惠风削点无视 🐋 鲸渊封印！' },
+    { suit: '༄', tier: 1, name: '拂面微风', desc: '我方打出「༄ 金」时，使对方本回合的总点数额外-1。' },
+    { suit: '༄', tier: 2, name: '穿林清风', desc: '我方同时打出两张༄时，使对方本回合的总点数额外-1；我方打出的「༄ 金」冷却回合数-1。' },
+    { suit: '༄', tier: 3, name: '顺风窃息', desc: '每当我方打出༄并赢下该回合时，使对方随机1张未冷却的手牌进入冷却。' },
+    { suit: '༄', tier: 4, name: '蒙福飓风', desc: '我方打出的任意༄都会使对方本回合的总点数额外-1。' },
     /* ☀️ 朝晖 */
-    { suit: '☀️', tier: 1, name: '晨光初照', desc: '我方打出 ☀️ 金 且本回合未落败（胜或平）时，立即从牌堆额外摸 1 张牌。' },
-    { suit: '☀️', tier: 2, name: '暖阳微晖', desc: '手牌中有冷却中的 ☀️ 金或 ☀️ 彩时，打出 ☀️ 普 也能触发「小余晖」摸 1 张牌且本回合总点数 +1。' },
-    { suit: '☀️', tier: 3, name: '烈日共鸣', desc: '我方所有 ☀️ 触发的抽牌（朝晖/余晖/晨光/小余晖）每次额外多摸 1 张；摸到金/彩时下回合总点数 +1。' },
-    { suit: '☀️', tier: 4, name: '不息白昼', desc: '手牌保有任意 ☀️ 时本场补牌窗口 +3 回合；每回合打 ☀️ 无论胜负额外摸 1 张并令手牌全部 ☀️ 冷却 −1！' },
+    { suit: '☀️', tier: 1, name: '晨光初照', desc: '我方打出「☀️金」且本回合未落败时，立刻从牌堆中额外获得1张牌。' },
+    { suit: '☀️', tier: 2, name: '暖阳微晖', desc: '我方手牌中有冷却中的「☀️金」时，打出「☀️普」也能触发[余晖]的效果，且我方本回合的总点数+1。' },
+    { suit: '☀️', tier: 3, name: '烈日共鸣', desc: '我方所有的☀️触发的抽牌额外抽牌数+1；通过☀️触发的抽牌抽到「金卡」或「彩卡」时，下回合我方的总点数+1。' },
+    { suit: '☀️', tier: 4, name: '不息白昼', desc: '我方手牌拥有任意☀️时，本场的补牌回合数+3；我方每回合打出的☀️总会触发抽牌效果，并会使全部的☀️冷却回合数-1。' },
     /* ☂ 泉雨 */
-    { suit: '☂', tier: 1, name: '细雨润牌', desc: '我方打出 ☂ 普/金 出现平局时，自动将手牌最低点 1 张牌放回牌堆并重抽 1 张（精准滤低质牌）。' },
-    { suit: '☂', tier: 2, name: '听雨绵延', desc: '打 ☂ 金 原始点数仅落后 1 点时，每场首次强拉成原始平局；打 ☂ 平/胜且余窗 ≤ 2 时补牌窗 +1（限 3 次）。' },
-    { suit: '☂', tier: 3, name: '净泉淬新', desc: '我方通过 ☂ 滤牌或全手洗牌时，重抽至少保底 1 张金/彩卡，且洗后我方手牌冷却全部清零！' },
-    { suit: '☂', tier: 4, name: '无染天雨', desc: '触发 ☂ 彩全手洗牌时我方保留全部金/彩卡仅洗换普卡（单向无损换血）；每次平局额外摸 1 张牌！' },
+    { suit: '☂', tier: 1, name: '细雨润牌', desc: '我方打出「☂普」或「☂金」出现平局时，将我方手牌中随机一张最低点的牌放回牌堆并重抽。' },
+    { suit: '☂', tier: 2, name: '听雨绵延', desc: '每场战斗限1次：我方打出「☂金」且原始点数落后对方1点时，将本回合强行改为原始平局；每场战斗限3次：我方打出☂未落败且剩余补牌回合数≤2时，本场的补牌回合数+1。' },
+    { suit: '☂', tier: 3, name: '净泉淬新', desc: '我方通过☂触发重抽或重置手牌时，至少会抽到1张「金卡」或「彩卡」，并清除我方全部手牌的冷却回合数。' },
+    { suit: '☂', tier: 4, name: '无染天雨', desc: '触发「☂彩」的重置效果时，我方保留全部「金卡」与「彩卡」，仅重置「普卡」；每次回合平局时，我方从牌堆中额外获得1张牌。' },
     /* 🌈 虹尾 */
-    { suit: '🌈', tier: 1, name: '微虹减冷', desc: '我方打出 🌈 普/金 时，与它同回合出场的搭档牌冷却 −1 回合（百搭冷却润滑器）。' },
-    { suit: '🌈', tier: 2, name: '晴空借势', desc: '打 🌈 金 点数仅落后 1 点时，每场前 2 次自动改判平局；每次平局使下回合我方总点数 +1。' },
-    { suit: '🌈', tier: 3, name: '虹桥蓄反', desc: '每当我方通过 🌈（金/彩）化解败局，下回合我方总点数 +2，且对手本回合出牌冷却全部 +1！' },
-    { suit: '🌈', tier: 4, name: '七彩奇迹', desc: '我方 🌈 改判化险且分差 ≤ 2 点时，直接反转为我方获胜夺牌；且所有 🌈 牌基础冷却固定为 0！' },
+    { suit: '🌈', tier: 1, name: '微虹轻拥', desc: '我方打出「🌈普」或「🌈金」时，与🌈搭档使用的牌的冷却回合数-1。' },
+    { suit: '🌈', tier: 2, name: '晴空借势', desc: '每场战斗限2次：我方打出「🌈金」且点数落后对方1点时，将本回合结果改为平局；每次回合平局时，我方下回合的总点数额外+1。' },
+    { suit: '🌈', tier: 3, name: '虹桥蓄反', desc: '我方通过「🌈金」或「🌈彩」将回合结果改为平局时，我方下回合的总点数额外+2，且对方本回合打出的牌的冷却回合数+1。' },
+    { suit: '🌈', tier: 4, name: '七彩奇迹', desc: '我方通过🌈将回合结果改为平局且点数落后对方≤2点时，改为我方获胜；我方所有🌈的基础冷却回合数变为0。' },
     /* 🌙 皎月 */
-    { suit: '🌙', tier: 1, name: '新月冷辉', desc: '我方打 🌙 金 获胜时随机冻结对手 1 张未冷却手牌；对手残月期（≤ 4 特殊牌）时打 🌙 普总点数 +1。' },
-    { suit: '🌙', tier: 2, name: '弦月削锋', desc: '我方打 🌙 金 赢下回合时，额外迫使对手弃置 1 张特殊牌回牌堆（每场战斗最多触发 2 次）。' },
-    { suit: '🌙', tier: 3, name: '蚀月绝境', desc: '我方所有 🌙 强制弃牌改为优先弃掉对手最高点非彩牌（先斩金卡）；对手下回合可用牌 ≤ 1 时我方下回合 +2 点。' },
-    { suit: '🌙', tier: 4, name: '终末断罪', desc: '我方任意 🌙 牌（普/金/彩）胜局均迫使对手弃置 1 张牌；且打出 🌙 彩 时迫使对手弃牌增至 2 张！' },
+    { suit: '🌙', tier: 1, name: '新月冷辉', desc: '我方打出「🌙金」并赢下该回合时，使对方随机1张未冷却的手牌进入冷却；当对方手牌数≤4张时，我方打出「🌙普」使本回合的总点数额外+1。' },
+    { suit: '🌙', tier: 2, name: '弦月削锋', desc: '每场战斗限2次：我方打出「🌙金」并赢下该回合时，使对方弃置1张手牌。' },
+    { suit: '🌙', tier: 3, name: '蚀月绝境', desc: '我方通过🌙使对方弃置手牌时，优先弃置对方点数最高的非「彩卡」；当对方下回合可用牌≤1张时，我方下回合的总点数额外+2。' },
+    { suit: '🌙', tier: 4, name: '终末断罪', desc: '我方打出任意🌙并赢下该回合时，使对方弃置1张手牌；我方打出「🌙彩」时，使对方额外多弃置1张手牌。' },
     /* 🐋 鲸渊 */
-    { suit: '🐋', tier: 1, name: '渊海微澜', desc: '我方打出 🐋 普/金 时，若对手本回合打出了金卡或彩卡，我方本回合总点数额外 +1。' },
-    { suit: '🐋', tier: 2, name: '静默潮汐', desc: '我方打出 🐋 金 时也能封印对手本回合全部彩卡特效；且 🐋 彩 配金/彩时的额外冷却惩罚 −1。' },
-    { suit: '🐋', tier: 3, name: '吞星威压', desc: '每当我方 🐋（金/彩）成功封印对手彩卡特效，本回合我方总点数 +2，并令对手被封彩卡冷却 +1！' },
-    { suit: '🐋', tier: 4, name: '视界凝视', desc: '打任意 🐋 牌均封印对手彩卡且对手加点归零；全部 🐋 牌冷却锁 1；以 🐋 胜局立刻解冷我方最长冷却牌！' }
+    { suit: '🐋', tier: 1, name: '渊海微澜', desc: '我方打出「🐋普」或「🐋金」时，若对方本回合打出了「金卡」或「彩卡」，我方本回合的总点数额外+1。' },
+    { suit: '🐋', tier: 2, name: '静默潮汐', desc: '我方打出「🐋金」时，也会使对方本回合的特效全部失效；我方「🐋彩」与「金卡」或「彩卡」搭档使用时，冷却回合数-1。' },
+    { suit: '🐋', tier: 3, name: '吞星威压', desc: '我方通过「🐋金」或「🐋彩」成功使对方特效失效时，我方本回合的总点数额外+2，且对方被失效的牌冷却回合数+1。' },
+    { suit: '🐋', tier: 4, name: '视界凝视', desc: '我方打出任意🐋均使对方本回合特效失效且对方的加点效果归零；我方所有🐋的冷却回合数固定为1；打出🐋并赢下该回合时，立刻清除我方冷却回合数最长手牌的冷却。' }
   ];
 
   const SUIT_RELICS = SUIT_TIER_DEFS.map((d) => {
@@ -370,140 +370,140 @@ window.RogueMode = (function () {
   /* ---------- 15 种基础奇物/祝福 + 32 种八花色四阶流派衍生祝福（共 47 种，全部全局唯一） ---------- */
   const RELICS = [
     {
-      id: 'pack_plus_2', cat: 'rule', catName: '打破规则', icon: '🧳', stackable: false,
+      id: 'pack_plus_2', cat: 'rule', catName: '超越规则', icon: '🧳', stackable: false,
       name: '扩容手提箱',
-      desc: '卡包上限永久 +2（5 → 7），可储存更多保命火种，并从公共牌堆封印更多牌。'
+      desc: '在休整时，我方卡包的上限数+2。'
     },
     {
-      id: 'hand_plus_2', cat: 'rule', catName: '打破规则', icon: '🃏', stackable: false,
+      id: 'hand_plus_2', cat: 'rule', catName: '超越规则', icon: '🃏', stackable: false,
       name: '宽阔牌架',
-      desc: '战斗中我方手牌上限永久 +2（12 → 14），夺牌滚雪球更从容。'
+      desc: '在战斗中，我方手牌的上限数+2。'
     },
     {
-      id: 'enemy_hand_minus_1', cat: 'rule', catName: '打破规则', icon: '🌘', stackable: false,
+      id: 'enemy_hand_minus_1', cat: 'rule', catName: '超越规则', icon: '🌘', stackable: false,
       name: '梦境威压',
-      desc: '除各关首领外，其余全部敌人的初始手牌数量 −1 张（最低 2 张）。'
+      desc: '除各关首领节点外，敌人的初始手牌数-1。'
     },
     {
-      id: 'enemy_ai_down', cat: 'rule', catName: '打破规则', icon: '🫧', stackable: false,
+      id: 'enemy_ai_down', cat: 'rule', catName: '超越规则', icon: '🫧', stackable: false,
       name: '微醺迷雾',
-      desc: '除各关首领外，其余全部敌人的 AI 难度降低一级（困难→普通，普通→简单）。'
+      desc: '除各关首领节点外，敌人的难度降低。'
     },
     {
-      id: 'shrine_reroll_plus_1', cat: 'rule', catName: '打破规则', icon: '⏳', stackable: false,
+      id: 'shrine_reroll_plus_1', cat: 'rule', catName: '超越规则', icon: '⏳', stackable: false,
       name: '重铸沙漏',
-      desc: '本趟远征永久生效：在奖励神龛中，每张祝福卡的单独刷新次数永久 +1（1 → 2 次）。'
+      desc: '在奖励节点中，每个祝福的单独刷新次数+1。'
     },
     {
-      id: 'shrine_extra_pick', cat: 'rule', catName: '打破规则', icon: '✦', stackable: false,
+      id: 'shrine_extra_pick', cat: 'rule', catName: '超越规则', icon: '✦', stackable: false,
       name: '星辰之愿',
-      desc: '打破神龛单选规则：在下一座奖励神龛中可以额外多挑选 2 个祝福（三张全都要！）。'
+      desc: '单次生效：在下一个奖励节点时，可挑选的祝福数+2。'
     },
     {
-      id: 'ws_brew_99', cat: 'rule', catName: '打破规则', icon: '⚗️', stackable: false, isWorkshopRelic: true,
+      id: 'ws_brew_99', cat: 'rule', catName: '超越规则', icon: '⚗️', stackable: false, isWorkshopRelic: true,
       name: '全款梭哈',
-      desc: '打破织梦工坊限次规则：在「秘酿淬炼」中，每站可淬炼次数提高至 99 次！'
+      desc: '在工坊节点的「秘酿淬炼」中，可淬炼次数提高至99次！'
     },
     {
-      id: 'ws_hermes_cai', cat: 'rule', catName: '打破规则', icon: '🪽', stackable: false, isWorkshopRelic: true,
+      id: 'ws_hermes_cai', cat: 'rule', catName: '超越规则', icon: '🪽', stackable: false, isWorkshopRelic: true,
       name: '赫尔墨斯之赐',
-      desc: '在织梦工坊「秘酿淬炼」中，酿出「彩卡」的概率提升 5 倍（普+普 5% / 普+金 15% / 金+金 25%）！'
+      desc: '在工坊节点的「秘酿淬炼」中，淬炼出「彩卡」的概率提升5倍！'
     },
     {
-      id: 'ws_card_plus_5', cat: 'rule', catName: '打破规则', icon: '🃏', stackable: false, isWorkshopRelic: true,
+      id: 'ws_card_plus_5', cat: 'rule', catName: '超越规则', icon: '🃏', stackable: false, isWorkshopRelic: true,
       name: '万象洗牌手',
-      desc: '在织梦工坊「卡牌重洗」中，每站同品质重洗次数永久 +5 次（5 → 10 次）。'
+      desc: '在工坊节点的「卡牌重洗」中，重洗次数+5。'
     },
     {
-      id: 'ws_relic_plus_1', cat: 'rule', catName: '打破规则', icon: '❖', stackable: false, isWorkshopRelic: true,
+      id: 'ws_relic_plus_1', cat: 'rule', catName: '超越规则', icon: '❖', stackable: false, isWorkshopRelic: true,
       name: '命轨双铸印',
-      desc: '在织梦工坊「祝福重铸」中，每站祝福重铸次数永久 +1 次（1 → 2 次）。'
+      desc: '在工坊节点的「祝福重铸」中，重铸次数+1。'
     },
     {
       id: 'gold_fast_cd', cat: 'bless', catName: '梦境祝福', icon: '❄️', stackable: false,
       name: '冰滴速冷',
-      desc: '我方打出的全部「金卡」冷却 −1 回合（金卡零冷却连发！）。'
+      desc: '在战斗中，我方打出的「金卡」冷却回合数-1。'
     },
     {
       id: 'cai_cd_minus_1', cat: 'bless', catName: '梦境祝福', icon: '✦', stackable: false,
       name: '星轨加速',
-      desc: '我方「彩卡」基础冷却 −1 回合（2 → 1），高频释放绝招。'
+      desc: '在战斗中，我方打出的「彩卡」冷却回合数-1。'
     },
     {
       id: 'first_round_plus_1', cat: 'bless', catName: '梦境祝福', icon: '⚡', stackable: false,
       name: '先声夺人',
-      desc: '每场战斗的第 1 回合，我方总点数额外 +1，抢占先手夺牌节奏。'
+      desc: '在战斗中的第1回合时，我方的总点数额外+1。'
     },
     {
       id: 'blank_plus_1', cat: 'bless', catName: '梦境祝福', icon: '🌸', stackable: false,
       name: '留白生花',
-      desc: '我方打出常驻「空白」牌的回合，我方总点数额外 +1 点。'
+      desc: '在战斗中，我方打出「空白」时，我方的总点数额外+1。'
     },
     {
       id: 'peek_two', cat: 'bless', catName: '梦境祝福', icon: '🔍', stackable: false,
       name: '洞察镜片',
-      desc: '每场战斗开局时，自动优先透视敌方初始手牌中点数最高的 2 张（直接记入已知牌）。'
+      desc: '在战斗开始时，将敌方手牌中点数最高的两张牌计入已知牌。'
     },
     {
-      id: 'revive_shield', cat: 'rule', catName: '打破规则', icon: '🕯️', stackable: false,
+      id: 'revive_shield', cat: 'rule', catName: '超越规则', icon: '🕯️', stackable: false,
       name: '不灭余烬',
-      desc: '整趟远征生效 1 次：战败时不至于全灭，自动保住出战手牌中点数最高的 2 张带回营地。'
+      desc: '单次生效：在战斗失败时，保留手牌中点数最高的两张牌。'
     },
     {
-      id: 'relative_equality', cat: 'rule', catName: '打破规则', icon: '⚖️', stackable: false,
+      id: 'relative_equality', cat: 'rule', catName: '超越规则', icon: '⚖️', stackable: false,
       name: '相对平等',
-      desc: '每场战斗开局时，随机使敌方 1 个词条在本局内完全失效。'
+      desc: '在战斗开始时，随机使敌方的一个词条失效。'
     },
     {
       id: 'gods_glimpse', cat: 'bless', catName: '梦境祝福', icon: '👁️', stackable: false,
       name: '神明的瞥视',
-      desc: '在下一场战斗中，我方每回合总点数额外 +2 点（生效 1 场后消耗）。'
+      desc: '单次生效：在下一场战斗中，我方每回合的总点数额外+2。'
     },
     {
       id: 'gain_gold_2', cat: 'supply', catName: '牌库补给', icon: '✨', instant: true, stackable: false,
       name: '鎏金补给',
-      desc: '立即从剩余 64 张牌池中随机获得 2 张「金卡」收入牌包，扩充战力与火种。'
+      desc: '立刻随机获取两张「金卡」进入牌包。'
     },
     {
       id: 'gain_cai_1', cat: 'supply', catName: '牌库补给', icon: '🌈', instant: true, stackable: false, weight: 0.12,
       name: '星虹馈赠',
-      desc: '稀有神龛馈赠：立即从剩余牌池中随机获得 1 张「彩卡」收入牌包（若 8 张彩卡已齐则改为 2 张金卡）。'
+      desc: '立刻随机获取一张「彩卡」进入牌包。'
     },
     {
       id: 'upgrade_pu_to_jin', cat: 'supply', catName: '牌库淬炼', icon: '⚗️', instant: true, stackable: false,
       name: '炼金手冲',
-      desc: '立即将牌包中随机 2 张「普卡」淬炼升级为同花色「金卡」（与剩余牌池守恒互换）。'
+      desc: '立刻随机将行囊中的两张「普卡」升级为同色「金卡」。'
     },
     /* ---------- 6 枚原罪专属祝福（仅在困难模式第 V 幕起的神龛/工坊重铸中出现） ---------- */
     {
       id: 'sin_forbidden_cast', cat: 'rule', catName: '原罪法则 · V幕+', icon: '❖', stackable: false, isSinRelic: true, weight: 0.45,
       name: '禁果破戒',
-      desc: '解除手中罪牌的封印（不限制打出次数，我方可打出罪牌并触发对应原罪技能）；代价为每次打出罪牌都必须再手动弃置 1 张牌，且该罪牌冷却额外 +1 回合。'
+      desc: '在战斗中，解除手中「罪牌」的封印，但打出「罪牌」的回合结束后，需弃置一张牌，且本回合打出的「罪牌」的冷却回合数+1。'
     },
     {
       id: 'sin_purify_swap', cat: 'supply', catName: '原罪净炼 · V幕+', icon: '🔥', instant: true, stackable: false, isSinRelic: true, weight: 0.12,
       name: '赎罪圣火',
-      desc: '立刻随机将行囊（手牌与牌包）中 1 张「罪牌」退回牌海，置换成 1 张尚未拥有的随机「彩卡」（若 8 张彩卡已齐则降级为 1 张未拥有的随机「金卡」）。'
+      desc: '立刻随机将行囊中的一张「罪牌」置换为「彩卡」；若已集齐「彩卡」，则置换为一张「金卡」。'
     },
     {
       id: 'sin_pact_draw', cat: 'rule', catName: '原罪法则 · V幕+', icon: '👁️', stackable: false, isSinRelic: true, weight: 0.12,
       name: '深渊契约',
-      desc: '立刻收容 1 张尚未拥有的随机「罪牌」进入牌包（从此敌方再也抽不到它），且每场战斗开局自动透视敌方手牌中的全部罪牌。'
+      desc: '立刻随机获取一张「罪牌」进入牌包；在战斗开始时，将敌方手牌中的「罪牌」计入已知牌。'
     },
     {
       id: 'sin_blood_tithe', cat: 'rule', catName: '原罪法则 · V幕+', icon: '🍷', stackable: false, isSinRelic: true, weight: 0.12,
       name: '七宗献祭',
-      desc: '立刻收容 1 张尚未拥有的随机「罪牌」进入牌包，并在下一座奖励神龛额外多选 1 张祝福（若前方已无神龛则改为获得 1 张随机金卡）。'
+      desc: '立刻随机获取一张「罪牌」进入牌包；在下一个奖励节点时，可挑选的祝福数+1，若已无下一个奖励节点，则立即随机获取一张「金卡」。'
     },
     {
       id: 'sin_weight_power', cat: 'bless', catName: '原罪祝福 · V幕+', icon: '♛', stackable: false, isSinRelic: true, weight: 0.45,
       name: '负罪冠冕',
-      desc: '行囊与手牌中每持有 3 张「罪牌」，战斗中我方全回合总点数永久 +1（最多可加 2 点）。'
+      desc: '在战斗中，行囊中每持有3张「罪牌」，我方每回合的总点数额外+1。'
     },
     {
       id: 'sin_reliquary', cat: 'rule', catName: '原罪法则 · V幕+', icon: '🧰', stackable: false, isSinRelic: true, weight: 0.45,
       name: '原罪圣匣',
-      desc: '行囊与手牌中每持有 2 张「罪牌」，战斗中我方局内手牌上限永久 +1 张。'
+      desc: '在战斗中，行囊中每持有2张「罪牌」，我方手牌的上限数额外+1。'
     }
   ].concat(SUIT_RELICS);
 
@@ -516,7 +516,7 @@ window.RogueMode = (function () {
     stackable: false,
     secret: true,
     name: '世界',
-    desc: '八曜归穹的终极奇迹：合成时立即获得牌海中的全部 8 张「彩卡」，并永久享有全部 8 种花色流派 IV 阶的完整效果！'
+    desc: '立刻获得全部8张「彩卡」，并永久拥有全部8种羁旅Ⅳ阶的完整效果。'
   };
 
   /* 终极条件隐藏彩蛋祝福「罪孽」（单局集齐全部 7 张罪牌后在进入下一个休整界面前触发，绝不进入神龛/重铸池） */
@@ -528,7 +528,7 @@ window.RogueMode = (function () {
     stackable: false,
     secret: true,
     name: '罪孽',
-    desc: '七宗归渊的终极奇迹：将七张原罪归还牌海并化为永恒印记——视为持续持有全部 7 张「罪牌」（使原罪被动满额生效，敌方仍可抽到罪牌），且局内免疫敌方一切罪牌技能与状态影响！'
+    desc: '将7张「罪牌」归还牌堆并化为永恒印记：视为始终持有全部7张「罪牌」（敌方仍可抽到「罪牌」），且在战斗中免疫对方全部「罪牌」的技能与状态影响。'
   };
 
   const RELIC_MAP = Object.create(null);
@@ -538,6 +538,25 @@ window.RogueMode = (function () {
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  }
+
+  /* 仅用于奖励节点（神龛）祝福卡的语义排版：增加绿色、减少红色、普通阿拉伯数字深蓝色、特殊名词加粗 */
+  function formatShrineDesc(s) {
+    const safe = esc(s);
+    return safe.replace(
+      /(「[^」]+」|\[[^\]]+\])|(单次生效：?|每场战斗限\d+次：?)|(已知牌|原始平局|首领节点|奖励节点|工坊节点|冷却回合数|补牌回合数|回手效果|重置效果|抽牌效果|加点效果|卡包|牌包|行囊|牌堆|手牌|词条|封印|平局|回手|重置)|(\+\d+)|([-−]\d+)|(\d+)/g,
+      (m, quoted, leadTag, keyword, incNum, decNum, plainNum) => {
+        if (quoted) return '<strong class="rg-hl-term">' + quoted + '</strong>';
+        if (leadTag) {
+          return '<strong class="rg-hl-term">' + leadTag.replace(/\d+/g, (d) => '<span class="rg-hl-num">' + d + '</span>') + '</strong>';
+        }
+        if (keyword) return '<strong class="rg-hl-term">' + keyword + '</strong>';
+        if (incNum) return '<span class="rg-hl-inc">' + incNum + '</span>';
+        if (decNum) return '<span class="rg-hl-dec">' + decNum + '</span>';
+        if (plainNum) return '<span class="rg-hl-num">' + plainNum + '</span>';
+        return m;
+      }
+    );
   }
 
   /* ---------- 本地自动存档与远征生涯统计（绝不碰 qc_rank / qc_tea_v1） ---------- */
@@ -577,6 +596,13 @@ window.RogueMode = (function () {
     } catch (e) {}
   }
 
+  function normalizeBestLabel(lbl) {
+    const s = String(lbl || '').trim();
+    if (!s) return '—';
+    if (/^全\s*\d+\s*幕通关$/.test(s)) return '通关';
+    return s;
+  }
+
   function loadStats() {
     const def = {
       runs: 0, clears: 0, bestOrder: 0, bestLabel: '—',
@@ -599,10 +625,10 @@ window.RogueMode = (function () {
           runs: s.runs | 0,
           clears: s.clears | 0,
           bestOrder: s.bestOrder | 0,
-          bestLabel: s.bestLabel || '—',
+          bestLabel: normalizeBestLabel(s.bestLabel),
           hardClears: s.hardClears | 0,
           hardBestOrder: s.hardBestOrder | 0,
-          hardBestLabel: s.hardBestLabel || '—',
+          hardBestLabel: normalizeBestLabel(s.hardBestLabel),
           worldUnlocked: !!s.worldUnlocked || medSet.has('world_observer'),
           sinUnlocked: !!s.sinUnlocked || medSet.has('sin_bearer'),
           medals,
@@ -622,13 +648,13 @@ window.RogueMode = (function () {
   const MEDALS = [
     {
       id: 'std_clear', cat: 'milestone', catName: '航程里程碑', tone: 'gold',
-      name: '彼岸归航', cond: '首次通关标准 4 幕远征',
+      name: '彼岸归航', cond: '首次通关标准远征',
       rewardBack: 'shionagi',
       svg: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4v3M10.5 11h7l1.4 11H9.1L10.5 11z"/><path d="M10 11l4-4 4 4"/><path d="M4.5 23c2.4-1.4 5-1.4 7.5 0s5.1 1.4 7.5 0 3.2-.9 4-.8"/></svg>'
     },
     {
       id: 'hard_clear', cat: 'milestone', catName: '航程里程碑', tone: 'cosmic',
-      name: '视界破晓', cond: '首次通关困难 7 幕远征',
+      name: '视界破晓', cond: '首次通关困难远征',
       rewardBack: 'horizon',
       svg: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 14s4.3-6.5 10.5-6.5S24.5 14 24.5 14s-4.3 6.5-10.5 6.5S3.5 14 3.5 14z"/><circle cx="14" cy="14" r="3.4"/><circle cx="14" cy="14" r="1.2" fill="currentColor" stroke="none"/></svg>'
     },
@@ -640,18 +666,18 @@ window.RogueMode = (function () {
     },
     {
       id: 'flawless_hard', cat: 'milestone', catName: '无伤荣耀', tone: 'cosmic',
-      name: '星海无伤', cond: '0 次战败通关困难 7 幕远征',
+      name: '星海无伤', cond: '0 次战败通关困难远征',
       rewardBack: 'nostalgia_ash',
       svg: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19.5L6.8 10l4.8 4.2L14 7l2.4 7.2 4.8-4.2 1.8 9.5H5z"/><path d="M6 22.5h16"/><circle cx="14" cy="4.8" r="1.2" fill="currentColor" stroke="none"/></svg>'
     },
     {
       id: 'suit_master', cat: 'craft', catName: '构筑造诣', tone: 'teal',
-      name: '流派宗师', cond: '单局将任意花色流派升至 IV 阶',
+      name: '流派宗师', cond: '单局将任意羁旅升至 IV 阶',
       svg: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polygon points="14,3.5 23,9 23,19 14,24.5 5,19 5,9"/><polygon points="14,8.2 18.8,14 14,19.8 9.2,14" fill="currentColor" fill-opacity="0.16"/></svg>'
     },
     {
       id: 'double_suit_master', cat: 'craft', catName: '构筑造诣', tone: 'teal',
-      name: '双流派宗师', cond: '单局内同时将 ≥ 2 种不同花色流派升至 IV 阶',
+      name: '双流派宗师', cond: '单局内同时将 ≥ 2 种不同羁旅升至 IV 阶',
       svg: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><polygon points="10.2,5.5 16.5,9.5 16.5,17.5 10.2,21.5 4,17.5 4,9.5"/><polygon points="17.8,6.5 24,10.5 24,18.5 17.8,22.5 11.5,18.5 11.5,10.5" fill="currentColor" fill-opacity="0.12"/></svg>'
     },
     {
@@ -677,7 +703,7 @@ window.RogueMode = (function () {
     },
     {
       id: 'all_eight_rainbows', cat: 'craft', catName: '构筑造诣', tone: 'prism',
-      name: '八彩齐辉', cond: '单趟远征中集齐全部 8 张不同彩卡（含通过「世界」获赠）',
+      name: '八彩齐辉', cond: '单趟远征中集齐全部 8 张不同彩卡',
       rewardBack: 'veloria_dusk',
       svg: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="14" r="9.4"/><path d="M14 4.6v18.8M4.6 14h18.8M7.3 7.3l13.4 13.4M20.7 7.3L7.3 20.7" opacity="0.55"/><circle cx="14" cy="14" r="3.2" fill="currentColor" fill-opacity="0.2"/></svg>'
     },
@@ -699,7 +725,7 @@ window.RogueMode = (function () {
     },
     {
       id: 'sin_keeper', cat: 'sin', catName: '困难原罪', tone: 'crimson',
-      name: '原罪收容官', cond: '困难远征单局内累计收容（捕获或契约获得）≥ 3 张不同罪牌',
+      name: '原罪收容官', cond: '困难远征单局内累计拥有≥ 3 张不同罪牌',
       svg: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="4.8" y="7.5" width="18.4" height="14.5" rx="2.6"/><path d="M4.8 12.2h18.4"/><path d="M9.6 7.5V5.6A2.1 2.1 0 0 1 11.7 3.5h4.6a2.1 2.1 0 0 1 2.1 2.1v1.9"/><path d="M14 14.2l2.2 2.4-2.2 2.4-2.2-2.4 2.2-2.4z" fill="currentColor" fill-opacity="0.22"/></svg>'
     },
     {
@@ -745,7 +771,7 @@ window.RogueMode = (function () {
     },
     {
       id: 'shionagi', name: '汐凪灯塔 · 鎏金海图', en: 'SHIONAGI CHART',
-      unlockMedal: 'std_clear', desc: '深蓝漆面与鎏金罗盘海图纹，首次通关标准 4 幕解锁。'
+      unlockMedal: 'std_clear', desc: '深蓝漆面与鎏金罗盘海图纹，首次通关标准远征解锁。'
     },
     {
       id: 'ivory_gold', name: '无瑕巡梦 · 象牙金箔', en: 'IVORY GOLD LEAF',
@@ -765,11 +791,11 @@ window.RogueMode = (function () {
     },
     {
       id: 'horizon', name: '星海深渊 · 视界之眼', en: 'HORIZON EYE',
-      unlockMedal: 'hard_clear', desc: '深邃星海玄金与高维视界纹印，通关困难 7 幕远征解锁。'
+      unlockMedal: 'hard_clear', desc: '深邃星海玄金与高维视界纹印，通关困难远征解锁。'
     },
     {
       id: 'nostalgia_ash', name: '诺斯塔伽 · 灰烬双日', en: 'ASHES OF NOSTALGIA',
-      unlockMedal: 'flawless_hard', desc: '灰金和纸焦边与鎏金暗绯双日蚀环，困难 7 幕 0 战败「星海无伤」解锁。'
+      unlockMedal: 'flawless_hard', desc: '灰金和纸焦边与鎏金暗绯双日蚀环，困难远征0战败「星海无伤」解锁。'
     },
     {
       id: 'world_xxi', name: '大阿尔克那 · XXI', en: 'THE WORLD · XXI',
@@ -953,8 +979,8 @@ window.RogueMode = (function () {
     const medals = Array.from(medSet);
     const bestOrder = Math.max(loc.bestOrder | 0, remote.bestOrder | 0);
     const hardBestOrder = Math.max(loc.hardBestOrder | 0, remote.hardBestOrder | 0);
-    const bestLabel = (remote.bestOrder | 0) > (loc.bestOrder | 0) ? (remote.bestLabel || loc.bestLabel) : loc.bestLabel;
-    const hardBestLabel = (remote.hardBestOrder | 0) > (loc.hardBestOrder | 0) ? (remote.hardBestLabel || loc.hardBestLabel) : loc.hardBestLabel;
+    const bestLabel = normalizeBestLabel((remote.bestOrder | 0) > (loc.bestOrder | 0) ? (remote.bestLabel || loc.bestLabel) : loc.bestLabel);
+    const hardBestLabel = normalizeBestLabel((remote.hardBestOrder | 0) > (loc.hardBestOrder | 0) ? (remote.hardBestLabel || loc.hardBestLabel) : loc.hardBestLabel);
     const pinnedRaw = loc.pinnedMedal || remote.pinnedMedal || '';
     const pinnedMedal = (pinnedRaw && medSet.has(pinnedRaw)) ? pinnedRaw : '';
     const cbRaw = (loc.cardBack && loc.cardBack !== 'default') ? loc.cardBack : (remote.cardBack || 'default');
@@ -1049,7 +1075,7 @@ window.RogueMode = (function () {
     const maxActs = isHard ? HARD_ACTS.length : ACTS.length;
     const st = loadStats();
     const order = clearedAll ? (maxActs * 7 + 1) : ((act - 1) * 7 + nodeIdx + 1);
-    const label = clearedAll ? ('全 ' + maxActs + ' 幕通关') : (act + '-' + (nodeIdx + 1));
+    const label = clearedAll ? '通关' : (act + '-' + (nodeIdx + 1));
     if (isHard) {
       if (order > st.hardBestOrder) { st.hardBestOrder = order; st.hardBestLabel = label; }
       if (clearedAll) st.hardClears++;
@@ -1305,10 +1331,11 @@ window.RogueMode = (function () {
     return RE.SIN_DEFS.map((s) => '罪|' + s.type + '|1').filter((id) => !owned.has(id));
   }
 
-  /* 判断是否已集齐全部 7 张不同「罪牌」且尚未合成隐藏彩蛋「罪孽」 */
+  /* 判断是否已集齐全部 7 张不同「罪牌」且尚未合成隐藏彩蛋「罪孽」（获得过「罪孽」后即使再集齐 7 张罪牌也绝不重复触发） */
   function canSynthesizeOriginalSin(run) {
     if (!run || !Array.isArray(run.relics)) return false;
     if (run.relics.indexOf('original_sin') >= 0) return false;
+    if (Array.isArray(run.claimedRewards) && run.claimedRewards.indexOf('original_sin') >= 0) return false;
     return ownedSinIds(run).length >= 7;
   }
 
@@ -2262,8 +2289,8 @@ window.RogueMode = (function () {
       }
       if (dm === 'vault') {
         vaultDemoOverride = {
-          runs: 18, clears: 4, bestOrder: 29, bestLabel: '全 4 幕通关',
-          hardClears: 2, hardBestOrder: 50, hardBestLabel: '全 7 幕通关',
+          runs: 18, clears: 4, bestOrder: 29, bestLabel: '通关',
+          hardClears: 2, hardBestOrder: 50, hardBestLabel: '通关',
           worldUnlocked: true, sinUnlocked: true,
           medals: [
             'std_clear', 'hard_clear', 'flawless_std', 'flawless_hard',
@@ -3316,7 +3343,7 @@ window.RogueMode = (function () {
       iconSvg: nodeIconSvg(node.type),
       kicker: (activeRun.isTutorial ? 'TUTORIAL · ' : ('ACT ' + actObj.roman + ' · ')) + node.label + ' ' + NODE_FULL[node.type],
       title: node.name,
-      sub: AI_LABEL[effAi] + ' AI · 补牌 ' + actObj.dealWindow + ' 回合',
+      sub: '难度：' + AI_LABEL[effAi] + ' · 补牌 ' + actObj.dealWindow + ' 回合',
       swapMs: 460, holdMs: node.type === 'boss' ? 370 : 330, outMs: 500
     }, () => {
       bridge.startBattle(battleOpts);
@@ -3467,6 +3494,7 @@ window.RogueMode = (function () {
       + '</div>'
     ).join('');
 
+    const actHourglassSvg = '<svg class="rg-act-hg" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2.2h8M4 13.8h8M4.8 2.2v2.2c0 1.4 1.4 2.6 3.2 3.6 1.8-1 3.2-2.2 3.2-3.6V2.2M4.8 13.8v-2.2c0-1.4 1.4-2.6 3.2-3.6 1.8 1 3.2 2.2 3.2 3.6v2.2"/><path d="M6.4 12.2h3.2" stroke-width="1.3"/></svg>';
     const actsHtml = previewActs.map((a, idx) => {
       const miniNodes = a.nodes.map((n) =>
         '<span class="rg-mini-n is-' + n.type + '" title="' + esc(n.label + ' ' + NODE_FULL[n.type]) + '">' + nodeIconSvg(n.type) + '</span>'
@@ -3475,7 +3503,7 @@ window.RogueMode = (function () {
         + '<article class="rg-act-card is-act-' + a.act + '">'
         + '<div class="rg-act-card-top">'
         + '<span class="rg-act-emblem" aria-hidden="true">' + (ACT_ICON_SVG[a.act] || '') + '</span>'
-        + '<span class="rg-act-deal">补牌 ' + a.dealWindow + ' 回合</span>'
+        + '<span class="rg-act-deal" title="补牌窗口 ' + a.dealWindow + ' 回合">' + actHourglassSvg + '<b>' + a.dealWindow + '</b></span>'
         + '</div>'
         + '<span class="rg-act-roman">ACT ' + a.roman + '</span>'
         + '<strong>' + esc(a.name) + '</strong>'
@@ -3486,9 +3514,9 @@ window.RogueMode = (function () {
 
     const diffSwitchHtml = '<div class="rg-diff-switch" role="tablist" aria-label="选择远征难度">'
       + '<button type="button" class="rg-diff-btn' + (!isHardPick ? ' is-on' : '') + '" data-diff-pick="standard" role="tab" aria-selected="' + (!isHardPick ? 'true' : 'false') + '">'
-      + '<b>标准远征</b><span>4 幕 28 站 · 适度敌方词条</span></button>'
+      + '<b>标准远征</b><span>适度敌方词条</span></button>'
       + '<button type="button" class="rg-diff-btn is-hard' + (isHardPick ? ' is-on' : '') + '" data-diff-pick="hard" role="tab" aria-selected="' + (isHardPick ? 'true' : 'false') + '">'
-      + '<b>困难远征</b><span>7 幕 49 站 · 更多初始牌与多词条</span></button>'
+      + '<b>困难远征</b><span>更高的难度与更多敌方词条</span></button>'
       + '</div>';
 
     const actionHtml = saved
@@ -3597,7 +3625,7 @@ window.RogueMode = (function () {
 
     const codexWorldHtml = secretVisibleCount > 0
       ? '<div class="rg-cx-sec rg-cx-world-sec" data-cx-sec="secret">'
-        + '<div class="rg-cx-sec-head"><h4>隐藏彩蛋 · 终极合成祝福</h4><span>满足苛刻远征条件时自动触发合成，获得一次后永久收录于图鉴</span></div>'
+        + '<div class="rg-cx-sec-head"><h4>隐藏彩蛋 · 终极合成祝福</h4></div>'
         + (showSecretWorld
           ? '<article class="rg-cx-item is-world">'
             + '<div class="rg-cx-ico" aria-hidden="true">' + relicIconSvg('the_world') + '</div>'
@@ -3616,16 +3644,6 @@ window.RogueMode = (function () {
           : '')
         + '</div>'
       : '';
-
-    const codexSinsList = (window.RogueEngine && Array.isArray(window.RogueEngine.SIN_DEFS)) ? window.RogueEngine.SIN_DEFS : [];
-    const codexSinsHtml = codexSinsList.map((s) =>
-      '<article class="rg-cx-item is-sin">'
-      + '<div class="rg-cx-sin-ico" aria-hidden="true">' + (window.CardArt ? CardArt.cardEmblemSvg(s.type, '罪') : '') + '</div>'
-      + '<div class="rg-cx-body">'
-      + '<div class="rg-cx-top"><b>' + esc(s.type) + '</b><span class="rg-cx-tag is-sin">' + esc(s.roman + ' · ' + s.latin) + '</span><span class="rg-cx-rare">3点 · 冷却2</span></div>'
-      + '<p>' + esc(s.desc) + '</p>'
-      + '</div></article>'
-    ).join('');
 
     const codexSuitGroupsHtml = Object.keys(SUIT_META).map((sym) => {
       const sm = SUIT_META[sym];
@@ -3654,12 +3672,12 @@ window.RogueMode = (function () {
       + '<div class="rg-hero-eyebrow"><span class="rg-star-dot" aria-hidden="true">✦</span><span>DREAM EXPEDITION</span></div>'
       + '<div class="rg-hero-pills">'
       + '<button type="button" class="rg-tut-pill' + (st.runs === 0 ? ' is-fresh' : '') + '" id="rgTutStartBtn" title="4 站浓缩教学关，随时可退出，不影响正式存档">' + playTutSvg + '<span>新手教学</span></button>'
-      + '<button type="button" class="rg-rules-pill rg-codex-pill" id="rgCodexOpenBtn" title="查看全部 ' + codexVisibleTotal + ' 项梦境祝福、奇物与八花色四阶流派说明">' + codexStarSvg + '<span>祝福图鉴</span></button>'
+      + '<button type="button" class="rg-rules-pill rg-codex-pill" id="rgCodexOpenBtn" title="查看全部 ' + codexVisibleTotal + ' 项梦境祝福、奇物与羁旅之途说明">' + codexStarSvg + '<span>祝福图鉴</span></button>'
       + '<button type="button" class="rg-rules-pill" id="rgRulesOpenBtn" title="查看梦境远征规则">' + rulesBookSvg + '<span>远征规则</span></button>'
       + '</div>'
       + '</div>'
       + '<h1>梦境远征</h1>'
-      + '<p class="rg-title-sub">' + (isHardPick ? '七幕四十九站 · 裂隙海峡、诺斯塔伽与星海深渊 · 高危多词条挑战。' : '四幕二十八站 · 64 张守恒牌海 · 牌尽包空方为梦醒。') + '</p>'
+      + '<p class="rg-title-sub">' + (isHardPick ? '坠入不可视的深黯之梦' : '于幻梦中周游世界') + '</p>'
       + diffSwitchHtml
       + actionHtml
       + '<div class="rg-career-strip">'
@@ -3684,7 +3702,7 @@ window.RogueMode = (function () {
       + '</aside>'
       + '</section>'
       + '<section class="rg-atlas-sec">'
-      + '<div class="rg-atlas-head"><span>' + (isHardPick ? 'HARD · SEVEN-ACT ODYSSEY' : 'FOUR-ACT VOYAGE') + '</span><h3>' + (isHardPick ? '困难模式 · 七幕四十九站远征航线' : '标准模式 · 四幕二十八站巡游航线') + '</h3><small>' + (isHardPick ? '补牌窗口：5 / 6 / 7 / 8 / 8 / 9 / 9 回合' : '四幕补牌依次递增：5 / 6 / 7 / 8 回合') + '</small></div>'
+      + '<div class="rg-atlas-head"><span>' + (isHardPick ? 'HARD · SEVEN-ACT ODYSSEY' : 'FOUR-ACT VOYAGE') + '</span><h3>' + (isHardPick ? '深梦之径' : '巡梦航线') + '</h3></div>'
       + '<div class="rg-acts-atlas' + (isHardPick ? ' is-seven-acts' : '') + '">' + actsHtml + '</div>'
       + '</section>'
       + '<div class="rg-rules-modal" id="rgRulesModal" role="dialog" aria-modal="true" aria-labelledby="rgRulesTitle" hidden>'
@@ -3706,19 +3724,17 @@ window.RogueMode = (function () {
       + '<div class="rg-cx-tabs" id="rgCodexTabs" role="tablist">'
       + '<button type="button" class="rg-cx-tab is-on" data-cx-tab="all">全部 (' + codexVisibleTotal + ')</button>'
       + (secretVisibleCount > 0 ? '<button type="button" class="rg-cx-tab is-world-tab" data-cx-tab="secret">✦ 隐藏彩蛋 (' + secretVisibleCount + ')</button>' : '')
-      + '<button type="button" class="rg-cx-tab" data-cx-tab="suit">八花色流派 (' + codexSuitList.length + ')</button>'
-      + '<button type="button" class="rg-cx-tab" data-cx-tab="rule">打破规则 (' + codexRuleList.length + ')</button>'
+      + '<button type="button" class="rg-cx-tab" data-cx-tab="suit">羁旅之途 (' + codexSuitList.length + ')</button>'
+      + '<button type="button" class="rg-cx-tab" data-cx-tab="rule">超越规则 (' + codexRuleList.length + ')</button>'
       + '<button type="button" class="rg-cx-tab" data-cx-tab="bless">梦境祝福 (' + codexBlessList.length + ')</button>'
       + '<button type="button" class="rg-cx-tab" data-cx-tab="supply">牌库补给 (' + codexSupList.length + ')</button>'
-      + '<button type="button" class="rg-cx-tab is-sin-tab" data-cx-tab="sins">七原罪 · 困难 (' + codexSinsList.length + ')</button>'
       + '</div>'
       + '<div class="rg-cx-scroll" id="rgCodexBody">'
       + codexWorldHtml
-      + '<div class="rg-cx-sec" data-cx-sec="sins"><div class="rg-cx-sec-head"><h4>七原罪 · 困难模式专属罪牌（7 张）</h4><span>仅敌方可在困难模式抽取与使用（与彩牌同权）；玩家赢下后无法打出但占用上限，留存行囊可封印敌方再抽，不可淬炼与重洗</span></div><div class="rg-cx-grid">' + codexSinsHtml + '</div></div>'
-      + '<div class="rg-cx-sec" data-cx-sec="rule"><div class="rg-cx-sec-head"><h4>打破规则</h4><span>改写牌包、手牌、敌人、神龛或工坊底层规则</span></div><div class="rg-cx-grid">' + renderBaseCodexCards(codexRuleList) + '</div></div>'
-      + '<div class="rg-cx-sec" data-cx-sec="bless"><div class="rg-cx-sec-head"><h4>梦境祝福</h4><span>全局常驻战斗增益与信息优势</span></div><div class="rg-cx-grid">' + renderBaseCodexCards(codexBlessList) + '</div></div>'
-      + '<div class="rg-cx-sec" data-cx-sec="supply"><div class="rg-cx-sec-head"><h4>牌库补给与淬炼</h4><span>即时扩充或淬炼你的 64 张守恒行囊</span></div><div class="rg-cx-grid">' + renderBaseCodexCards(codexSupList) + '</div></div>'
-      + '<div class="rg-cx-sec" data-cx-sec="suit"><div class="rg-cx-sec-head"><h4>八花色四阶流派</h4><span>严格按 I → II → III → IV 阶解锁（绝不越级），已开启花色更高阶享有高权重，同趟自由混搭不限数量</span></div><div class="rg-cx-suit-grid">' + codexSuitGroupsHtml + '</div></div>'
+      + '<div class="rg-cx-sec" data-cx-sec="rule"><div class="rg-cx-sec-head"><h4>超越规则</h4></div><div class="rg-cx-grid">' + renderBaseCodexCards(codexRuleList) + '</div></div>'
+      + '<div class="rg-cx-sec" data-cx-sec="bless"><div class="rg-cx-sec-head"><h4>梦境祝福</h4></div><div class="rg-cx-grid">' + renderBaseCodexCards(codexBlessList) + '</div></div>'
+      + '<div class="rg-cx-sec" data-cx-sec="supply"><div class="rg-cx-sec-head"><h4>牌库补给与淬炼</h4></div><div class="rg-cx-grid">' + renderBaseCodexCards(codexSupList) + '</div></div>'
+      + '<div class="rg-cx-sec" data-cx-sec="suit"><div class="rg-cx-sec-head"><h4>羁旅之途</h4></div><div class="rg-cx-suit-grid">' + codexSuitGroupsHtml + '</div></div>'
       + '</div>'
       + '<div class="rg-rm-foot"><button type="button" class="dc-btn-primary" id="rgCodexOkBtn">合上图鉴</button></div>'
       + '</div></div>'
@@ -4068,7 +4084,7 @@ window.RogueMode = (function () {
         + '<div class="rg-ec-top">'
         + '<span class="rg-ec-badge">' + esc(node.label + ' · ' + NODE_FULL[node.type]) + '</span>'
         + '<span class="rg-ec-ai' + (effAi !== node.ai ? ' is-nerfed' : '') + '">'
-        + (effAi !== node.ai ? ('<s>' + AI_LABEL[node.ai] + '</s> → ') : '') + AI_LABEL[effAi] + ' AI</span>'
+        + '难度：' + (effAi !== node.ai ? ('<s>' + AI_LABEL[node.ai] + '</s> → ') : '') + AI_LABEL[effAi] + '</span>'
         + '</div>'
         + '<div class="rg-ec-head-row">'
         + '<span class="rg-ec-crest is-' + node.type + '" aria-hidden="true">' + nodeIconSvg(node.type) + '</span>'
@@ -4466,7 +4482,7 @@ window.RogueMode = (function () {
         + '</div>'
         + '<h3>' + esc(r.name) + '</h3>'
         + tierPipsHtml
-        + '<p>' + esc(r.desc) + '</p>'
+        + '<p class="rg-rew-desc">' + formatShrineDesc(r.desc) + '</p>'
         + '<div class="rg-rew-actions">'
         + '<button type="button" class="rg-rew-pick-btn" data-pick-relic="' + esc(r.id) + '"' + (isPicked ? ' disabled' : '') + '>'
         + (isPicked ? '✓ 已收下' : '收下此祝福 →')

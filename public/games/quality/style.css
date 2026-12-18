@@ -4667,13 +4667,27 @@ html.hard .rg-logo-emblem {
 .rg-act-card.is-act-4 .rg-act-emblem { color: var(--hanko); }
 .rg-act-emblem svg { width: 20px; height: 20px; display: block; }
 .rg-act-deal {
-  font-size: 11px;
-  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 700;
   padding: 2px 8px;
   border-radius: 999px;
   background: var(--surface-soft);
   border: 1px solid var(--line);
   color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.rg-act-deal .rg-act-hg {
+  width: 12px;
+  height: 12px;
+  color: var(--warm);
+  flex: 0 0 auto;
+}
+.rg-act-deal b {
+  font-weight: 700;
+  line-height: 1;
 }
 .rg-act-roman {
   font-size: 10px;
@@ -6218,6 +6232,32 @@ html[data-mood="night"] .rg-dp-meta .rg-end-deck-counts .is-sin { color: #f4aab4
   color: var(--ink-2);
   flex: 1 1 auto;
 }
+/* 仅奖励节点祝福卡说明的语义着色与加粗（绿增 / 红减 / 深蓝数字 / 关键词加粗） */
+.rg-rew-desc .rg-hl-term {
+  font-weight: 700;
+  color: var(--ink);
+}
+.rg-rew-desc .rg-hl-inc {
+  font-weight: 700;
+  color: #1c7d46;
+  font-variant-numeric: tabular-nums;
+}
+.rg-rew-desc .rg-hl-dec {
+  font-weight: 700;
+  color: #c42b3b;
+  font-variant-numeric: tabular-nums;
+}
+.rg-rew-desc .rg-hl-num {
+  font-weight: 700;
+  color: #1d4d8f;
+  font-variant-numeric: tabular-nums;
+}
+html[data-mood="night"] .rg-rew-desc .rg-hl-inc,
+html.hard .rg-rew-desc .rg-hl-inc { color: #66d99a; }
+html[data-mood="night"] .rg-rew-desc .rg-hl-dec,
+html.hard .rg-rew-desc .rg-hl-dec { color: #ff7a88; }
+html[data-mood="night"] .rg-rew-desc .rg-hl-num,
+html.hard .rg-rew-desc .rg-hl-num { color: #7cb4ff; }
 .rg-rew-actions {
   position: relative;
   z-index: 2;
@@ -8737,15 +8777,75 @@ html.hard .dc-stalemate-pill:hover {
 .s-sin-wrath    { --sin-acc: #ec5b4e; --sin-glow: rgba(236, 91, 78, 0.42); }
 .s-sin-sloth    { --sin-acc: #86a4c8; --sin-glow: rgba(134, 164, 200, 0.36); }
 
-/* 牌桌大卡 .card.q-sin 与 营地/工坊小卡 .rg-card.q-sin */
+/* 牌桌大卡 .card.q-sin 与 营地/工坊小卡 .rg-card.q-sin（休整区保持静态，牌桌大卡叠加低沉暗绯流光） */
 .card.q-sin,
 .rg-card.q-sin {
+  position: relative;
+  overflow: hidden;
   color: var(--sin-acc, #e6b86a);
   background:
-    radial-gradient(ellipse 84% 62% at 50% 38%, rgba(255, 240, 210, 0.06), transparent 68%),
-    linear-gradient(168deg, #21161d 0%, #150f16 54%, #1e1218 100%) !important;
-  border: 1.5px solid color-mix(in srgb, var(--sin-acc, #d99b52) 68%, #401822) !important;
-  box-shadow: inset 0 0 0 1px rgba(255, 224, 184, 0.14), 0 8px 20px -8px rgba(18, 6, 14, 0.62) !important;
+    radial-gradient(ellipse 86% 64% at 50% 38%, color-mix(in srgb, var(--sin-acc, #e6b86a) 15%, transparent), transparent 68%),
+    radial-gradient(ellipse 90% 55% at 50% 100%, rgba(164, 22, 42, 0.22), transparent 72%),
+    linear-gradient(168deg, #24131c 0%, #140b12 52%, #221018 100%) !important;
+  border: 1.5px solid color-mix(in srgb, var(--sin-acc, #d99b52) 72%, #581422) !important;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 224, 184, 0.14),
+    inset 0 0 14px rgba(164, 22, 42, 0.22),
+    0 8px 20px -8px rgba(18, 6, 14, 0.66),
+    0 0 12px -4px var(--sin-glow, rgba(196, 48, 64, 0.36)) !important;
+}
+/* 仅牌桌大卡 .card.q-sin 启用缓慢呼吸微光 + 无缝斜向暗绯流光（休整区 .rg-card 不加动画，与金/彩卡一致） */
+.card.q-sin {
+  animation: sinCardAura 4.4s ease-in-out infinite;
+}
+.card.q-sin::before {
+  content: '';
+  position: absolute;
+  inset: -12% -28%;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    118deg,
+    transparent 34%,
+    rgba(148, 22, 42, 0.15) 43%,
+    color-mix(in srgb, var(--sin-acc, #c8944c) 22%, rgba(168, 28, 48, 0.22)) 50%,
+    rgba(130, 18, 36, 0.14) 57%,
+    transparent 66%
+  );
+  background-repeat: no-repeat;
+  will-change: transform, opacity;
+  animation: sinFlowSheen 4.6s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+.card.q-sin .card-corner,
+.card.q-sin .card-emblem,
+.card.q-sin .card-skill-tag {
+  z-index: 2;
+}
+.card.q-sin .card-emblem {
+  position: relative;
+}
+@keyframes sinFlowSheen {
+  0%   { transform: translate3d(-105%, 0, 0); opacity: 0; }
+  6%   { opacity: 1; }
+  68%  { transform: translate3d(105%, 0, 0); opacity: 1; }
+  74%  { transform: translate3d(105%, 0, 0); opacity: 0; }
+  100% { transform: translate3d(105%, 0, 0); opacity: 0; }
+}
+@keyframes sinCardAura {
+  0%, 100% {
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 224, 184, 0.14),
+      inset 0 0 12px rgba(158, 22, 42, 0.20),
+      0 8px 20px -8px rgba(18, 6, 14, 0.64),
+      0 0 10px -4px var(--sin-glow, rgba(196, 48, 64, 0.30));
+  }
+  50% {
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--sin-acc, #d69c56) 28%, rgba(255, 224, 184, 0.16)),
+      inset 0 0 16px rgba(186, 28, 50, 0.30),
+      0 10px 22px -7px rgba(110, 16, 32, 0.52),
+      0 0 14px -3px var(--sin-glow, rgba(206, 56, 72, 0.44));
+  }
 }
 .card.q-sin .card-pts,
 .rg-card.q-sin .rg-c-pts {
@@ -8759,7 +8859,7 @@ html.hard .dc-stalemate-pill:hover {
 .card.q-sin .card-emblem,
 .rg-card.q-sin .rg-c-art {
   color: var(--sin-acc, #e6b86a);
-  filter: drop-shadow(0 0 8px var(--sin-glow, rgba(220, 120, 80, 0.35)));
+  filter: drop-shadow(0 0 9px var(--sin-glow, rgba(220, 120, 80, 0.45)));
 }
 .card.q-sin .card-skill-tag.is-sin span,
 .rg-card.q-sin .rg-c-sk {
@@ -8770,18 +8870,19 @@ html.hard .dc-stalemate-pill:hover {
   font-family: var(--font-serif);
 }
 
-/* 玩家赢入己方手牌后：封印不可打出态（弃牌阶段自动解除，允许弃置） */
+/* 玩家赢入己方手牌后：封印不可打出态（保留暗红流动微光，弃牌阶段自动解除，允许弃置） */
 .card.q-sin.is-sin-locked {
   cursor: not-allowed;
-  opacity: 0.82;
+  opacity: 0.9;
 }
 .card.q-sin.is-sin-locked::after {
   content: '';
   position: absolute;
   inset: 4px;
+  z-index: 3;
   border-radius: 9px;
   border: 1px dashed rgba(242, 188, 122, 0.42);
-  background: repeating-linear-gradient(-45deg, rgba(12, 8, 14, 0.24) 0 6px, transparent 6px 12px);
+  background: repeating-linear-gradient(-45deg, rgba(12, 8, 14, 0.20) 0 6px, transparent 6px 12px);
   pointer-events: none;
 }
 .card-sin-seal,
@@ -9285,6 +9386,43 @@ html[data-mood="night"] .rg-relic-pill.is-spent {
   background: color-mix(in srgb, var(--ink-3) 16%, transparent);
   color: var(--ink-3);
 }
+
+.codex-i.is-sin {
+  border-color: rgba(176, 48, 66, 0.34);
+  background: linear-gradient(135deg, color-mix(in srgb, #2e111a 6%, var(--surface-solid)), var(--surface-solid));
+}
+.codex-art.is-sin {
+  background: linear-gradient(160deg, #24131c 0%, #150b12 100%);
+  border: 1px solid rgba(224, 152, 92, 0.55);
+  color: #f0c276;
+  display: grid;
+  place-items: center;
+}
+.codex-art.is-sin svg { width: 32px; height: 32px; }
+.codex-ord.is-sin {
+  font-family: var(--font-serif);
+  font-size: 11px;
+  font-weight: 700;
+  color: #b43044;
+}
+.codex-tag.is-sin {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  background: rgba(168, 34, 54, 0.12);
+  color: #9e2236;
+}
+.codex-tag.is-sin-stat {
+  font-size: 10px;
+  background: color-mix(in srgb, var(--warm) 14%, transparent);
+  color: #9a6012;
+}
+html[data-mood="night"] .codex-i.is-sin {
+  background: linear-gradient(135deg, rgba(58, 16, 28, 0.42), var(--surface-solid));
+  border-color: rgba(224, 88, 106, 0.36);
+}
+html[data-mood="night"] .codex-ord.is-sin,
+html[data-mood="night"] .codex-tag.is-sin { color: #f4aab4; }
+html[data-mood="night"] .codex-tag.is-sin-stat { color: #f6d48a; }
 
 .rg-ws-rel-card.is-spent {
   opacity: 0.62;

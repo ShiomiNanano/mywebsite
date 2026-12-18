@@ -1415,6 +1415,20 @@ function paintCodex() {
       + '<span class="codex-tag">' + escT(SKILL_SHORT[t] || '') + '</span>'
       + '</div><div class="codex-tx">' + formatDesc(SKILL_DESC[t] || '') + '</div></div></li>';
   }).join('');
+
+  const sinBox = $('sinCodexList');
+  if (sinBox && window.RogueEngine && Array.isArray(RogueEngine.SIN_DEFS)) {
+    sinBox.innerHTML = RogueEngine.SIN_DEFS.map((s) =>
+      '<li class="codex-i is-sin">'
+      + '<div class="codex-art is-sin">' + CardArt.cardEmblemSvg(s.type, '罪') + '</div>'
+      + '<div><div class="codex-meta-top">'
+      + '<span class="codex-ord is-sin">' + escT(s.roman) + '</span>'
+      + '<span class="codex-name">' + escT(s.type) + '</span>'
+      + '<span class="codex-tag is-sin">' + escT(s.latin) + '</span>'
+      + '<span class="codex-tag is-sin-stat">3点 · 冷却2</span>'
+      + '</div><div class="codex-tx">' + formatDesc(s.desc || '') + '</div></div></li>'
+    ).join('');
+  }
 }
 
 function openGuide() {

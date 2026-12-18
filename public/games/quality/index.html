@@ -8,7 +8,7 @@
 <link rel="icon" href="/media/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="preload" as="image" href="/media/logo-mask.png" fetchpriority="high">
 <script src="/jp/theme-boot.js?v=20261209"></script>
-<link rel="stylesheet" href="./style.css?v=20261218b">
+<link rel="stylesheet" href="./style.css?v=20261218c">
 </head>
 <body>
 
@@ -326,13 +326,13 @@
   </div>
 </div>
 
-<!-- 弹窗 1：规则速查与八张彩卡塔罗图鉴 -->
+<!-- 弹窗 1：规则速查与特殊牌图鉴（八张彩卡 + 七原罪罪牌） -->
 <div class="overlay" id="rulesModal" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
   <div class="ov ov-sheet">
     <div class="ov-sheet-head">
       <div>
         <span class="ov-kicker">DREAM CARD CODEX</span>
-        <h2 id="rulesTitle">规则速查与八张彩卡图鉴</h2>
+        <h2 id="rulesTitle">规则速查与特殊牌图鉴</h2>
       </div>
       <button type="button" class="ov-close" data-close="rulesModal" aria-label="关闭">✕</button>
     </div>
@@ -360,6 +360,13 @@
           <span>按十层流水线生效顺排列 ① → ⑧</span>
         </div>
         <ul class="codex-list" id="codexList"></ul>
+      </section>
+
+      <section class="rules-card is-sin-codex">
+        <div class="codex-head">
+          <h3>七原罪 · 困难模式专属罪牌</h3>
+        </div>
+        <ul class="codex-list is-sin-list" id="sinCodexList"></ul>
       </section>
     </div>
   </div>
@@ -508,12 +515,12 @@
   </div>
 </div>
 
-<script src="./engine.js?v=20261215b"></script>
+<script src="./engine.js?v=20261218c"></script>
 <script src="./card-art.js?v=20261218a"></script>
 <script src="./vfx.js?v=20261218a"></script>
 <script src="./tea-table.js?v=20261216c"></script>
-<script src="./rogue-engine.js?v=20261218a"></script>
-<script src="./rogue.js?v=20261218b"></script>
-<script src="./game.js?v=20261218a"></script>
+<script src="./rogue-engine.js?v=20261218c"></script>
+<script src="./rogue.js?v=20261218c"></script>
+<script src="./game.js?v=20261218c"></script>
 </body>
 </html>

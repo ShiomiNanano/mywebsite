@@ -33,11 +33,11 @@ window.RogueEngine = (function () {
   const SIN_DEFS = [
     { type: '傲慢', sinKey: 'pride',    roman: 'I',   latin: 'SUPERBIA', desc: '打出时，若本回合受「皎月」及其流派祝福影响，随机夺取对方手牌中 1 张点数最高的牌。' },
     { type: '贪婪', sinKey: 'greed',    roman: 'II',  latin: 'AVARITIA', desc: '打出时，若本回合触发「泉雨」或其它重置效果，该重置仅对自身无效；被获取后不会因「泉雨」重置离开手牌。' },
-    { type: '纵欲', sinKey: 'lust',     roman: 'III', latin: 'LUXURIA',  desc: '打出时，若本回合结果为平局（含任意效果导致的平局），夺取对方本回合打出牌中点数最高者（同点随机 1 张）。' },
-    { type: '嫉妒', sinKey: 'envy',     roman: 'IV',  latin: 'INVIDIA',  desc: '打出时，若本回合自身总点数因技能/祝福/词条减少，立刻使对方总点数 −7 并重算胜负。' },
-    { type: '暴食', sinKey: 'gluttony', roman: 'V',   latin: 'GULA',     desc: '打出时，若本回合对方总点数因技能/祝福/词条增加，立刻使自身总点数 +7 并重算胜负。' },
-    { type: '愤怒', sinKey: 'wrath',    roman: 'VI',  latin: 'IRA',      desc: '打出时，若本回合自身总点数高于对方，进入持续 2 回合的[暴怒]：每回合总点数 +2（不可被鲸渊封锁）。' },
-    { type: '懒惰', sinKey: 'sloth',    roman: 'VII', latin: 'ACEDIA',   desc: '打出时，令对方进入持续 2 回合的[怠惰]：除回合补牌外无法以任何方式获牌（状态不可被鲸渊封锁）。' }
+    { type: '纵欲', sinKey: 'lust',     roman: 'III', latin: 'LUXURIA',  desc: '打出时，若本回合结果为平局，夺取对方本回合打出牌中点数最高者。' },
+    { type: '嫉妒', sinKey: 'envy',     roman: 'IV',  latin: 'INVIDIA',  desc: '打出时，若本回合自身总点数因任何效果减少，立刻使对方总点数 −7 并重算胜负。' },
+    { type: '暴食', sinKey: 'gluttony', roman: 'V',   latin: 'GULA',     desc: '打出时，若本回合对方总点数因任何效果增加，立刻使自身总点数 +7 并重算胜负。' },
+    { type: '愤怒', sinKey: 'wrath',    roman: 'VI',  latin: 'IRA',      desc: '打出时，若本回合自身总点数高于对方，进入持续 2 回合的[暴怒]：每回合总点数 +2。' },
+    { type: '懒惰', sinKey: 'sloth',    roman: 'VII', latin: 'ACEDIA',   desc: '打出时，使对方陷入持续 2 回合的[怠惰]：除回合补牌外无法以任何方式获牌。' }
   ];
   const SIN_MAP = Object.create(null);
   SIN_DEFS.forEach((s) => { SIN_MAP[s.type] = s; });
@@ -702,7 +702,7 @@ window.RogueEngine = (function () {
     let pP = rawP, aP = rawA;
     const cdFix = new Map();
     const live = { me: !umb && !sealedMe && !silentOpenNow, ai: !umb && !sealedAi && !silentOpenNow };
-    const windLiveMe = !umb && (!sealedMe || (T['༄'] || 0) >= 4); // 惠风 IV 无视鲸渊封印！
+    const windLiveMe = !umb && !sealedMe; // 惠风削点（含 IV 阶）同样受鲸渊封印影响
     const PLAY = { me: mine, ai: theirs };
 
     let sunMiniAfterglow = false;

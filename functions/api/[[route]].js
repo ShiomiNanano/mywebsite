@@ -1505,11 +1505,15 @@ export async function onRequest(context) {
       const clamp = (v, max) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0)));
       const runs = clamp(s.runs, 99999);
       const clears = clamp(s.clears, 99999);
+      const normBest = (lbl) => {
+        const t = String(lbl || '—').trim().slice(0, 24);
+        return /^全\s*\d+\s*幕通关$/.test(t) ? '通关' : (t || '—');
+      };
       const bestOrder = clamp(s.bestOrder, 99);
-      const bestLabel = String(s.bestLabel || '—').slice(0, 24);
+      const bestLabel = normBest(s.bestLabel);
       const hardClears = clamp(s.hardClears, 99999);
       const hardBestOrder = clamp(s.hardBestOrder, 99);
-      const hardBestLabel = String(s.hardBestLabel || '—').slice(0, 24);
+      const hardBestLabel = normBest(s.hardBestLabel);
       const medSet = new Set(Array.isArray(s.medals) ? s.medals.filter((id) => ROGUE_MEDAL_IDS.includes(id)) : []);
       if (clears > 0) medSet.add('std_clear');
       if (hardClears > 0) medSet.add('hard_clear');
