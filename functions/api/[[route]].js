@@ -2273,6 +2273,135 @@ export async function onRequest(context) {
        src 允许站内 /api/music/file/<key>（上传的音频）、https:// 直链或 /media/… 路径 */
     const musicSrcOk = (v) => /^(https:\/\/|\/)/i.test(String(v || '').trim());
 
+    /* 检测并清理 R2（env.MUSIC）中通过八音盒上传的音频资源 */
+    const collectMusicKeyRefs = async () => {
+      const refsMap = new Map();
+      const addRef = (src, ref) => {
+        if (typeof src !== 'string' || !src.startsWith('/api/music/file/')) return;
+        const k = src.slice('/api/music/file/'.length).split('?')[0].trim();
+        if (!k) return;
+        if (!refsMap.has(k)) refsMap.set(k, []);
+        refsMap.get(k).push(ref);
+      };
+      try {
+        const mRows = await env.DB.prepare('SELECT id, title, src FROM music').all();
+        for (const r of (mRows.results || [])) {
+          addRef(r.src, { type: 'music', id: r.id, label: r.title || ('曲目 #' + r.id) });
+        }
+      } catch (e) {}
+      try {
+        const rawTea = await getSetting(env, 'tea_table_custom', '');
+        if (rawTea) {
+          const parsed = JSON.parse(rawTea);
+          if (parsed && typeof parsed === 'object') {
+            for (const gid of Object.keys(parsed)) {
+              const g = parsed[gid];
+              if (g && typeof g.bgm === 'string') {
+                addRef(g.bgm, { type: 'tea', id: gid, label: '茶话厅 · ' + (g.bgmTitle || gid) });
+              }
+            }
+          }
+        }
+      } catch (e) {}
+      return refsMap;
+    };
+
+    const listAllR2Music = async () => {
+      const objs = [];
+      let cursor = undefined;
+      for (let page = 0; page < 4; page++) {
+        const res = await env.MUSIC.list({ limit: 500, cursor });
+        for (const o of (res.objects || [])) objs.push(o);
+        if (!res.truncated || !res.cursor) break;
+        cursor = res.cursor;
+      }
+      return objs;
+    };
+
+    if (method === 'GET' && path === '/music/files') {
+      const e = needAdmin(); if (e) return e;
+      if (!env.MUSIC) {
+        return json({ bound: false, totalCount: 0, totalBytes: 0, unusedCount: 0, unusedBytes: 0, files: [] });
+      }
+      const [objs, refsMap] = await Promise.all([listAllR2Music(), collectMusicKeyRefs()]);
+      const etagCount = new Map();
+      const sizeCount = new Map();
+      for (const o of objs) {
+        if (o.etag) etagCount.set(o.etag, (etagCount.get(o.etag) || 0) + 1);
+        const sz = Number(o.size) || 0;
+        if (sz > 0) sizeCount.set(sz, (sizeCount.get(sz) || 0) + 1);
+      }
+      let totalBytes = 0, unusedCount = 0, unusedBytes = 0;
+      const files = objs.map((o) => {
+        const sz = Number(o.size) || 0;
+        totalBytes += sz;
+        const refs = refsMap.get(o.key) || [];
+        const inUse = refs.length > 0;
+        if (!inUse) { unusedCount++; unusedBytes += sz; }
+        const dupByEtag = !!(o.etag && (etagCount.get(o.etag) || 0) > 1);
+        const dupBySize = !!(sz > 0 && (sizeCount.get(sz) || 0) > 1);
+        return {
+          key: o.key,
+          src: '/api/music/file/' + o.key,
+          size: sz,
+          uploaded: o.uploaded ? new Date(o.uploaded).toISOString() : '',
+          etag: o.etag || '',
+          refs,
+          inUse,
+          duplicate: dupByEtag || dupBySize
+        };
+      });
+      files.sort((a, b) => {
+        if (a.inUse !== b.inUse) return a.inUse ? 1 : -1;
+        if (a.duplicate !== b.duplicate) return a.duplicate ? -1 : 1;
+        return String(b.uploaded || '').localeCompare(String(a.uploaded || ''));
+      });
+      return json({
+        bound: true,
+        totalCount: files.length,
+        totalBytes,
+        unusedCount,
+        unusedBytes,
+        files
+      });
+    }
+
+    if ((method === 'DELETE' && path === '/music/files') || (method === 'POST' && path === '/music/files/delete')) {
+      const e = needAdmin(); if (e) return e;
+      if (!env.MUSIC) return json({ error: '还没绑定 R2 存储（MUSIC）' }, 500);
+      const body = await readBody(request);
+      const refsMap = await collectMusicKeyRefs();
+      if (body.unusedOnly) {
+        const objs = await listAllR2Music();
+        const targets = objs.filter((o) => !refsMap.has(o.key));
+        let freedBytes = 0;
+        for (let i = 0; i < targets.length; i += 20) {
+          const chunk = targets.slice(i, i + 20);
+          await Promise.all(chunk.map(async (o) => {
+            try { await env.MUSIC.delete(o.key); freedBytes += (Number(o.size) || 0); } catch (_) {}
+          }));
+        }
+        return json({ ok: true, deleted: targets.length, freedBytes });
+      }
+      const rawKeys = Array.isArray(body.keys) ? body.keys : (body.key ? [body.key] : []);
+      const keys = rawKeys.map((k) => String(k || '').trim()).filter((k) => k && !k.includes('..') && k.length <= 260);
+      if (!keys.length) return json({ error: '请指定要删除的音频资源 key' }, 400);
+      if (!body.force) {
+        const busy = keys.filter((k) => refsMap.has(k));
+        if (busy.length) {
+          return json({
+            error: '该音频资源正在被曲目或茶话厅引用，请先移除引用或确认强制删除',
+            inUse: true,
+            refs: refsMap.get(busy[0]) || []
+          }, 409);
+        }
+      }
+      for (const k of keys) {
+        try { await env.MUSIC.delete(k); } catch (_) {}
+      }
+      return json({ ok: true, deleted: keys.length });
+    }
+
     /* 上传音频进 R2（Pages 的 R2 绑定，变量名 MUSIC）：文件原样 POST，?name= 只取扩展名，上限 20MB */
     if (method === 'POST' && path === '/music/upload') {
       const e = needAdmin(); if (e) return e;
@@ -2396,8 +2525,13 @@ export async function onRequest(context) {
       const existing = await env.DB.prepare('SELECT src FROM music WHERE id=?').bind(mid).first();
       await env.DB.prepare('DELETE FROM music WHERE id=?').bind(mid).run();
       if (existing && env.MUSIC && typeof existing.src === 'string' && existing.src.startsWith('/api/music/file/')) {
-        const key = existing.src.slice('/api/music/file/'.length);
-        if (key) { try { await env.MUSIC.delete(key); } catch (err) {} }
+        const key = existing.src.slice('/api/music/file/'.length).split('?')[0];
+        if (key) {
+          const refsAfter = await collectMusicKeyRefs();
+          if (!refsAfter.has(key)) {
+            try { await env.MUSIC.delete(key); } catch (err) {}
+          }
+        }
       }
       return json({ ok: true });
     }

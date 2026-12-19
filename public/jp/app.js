@@ -3034,17 +3034,21 @@
       });
     }
 
-    async function ensureLoaded() {
-      if (loaded) return;
+    async function ensureLoaded(force) {
+      if (loaded && !force) return;
       loaded = true;
       try {
         const [ms, al] = await Promise.all([apiGet('/api/music'), apiGet('/api/albums')]);
         tracks = Array.isArray(ms) ? ms : [];
         albums = Array.isArray(al) ? al : [];
+        if (activeAlbum !== 'all' && !albums.some(a => String(a.id) === String(activeAlbum))) {
+          activeAlbum = 'all';
+        }
       } catch (e) {}
       paintAlbums();
       paintList();
     }
+    window.__reloadMusicBox = () => ensureLoaded(true);
 
     if (trigger && drawer) {
       trigger.addEventListener('pointerenter', () => ensureLoaded());
@@ -4015,7 +4019,7 @@
     };
   }
 
-  /* ---------- 后台 4：八音盒曲目与专辑管理（真实 R2 上传 + 写库） ---------- */
+  /* ---------- 后台 4：八音盒曲目、专辑分类与 R2 音频资源清理 ---------- */
   async function renderAdminMusic() {
     const guard = requireAdminView();
     if (guard) return guard;
@@ -4025,16 +4029,24 @@
       music = Array.isArray(ms) ? ms : [];
       albums = Array.isArray(al) ? al : [];
     } catch (e) {}
-    const albumName = (aid) => {
-      const hit = albums.find(a => Number(a.id) === Number(aid));
-      return hit ? hit.name : '未分辑';
+
+    const albumOptionsHtml = (selectedId) => [
+      `<option value=""${selectedId == null || selectedId === '' ? ' selected' : ''}>未分辑</option>`,
+      ...albums.map(a => `<option value="${a.id}"${Number(selectedId) === Number(a.id) ? ' selected' : ''}>${esc(a.name)}</option>`)
+    ].join('');
+
+    const fmtBytes = (b) => {
+      const n = Number(b) || 0;
+      if (n >= 1024 * 1024) return (n / (1024 * 1024)).toFixed(2) + ' MB';
+      if (n >= 1024) return (n / 1024).toFixed(1) + ' KB';
+      return n + ' B';
     };
 
     const body = `
       <div class="admin-split stagger" style="--i:2">
         <section class="editor-panel">
           <div class="card-head" style="margin-bottom:14px">
-            <h2 style="font-size:18px">上传音频与新增曲目 <span class="ch-jp">R2 STORAGE</span></h2>
+            <h2 style="font-size:18px" id="msFormHeading">上传音频与新增曲目 <span class="ch-jp">R2 STORAGE</span></h2>
           </div>
           <div class="editor-dropzone" style="margin-bottom:14px">
             <div>
@@ -4048,6 +4060,7 @@
           </div>
 
           <form id="adminMusicForm">
+            <input type="hidden" id="msEditId" value="">
             <div class="form-grid">
               <div class="form-field is-full">
                 <label>曲名</label>
@@ -4060,8 +4073,7 @@
               <div class="form-field">
                 <label>归属专辑</label>
                 <select name="album_id" id="msAlbum">
-                  <option value="">未分辑</option>
-                  ${albums.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('')}
+                  ${albumOptionsHtml('')}
                 </select>
               </div>
               <div class="form-field is-full">
@@ -4069,13 +4081,21 @@
                 <input name="src" id="msSrc" type="text" placeholder="/api/music/file/... 或 https://..." required>
               </div>
             </div>
-            <button type="submit" class="jp-btn is-primary" id="msSubmitBtn" style="width:100%">添加到八音盒</button>
+            <div style="display:flex;gap:8px">
+              <button type="submit" class="jp-btn is-primary" id="msSubmitBtn" style="flex:1">添加到八音盒</button>
+              <button type="button" class="jp-btn" id="msCancelEditBtn" hidden>取消编辑</button>
+            </div>
           </form>
 
           <div style="margin-top:20px;padding-top:16px;border-top:1px dashed var(--line-strong)">
             <div style="font-size:12.5px;font-weight:600;color:var(--ink-2);margin-bottom:8px">已有专辑（${albums.length}）</div>
-            <div class="pill-tabs" style="margin-bottom:10px">
-              ${albums.map(a => `<span class="pill-tab">${esc(a.name)} · ${a.n || 0}首</span>`).join('') || '<span style="font-size:12px;color:var(--ink-3)">暂无专辑</span>'}
+            <div class="pill-tabs" style="margin-bottom:10px" id="adminAlbumPills">
+              ${albums.map(a => `
+                <span class="pill-tab ms-alb-pill">
+                  <span>${esc(a.name)} · ${a.n || 0}首</span>
+                  <button type="button" class="ms-alb-del" data-del-album="${a.id}" data-alb-name="${esc(a.name)}" title="删除专辑（曲目会保留为未分辑）">×</button>
+                </span>
+              `).join('') || '<span style="font-size:12px;color:var(--ink-3)">暂无专辑</span>'}
             </div>
             <form id="adminAlbumForm" style="display:flex;gap:8px">
               <input type="text" id="newAlbumName" placeholder="新建专辑名…" style="flex:1;padding:7px 12px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface-solid);color:var(--ink);font-size:13px" required>
@@ -4087,16 +4107,20 @@
         <section class="editor-panel">
           <div class="card-head" style="margin-bottom:14px">
             <h2 style="font-size:18px">播放列表（共 ${music.length} 首）</h2>
+            <span style="font-size:12px;color:var(--ink-3)">下拉框可直接切换专辑</span>
           </div>
           <div class="admin-list" id="adminMusicList">
             ${music.map(t => `
-              <div class="admin-row" style="grid-template-columns:auto minmax(0,1fr) auto">
-                <span class="ar-badge">${esc(albumName(t.album_id))}</span>
+              <div class="admin-row" style="grid-template-columns:minmax(0,1fr) auto auto">
                 <div class="ar-main">
                   <div class="ar-title">${esc(t.title)}</div>
                   <div class="ar-meta">${esc(t.artist || '未知作者')} · ${esc(t.src)}</div>
                 </div>
+                <select class="ms-alb-select" data-song-album="${t.id}" aria-label="切换《${esc(t.title)}》的归属专辑">
+                  ${albumOptionsHtml(t.album_id)}
+                </select>
                 <div class="ar-ops">
+                  <button type="button" class="jp-btn is-sm" data-edit-song="${t.id}">编辑</button>
                   <button type="button" class="jp-btn is-sm is-danger" data-del-song="${t.id}">移除</button>
                 </div>
               </div>
@@ -4104,12 +4128,56 @@
           </div>
         </section>
       </div>
+
+      <section class="editor-panel ms-storage-panel stagger" style="--i:3">
+        <div class="card-head" style="margin-bottom:12px;flex-wrap:wrap;gap:8px">
+          <div>
+            <h2 style="font-size:18px">已上传音频资源检测与清理 <span class="ch-jp">R2 AUDIT</span></h2>
+            <div style="font-size:12px;color:var(--ink-3);margin-top:2px">扫描通过八音盒上传至 R2 的音频文件，自动识别未引用冗余及重复文件（同步核对八音盒曲库与茶话厅角色 BGM）</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button type="button" class="jp-btn is-sm" id="msFilesScanBtn">重新检测</button>
+            <button type="button" class="jp-btn is-sm is-danger" id="msFilesPurgeUnusedBtn" hidden>一键清理未引用音频</button>
+          </div>
+        </div>
+        <div class="ms-storage-stats" id="msFilesStats">
+          <span class="ms-stat-chip">正在扫描已上传音频资源…</span>
+        </div>
+        <div class="pill-tabs" id="msFilesFilterTabs" style="margin-bottom:10px" hidden>
+          <button type="button" class="pill-tab is-on" data-fmode="all">全部文件</button>
+          <button type="button" class="pill-tab" data-fmode="unused">仅看未引用冗余</button>
+          <button type="button" class="pill-tab" data-fmode="dup">仅看疑似重复</button>
+        </div>
+        <div class="admin-list" id="msFilesList"></div>
+      </section>
     `;
 
     return {
       html: adminShell('music', body),
       navKey: '',
       bind() {
+        const editIdIn = document.getElementById('msEditId');
+        const headingEl = document.getElementById('msFormHeading');
+        const titleIn = document.getElementById('msTitle');
+        const artistIn = document.getElementById('msArtist');
+        const albumIn = document.getElementById('msAlbum');
+        const srcIn = document.getElementById('msSrc');
+        const submitBtn = document.getElementById('msSubmitBtn');
+        const cancelEditBtn = document.getElementById('msCancelEditBtn');
+
+        const resetForm = () => {
+          if (editIdIn) editIdIn.value = '';
+          if (titleIn) titleIn.value = '';
+          if (artistIn) artistIn.value = '';
+          if (albumIn) albumIn.value = '';
+          if (srcIn) srcIn.value = '';
+          if (headingEl) headingEl.innerHTML = '上传音频与新增曲目 <span class="ch-jp">R2 STORAGE</span>';
+          if (submitBtn) submitBtn.textContent = '添加到八音盒';
+          if (cancelEditBtn) cancelEditBtn.hidden = true;
+        };
+
+        if (cancelEditBtn) cancelEditBtn.addEventListener('click', resetForm);
+
         const up = document.getElementById('audioUploadInput');
         if (up) up.addEventListener('change', async () => {
           const file = up.files && up.files[0];
@@ -4124,31 +4192,37 @@
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok) throw new Error(data.error || '上传失败');
-            const srcIn = document.getElementById('msSrc');
-            const titleIn = document.getElementById('msTitle');
             if (srcIn) srcIn.value = data.src || '';
             if (titleIn && !titleIn.value.trim()) titleIn.value = file.name.replace(/\.[^.]+$/, '');
             toast('音频上传成功 ✓');
+            loadMusicFiles();
           } catch (err) { toast(err.message || '上传失败'); }
         });
 
         const form = document.getElementById('adminMusicForm');
         if (form) form.addEventListener('submit', async (e) => {
           e.preventDefault();
-          const btn = document.getElementById('msSubmitBtn');
-          if (btn) btn.disabled = true;
+          if (submitBtn) submitBtn.disabled = true;
+          const editId = editIdIn ? editIdIn.value.trim() : '';
+          const payload = {
+            title: titleIn.value.trim(),
+            artist: artistIn.value.trim(),
+            album_id: albumIn.value || null,
+            src: srcIn.value.trim(),
+          };
           try {
-            await apiSend('POST', '/api/music', {
-              title: document.getElementById('msTitle').value.trim(),
-              artist: document.getElementById('msArtist').value.trim(),
-              album_id: document.getElementById('msAlbum').value || null,
-              src: document.getElementById('msSrc').value.trim(),
-            });
-            toast('曲目已添加到八音盒 ✓');
+            if (editId) {
+              await apiSend('PUT', '/api/music/' + editId, payload);
+              toast('曲目修改已保存 ✓');
+            } else {
+              await apiSend('POST', '/api/music', payload);
+              toast('曲目已添加到八音盒 ✓');
+            }
+            if (window.__reloadMusicBox) window.__reloadMusicBox();
             route();
           } catch (err) {
-            toast(err.message || '添加失败');
-            if (btn) btn.disabled = false;
+            toast(err.message || '保存失败');
+            if (submitBtn) submitBtn.disabled = false;
           }
         });
 
@@ -4160,21 +4234,231 @@
           try {
             await apiSend('POST', '/api/albums', { name });
             toast(`已新增专辑「${name}」✓`);
+            if (window.__reloadMusicBox) window.__reloadMusicBox();
             route();
           } catch (err) { toast(err.message || '新增专辑失败'); }
         });
 
+        document.querySelectorAll('[data-del-album]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const albName = btn.getAttribute('data-alb-name') || '该专辑';
+            if (!confirm(`确定删除专辑「${albName}」吗？专辑内的曲目不会删除，会自动归入「未分辑」。`)) return;
+            btn.disabled = true;
+            try {
+              await apiSend('DELETE', '/api/albums/' + btn.dataset.delAlbum);
+              toast(`已删除专辑「${albName}」`);
+              if (window.__reloadMusicBox) window.__reloadMusicBox();
+              route();
+            } catch (err) { toast(err.message || '删除专辑失败'); btn.disabled = false; }
+          });
+        });
+
+        /* 已有曲目：一键切换所属专辑 */
+        document.querySelectorAll('[data-song-album]').forEach(sel => {
+          sel.addEventListener('change', async () => {
+            const sid = sel.dataset.songAlbum;
+            const aid = sel.value || null;
+            const prevVal = sel.getAttribute('data-prev') || '';
+            sel.disabled = true;
+            try {
+              await apiSend('PUT', '/api/music/' + sid, { album_id: aid });
+              const lbl = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : '未分辑';
+              toast(`已移入「${lbl}」✓`);
+              if (window.__reloadMusicBox) window.__reloadMusicBox();
+              route();
+            } catch (err) {
+              sel.value = prevVal;
+              sel.disabled = false;
+              toast(err.message || '切换专辑失败');
+            }
+          });
+          sel.setAttribute('data-prev', sel.value || '');
+        });
+
+        /* 已有曲目：载入左侧表单编辑 */
+        document.querySelectorAll('[data-edit-song]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const t = music.find(x => String(x.id) === btn.dataset.editSong);
+            if (!t) return;
+            if (editIdIn) editIdIn.value = String(t.id);
+            if (titleIn) titleIn.value = t.title || '';
+            if (artistIn) artistIn.value = t.artist || '';
+            if (albumIn) albumIn.value = t.album_id != null ? String(t.album_id) : '';
+            if (srcIn) srcIn.value = t.src || '';
+            if (headingEl) headingEl.textContent = `编辑曲目 · ${t.title}`;
+            if (submitBtn) submitBtn.textContent = '保存曲目修改';
+            if (cancelEditBtn) cancelEditBtn.hidden = false;
+            if (titleIn) titleIn.focus();
+          });
+        });
+
         document.querySelectorAll('[data-del-song]').forEach(b => {
           b.addEventListener('click', async () => {
-            if (!confirm('确定移除这首曲目吗？（若为 R2 上传文件也会同步清理）')) return;
+            if (!confirm('确定移除这首曲目吗？（若无其它曲目或茶话厅引用，R2 音频文件也会同步清理）')) return;
             b.disabled = true;
             try {
               await apiSend('DELETE', '/api/music/' + b.dataset.delSong);
               toast('已移除曲目 ✓');
+              if (window.__reloadMusicBox) window.__reloadMusicBox();
               route();
             } catch (err) { toast(err.message || '移除失败'); b.disabled = false; }
           });
         });
+
+        /* R2 已上传音频资源扫描与清理 */
+        const statsEl = document.getElementById('msFilesStats');
+        const listEl = document.getElementById('msFilesList');
+        const scanBtn = document.getElementById('msFilesScanBtn');
+        const purgeBtn = document.getElementById('msFilesPurgeUnusedBtn');
+        const filterTabs = document.getElementById('msFilesFilterTabs');
+        let lastScan = null;
+        let filterMode = 'all';
+
+        const renderFiles = () => {
+          if (!statsEl || !listEl || !lastScan) return;
+          if (!lastScan.bound) {
+            statsEl.innerHTML = '<span class="ms-stat-chip">当前环境未绑定 R2 存储（MUSIC），上线部署后可在此检测并清理音频资源。</span>';
+            if (filterTabs) filterTabs.hidden = true;
+            if (purgeBtn) purgeBtn.hidden = true;
+            listEl.innerHTML = '';
+            return;
+          }
+          const dupCnt = (lastScan.files || []).filter(f => f.duplicate).length;
+          statsEl.innerHTML = `
+            <span class="ms-stat-chip">已上传文件 <b>${lastScan.totalCount}</b> 个</span>
+            <span class="ms-stat-chip">总占用 <b>${fmtBytes(lastScan.totalBytes)}</b></span>
+            <span class="ms-stat-chip${lastScan.unusedCount > 0 ? ' is-warn' : ''}">未引用冗余 <b>${lastScan.unusedCount}</b> 个（${fmtBytes(lastScan.unusedBytes)}）</span>
+            ${dupCnt > 0 ? `<span class="ms-stat-chip is-warn">疑似重复 <b>${dupCnt}</b> 个</span>` : ''}
+          `;
+          if (purgeBtn) {
+            purgeBtn.hidden = lastScan.unusedCount <= 0;
+            purgeBtn.textContent = `一键清理未引用音频（${lastScan.unusedCount} 个）`;
+          }
+          if (filterTabs) filterTabs.hidden = !lastScan.files.length;
+
+          const rows = (lastScan.files || []).filter(f => {
+            if (filterMode === 'unused') return !f.inUse;
+            if (filterMode === 'dup') return !!f.duplicate;
+            return true;
+          });
+          if (!rows.length) {
+            listEl.innerHTML = `<p style="color:var(--ink-3);font-size:13px">${lastScan.totalCount === 0 ? 'R2 存储中暂无已上传音频文件。' : '当前筛选条件下没有音频文件。'}</p>`;
+            return;
+          }
+          listEl.innerHTML = rows.map(f => {
+            const refText = f.inUse
+              ? f.refs.map(r => r.label).join('、')
+              : '未在曲库或茶话厅中引用';
+            const dt = f.uploaded ? f.uploaded.slice(0, 16).replace('T', ' ') : '未知时间';
+            return `
+              <div class="admin-row" style="grid-template-columns:minmax(0,1fr) auto;align-items:start" data-r2-row="${esc(f.key)}">
+                <div class="ar-main">
+                  <div class="ar-title" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                    <span class="ms-file-tag ${f.inUse ? 'is-used' : 'is-unused'}">${f.inUse ? '使用中' : '未引用 · 可清理'}</span>
+                    ${f.duplicate ? '<span class="ms-file-tag is-dup">疑似重复</span>' : ''}
+                    <code style="font-size:12px;color:var(--ink)">${esc(f.key)}</code>
+                  </div>
+                  <div class="ar-meta">${fmtBytes(f.size)} · 上传于 ${esc(dt)} · ${esc(refText)}</div>
+                  <div class="ms-file-player-slot" hidden></div>
+                </div>
+                <div class="ar-ops">
+                  <button type="button" class="jp-btn is-sm" data-r2-play="${esc(f.src)}">试听</button>
+                  ${!f.inUse ? `<button type="button" class="jp-btn is-sm" data-r2-use="${esc(f.src)}">填入曲目</button>` : ''}
+                  <button type="button" class="jp-btn is-sm is-danger" data-r2-del="${esc(f.key)}" data-r2-inuse="${f.inUse ? '1' : '0'}">删除资源</button>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          listEl.querySelectorAll('[data-r2-play]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const row = btn.closest('[data-r2-row]');
+              const slot = row && row.querySelector('.ms-file-player-slot');
+              if (!slot) return;
+              if (!slot.hidden) {
+                slot.innerHTML = '';
+                slot.hidden = true;
+                btn.textContent = '试听';
+                return;
+              }
+              slot.hidden = false;
+              slot.innerHTML = `<audio class="ms-file-preview" controls autoplay preload="metadata" src="${esc(btn.dataset.r2Play)}"></audio>`;
+              btn.textContent = '收起';
+            });
+          });
+
+          listEl.querySelectorAll('[data-r2-use]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              if (srcIn) srcIn.value = btn.dataset.r2Use || '';
+              toast('已将音频路径填入上方曲目表单 ✓');
+              if (titleIn) titleIn.focus();
+            });
+          });
+
+          listEl.querySelectorAll('[data-r2-del]').forEach(btn => {
+            btn.addEventListener('click', async () => {
+              const key = btn.dataset.r2Del;
+              const inUse = btn.dataset.r2Inuse === '1';
+              const msg = inUse
+                ? `⚠️ 文件「${key}」目前正在被曲库或茶话厅引用！强行删除会导致对应音乐无法播放，确定仍要删除吗？`
+                : `确定永久删除未引用的 R2 音频资源「${key}」吗？`;
+              if (!confirm(msg)) return;
+              btn.disabled = true;
+              try {
+                await apiSend('POST', '/api/music/files/delete', { key, force: inUse });
+                toast('已删除音频资源 ✓');
+                await loadMusicFiles();
+              } catch (err) {
+                toast(err.message || '删除失败');
+                btn.disabled = false;
+              }
+            });
+          });
+        };
+
+        const loadMusicFiles = async () => {
+          if (scanBtn) { scanBtn.disabled = true; scanBtn.textContent = '扫描中…'; }
+          if (statsEl) statsEl.innerHTML = '<span class="ms-stat-chip">正在扫描 R2 音频资源…</span>';
+          try {
+            lastScan = await apiGet('/api/music/files');
+            renderFiles();
+          } catch (err) {
+            if (statsEl) statsEl.innerHTML = `<span class="ms-stat-chip is-warn">扫描失败：${esc(err.message || '请稍后重试')}</span>`;
+          } finally {
+            if (scanBtn) { scanBtn.disabled = false; scanBtn.textContent = '重新检测'; }
+          }
+        };
+
+        if (filterTabs) {
+          filterTabs.querySelectorAll('[data-fmode]').forEach(tab => {
+            tab.addEventListener('click', () => {
+              filterMode = tab.dataset.fmode || 'all';
+              filterTabs.querySelectorAll('[data-fmode]').forEach(x => x.classList.toggle('is-on', x === tab));
+              renderFiles();
+            });
+          });
+        }
+        if (scanBtn) scanBtn.addEventListener('click', loadMusicFiles);
+        if (purgeBtn) {
+          purgeBtn.addEventListener('click', async () => {
+            const cnt = lastScan ? lastScan.unusedCount : 0;
+            if (!cnt) return;
+            if (!confirm(`确定一键清理全部 ${cnt} 个未引用的 R2 音频文件（预计释放 ${fmtBytes(lastScan.unusedBytes)}）吗？正在使用的曲目与茶话厅 BGM 不会被影响。`)) return;
+            purgeBtn.disabled = true;
+            purgeBtn.textContent = '清理中…';
+            try {
+              const r = await apiSend('POST', '/api/music/files/delete', { unusedOnly: true });
+              toast(`已清理 ${r.deleted || 0} 个未引用音频，释放 ${fmtBytes(r.freedBytes || 0)} ✓`);
+              await loadMusicFiles();
+            } catch (err) {
+              toast(err.message || '清理失败');
+            } finally {
+              purgeBtn.disabled = false;
+            }
+          });
+        }
+
+        loadMusicFiles();
       },
     };
   }

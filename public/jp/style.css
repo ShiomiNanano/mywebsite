@@ -2497,6 +2497,7 @@ html[data-mood="night"] .qcl-item.is-prologue {
   transform: translateY(0) scale(1);
 }
 .md-head {
+  flex: none;
   padding: 14px 18px;
   border-bottom: 1px solid var(--line);
   display: flex;
@@ -2509,6 +2510,7 @@ html[data-mood="night"] .qcl-item.is-prologue {
   background: var(--surface-soft); cursor: pointer;
 }
 .md-stage {
+  flex: none;
   padding: 16px 18px;
   display: flex;
   align-items: center;
@@ -2636,26 +2638,133 @@ html[data-mood="night"] .qcl-item.is-prologue {
   50%      { opacity: 1; }
 }
 .md-albums {
-  display: flex; gap: 6px; overflow-x: auto; padding: 10px 14px 6px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 10px 14px 8px;
+  border-bottom: 1px solid var(--line);
   scrollbar-width: none;
 }
 .md-albums::-webkit-scrollbar { display: none; }
 .md-albums button {
-  flex: none; padding: 3px 10px; border-radius: var(--r-pill);
-  border: 1px solid var(--line); background: var(--surface-soft); font-size: 11.5px; cursor: pointer;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 5px 12px;
+  line-height: 1.25;
+  white-space: nowrap;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line);
+  background: var(--surface-soft);
+  color: var(--ink-2);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 180ms ease, color 180ms ease, border-color 180ms ease;
 }
+.md-albums button:hover { border-color: var(--accent); color: var(--ink); }
 .md-albums button.is-on { background: var(--accent); color: #fff; border-color: var(--accent); }
 .md-list {
-  flex: 1; overflow-y: auto; padding: 6px 12px 14px;
-  display: flex; flex-direction: column; gap: 4px;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 .md-track {
+  flex: none;
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   padding: 8px 10px; border-radius: 10px; border: none; background: transparent;
   text-align: left; cursor: pointer; font-size: 13px; color: var(--ink-2);
 }
 .md-track:hover { background: var(--surface-soft); color: var(--ink); }
 .md-track.is-cur { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+
+/* 店长后台 · 八音盒专辑选择 & R2 音频资源检测清理 */
+.ms-alb-select {
+  max-width: 124px;
+  padding: 5px 8px;
+  border-radius: 9px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-solid);
+  color: var(--ink);
+  font-size: 12px;
+  cursor: pointer;
+}
+.ms-alb-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ms-alb-del {
+  border: none;
+  background: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1;
+  padding: 0 2px;
+}
+.ms-alb-del:hover { color: var(--hanko, #b54539); }
+.ms-storage-panel {
+  margin-top: 18px;
+}
+.ms-storage-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.ms-stat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line);
+  background: var(--surface-soft);
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.ms-stat-chip b { color: var(--ink); font-weight: 700; }
+.ms-stat-chip.is-warn {
+  border-color: color-mix(in srgb, var(--hanko, #b54539) 40%, var(--line));
+  background: color-mix(in srgb, var(--hanko, #b54539) 10%, var(--surface-soft));
+  color: var(--hanko, #b54539);
+}
+.ms-stat-chip.is-warn b { color: var(--hanko, #b54539); }
+.ms-file-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ms-file-tag.is-used {
+  background: color-mix(in srgb, var(--matcha, #3b7a52) 14%, transparent);
+  color: var(--matcha, #3b7a52);
+}
+.ms-file-tag.is-unused {
+  background: color-mix(in srgb, var(--hanko, #b54539) 14%, transparent);
+  color: var(--hanko, #b54539);
+}
+.ms-file-tag.is-dup {
+  background: color-mix(in srgb, var(--warm, #b67a28) 18%, transparent);
+  color: var(--warm, #9e6518);
+}
+.ms-file-preview {
+  width: 100%;
+  margin-top: 6px;
+  height: 32px;
+}
 
 /* 预览轻提示条 */
 .preview-ribbon {
