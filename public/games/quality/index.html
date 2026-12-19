@@ -8,7 +8,7 @@
 <link rel="icon" href="/media/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="preload" as="image" href="/media/logo-mask.png" fetchpriority="high">
 <script src="/jp/theme-boot.js?v=20261209"></script>
-<link rel="stylesheet" href="./style.css?v=20261218c">
+<link rel="stylesheet" href="./style.css?v=20261219a">
 </head>
 <body>
 
@@ -340,17 +340,16 @@
       <div class="rules-actions-row">
         <button type="button" class="dc-pill-btn" id="viewGuide">▷ 再看一次新手引导（8 页）</button>
         <a class="dc-pill-btn is-subtle" id="dlAnalysis" href="./analysis.html" download="幻梦牌对局分析.html">📈 下载离线对局分析工具</a>
-        <button type="button" class="dc-link-btn dev-only" id="resetRank">重置本机段位</button>
       </div>
 
       <section class="rules-card">
         <h3>核心规则 · v8.3</h3>
         <ul class="rules-bullets">
-          <li><b>牌组构成</b>：32 张特殊牌 = 8 种角色花色 ×（2 普 + 1 金 + 1 彩）；双方各持 1 张 <b>0 点空白</b>（不占手牌上限、永不被夺、不可弃置）。</li>
-          <li><b>点数与夺牌</b>：每回合双方同时选出 2 张牌翻开比大小（<b>普 1 · 金 2 · 彩 3 · 空 0</b>）。点数高者<b>夺走对方本回合打出的特殊牌</b>。</li>
-          <li><b>冷却机制 ❄</b>：打出与赢下的特殊牌均按品质冷却 —— <b>普 0 / 金锁 1 回合 / 彩锁 2 回合</b>（部分彩卡技能会改写冷却）。</li>
-          <li><b>补牌与上限</b>：前 <b>13 回合</b>双方每回合各从牌堆补 1 张（泉雨彩卡可延长 5 回合）；手牌特殊牌上限 <b>9 张</b>，超出需手动弃回牌堆。</li>
-          <li><b>胜负判定</b>：轮到回合却<b>只剩空白可出</b>、特殊牌被夺光、或被皎月彩卡弃至无可用特殊牌即判负；满 <b>100 回合</b>按手牌总点数裁决。</li>
+          <li><b>牌组构成</b>：经典牌堆共 32 张特殊牌（8 种花色 × 2「普卡」+ 1「金卡」+ 1「彩卡」）；双方各持有 1 张常驻「空白」（0 点、不占手牌上限、不可被夺取或弃置）。</li>
+          <li><b>出牌与夺牌</b>：每回合双方同时盖出 2 张牌翻开结算（点数：「普卡」1 点、「金卡」2 点、「彩卡」3 点、「空白」0 点）；总点数高者夺取对方本回合打出的特殊牌。</li>
+          <li><b>冷却机制 ❄</b>：打出或夺取的特殊牌按品质进入冷却（「普卡」0 回合、「金卡」1 回合、「彩卡」2 回合）；部分技能可增减冷却回合数。</li>
+          <li><b>补牌与上限</b>：经典模式前 13 回合双方每回合各从牌堆获得 1 张牌（触发「☂彩」重置时补牌回合数+5）；特殊手牌上限为 9 张，超出时需手动弃置回牌堆。</li>
+          <li><b>胜负判定</b>：回合开始时仅剩「空白」可出、特殊手牌归零，或被「🌙彩」弃置至无牌可出即判负；满 100 回合时按双方手牌总点数裁决胜负。</li>
         </ul>
       </section>
 
@@ -519,8 +518,8 @@
 <script src="./card-art.js?v=20261218a"></script>
 <script src="./vfx.js?v=20261218a"></script>
 <script src="./tea-table.js?v=20261216c"></script>
-<script src="./rogue-engine.js?v=20261218c"></script>
-<script src="./rogue.js?v=20261218c"></script>
-<script src="./game.js?v=20261218c"></script>
+<script src="./rogue-engine.js?v=20261219a"></script>
+<script src="./rogue.js?v=20261219a"></script>
+<script src="./game.js?v=20261219a"></script>
 </body>
 </html>

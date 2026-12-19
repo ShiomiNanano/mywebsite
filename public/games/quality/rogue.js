@@ -247,7 +247,9 @@ window.RogueMode = (function () {
   const PILLAR_ICON_SVG = [
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="11" height="14" rx="2"/><path d="M9 5V3.8A1.8 1.8 0 0 1 10.8 2h7.4A1.8 1.8 0 0 1 20 3.8v11.4a1.8 1.8 0 0 1-1.8 1.8H15"/></svg>',
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="7" width="17" height="12.5" rx="2.2"/><path d="M8.5 7V5.5A1.5 1.5 0 0 1 10 4h4a1.5 1.5 0 0 1 1.5 1.5V7"/><path d="M12 11.5v3.5"/><circle cx="12" cy="11.5" r="1.2" fill="currentColor" stroke="none"/></svg>',
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.3 5.7L20 11l-5.7 2.3L12 19l-2.3-5.7L4 11l5.7-2.3L12 3z"/></svg>'
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.3 5.7L20 11l-5.7 2.3L12 19l-2.3-5.7L4 11l5.7-2.3L12 3z"/></svg>',
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l7.5 3.2v5.8c0 4.6-3.1 8.2-7.5 9.8-4.4-1.6-7.5-5.2-7.5-9.8V6.7L12 3.5z"/><path d="M9.5 12l2 2 3.5-4"/></svg>',
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><polygon points="12,5.5 17.6,15.2 6.4,15.2" fill="none"/><polygon points="12,18.5 17.6,8.8 6.4,8.8" fill="none"/></svg>'
   ];
 
   /* 唯一祝福专属塔罗线绘 SVG 图标 */
@@ -528,7 +530,7 @@ window.RogueMode = (function () {
     stackable: false,
     secret: true,
     name: '罪孽',
-    desc: '将7张「罪牌」归还牌堆并化为永恒印记：视为始终持有全部7张「罪牌」（敌方仍可抽到「罪牌」），且在战斗中免疫对方全部「罪牌」的技能与状态影响。'
+    desc: '将7张「罪牌」归还牌堆并化为永恒印记：视为始终持有全部7张「罪牌」（敌方仍可抽到「罪牌」），每拥有1张「罪牌」使牌包上限额外+1，且在战斗中免疫对方全部「罪牌」的技能与状态影响。'
   };
 
   const RELIC_MAP = Object.create(null);
@@ -571,7 +573,8 @@ window.RogueMode = (function () {
         }
         if (!raw.campPhase) {
           const RE = window.RogueEngine;
-          const mods = RE ? RE.compileMods(raw.relics) : { packCap: 5 };
+          const sinCnt = [].concat(raw.loadout || [], raw.pack || []).filter((id) => String(id || '').indexOf('罪|') === 0).length;
+          const mods = RE ? RE.compileMods(raw.relics, sinCnt) : { packCap: 5 };
           const totalCap = (RE ? RE.MAX_LOADOUT : 5) + mods.packCap;
           if (raw.loadout.length + raw.pack.length > totalCap) {
             raw.pack = sortCardIds(raw.pack.concat(raw.loadout));
@@ -2161,7 +2164,7 @@ window.RogueMode = (function () {
       + '<h2>罪 孽</h2>'
       + '<span class="rg-wc-sub">七宗归渊 · 终极隐藏祝福</span>'
       + '<div class="rg-wc-divider"><i></i><b>❖</b><i></i></div>'
-      + '<p class="rg-wc-desc">集齐七张原罪并归还牌海：<br>永久视为持有<strong>全部 7 张罪牌</strong>（原罪被动满额生效，敌方仍可抽到罪牌），且局内<strong>完全免疫敌方一切罪牌技能与状态影响</strong>！</p>'
+      + '<p class="rg-wc-desc">集齐七张原罪并归还牌海：<br>永久视为持有<strong>全部 7 张罪牌</strong>（原罪被动满额生效，敌方仍可抽到罪牌），每拥有 1 张罪牌<strong>牌包上限 +1</strong>，且局内<strong>完全免疫敌方一切罪牌技能与状态影响</strong>！</p>'
       + '<button type="button" class="rg-wc-claim-btn" id="rgSinClaimBtn"><span>❖ 背负「罪孽」</span></button>'
       + '</div>'
       + '</div>';
@@ -2598,7 +2601,6 @@ window.RogueMode = (function () {
      若超出总上限（5 出战 + 卡包上限），强制先走步骤 ① 弃牌流程，再进入步骤 ② 挑选出战手牌！ */
   function enterCampPool(run, extraCardIds) {
     const RE = window.RogueEngine;
-    const mods = RE.compileMods(run.relics);
     const seen = new Set();
     const combined = [].concat(run.loadout || [], run.pack || [], run.surplus || [], extraCardIds || []).filter((id) => {
       if (!RE.cardFromId(id) || seen.has(id)) return false;
@@ -2608,6 +2610,7 @@ window.RogueMode = (function () {
     run.pack = sortCardIds(combined);
     run.loadout = [];
     run.surplus = [];
+    const mods = RE.compileMods(run.relics, ownedSinIds(run).length);
     const totalCap = RE.MAX_LOADOUT + mods.packCap;
     run.campPhase = run.pack.length > totalCap ? 'discard' : 'equip';
     discardSel = [];
@@ -2774,7 +2777,7 @@ window.RogueMode = (function () {
     enterCampPool(activeRun, keptIds);
     affixesForNode(activeRun, activeRun.act, activeRun.nodeIdx);
 
-    const modsNow = RE.compileMods(activeRun.relics);
+    const modsNow = RE.compileMods(activeRun.relics, ownedSinIds(activeRun).length);
     const totalCapNow = RE.MAX_LOADOUT + modsNow.packCap;
     const overCnt = Math.max(0, activeRun.pack.length - totalCapNow);
 
@@ -3483,13 +3486,15 @@ window.RogueMode = (function () {
     const previewActs = actsOfDiff(selectedDifficulty);
 
     const rulesData = [
-      { no: '01', title: '64 张大牌池全局守恒', desc: '8 花色 ×（4 普 · 3 金 · 1 彩）；卡包里的牌物理封存，绝不会落入敌手。' },
-      { no: '02', title: '牌包即命条与保险箱', desc: '战后全数入包整理，每战携 1~5 张出战、留存至多 5 张火种；牌尽包空方为梦醒。' },
-      { no: '03', title: '神龛祝福、织梦工坊与敌方词条', desc: '每幕历经神龛、织梦工坊与词条强敌；打赢精英时若 0 彩卡必掉 1 张彩卡保底！' }
+      { no: '01', title: '64 张守恒牌堆', desc: '全牌堆共 64 张特殊牌（8 种花色 × 4「普卡」+ 3「金卡」+ 1「彩卡」）；开局自选 3 张「金卡」与 2 张「普卡」，战斗中特殊手牌上限为 12 张，留存在卡包中的牌不会进入牌堆或敌方手牌。' },
+      { no: '02', title: '休整、卡包与战败重战', desc: '每战结束后剩余手牌全部入包；超出总上限（出战 5 张 + 卡包 5 张）时先弃置回牌堆，再选 1～5 张出战。战败时仅失去本场手牌，卡包仍有火种即可重新挑战，牌尽包空则本趟结束。' },
+      { no: '03', title: '奖励神龛与织梦工坊', desc: '奖励节点从 3 张唯一祝福中挑选（每张祝福均可单独刷新，羁旅按 I → II → III → IV 阶顺序解锁）；工坊节点可进行「祝福重铸」、「卡牌重洗」与「秘酿淬炼」。' },
+      { no: '04', title: '敌方词条与精英保底', desc: '各站敌人携带随机词条；赢下精英战可抽取随机战利品，若当时行囊尚无「彩卡」，本次必得 1 张随机「彩卡」。' },
+      { no: '05', title: '困难模式与七原罪', desc: '困难远征共 7 幕 49 站，敌方拥有更多初始手牌与高危词条；首领与第 V 幕起的高阶敌人可抽取并打出 7 张「罪牌」（3 点、冷却 2 回合），赢下后占据行囊上限且默认封印无法打出，留存行囊可封锁敌方再次抽取。' }
     ];
     const rulesListHtml = rulesData.map((p, i) =>
       '<div class="rg-ledger-item">'
-      + '<span class="rg-ledger-ico" aria-hidden="true">' + PILLAR_ICON_SVG[i] + '</span>'
+      + '<span class="rg-ledger-ico" aria-hidden="true">' + PILLAR_ICON_SVG[i % PILLAR_ICON_SVG.length] + '</span>'
       + '<div class="rg-ledger-copy"><div class="rg-ledger-top"><b>' + p.title + '</b><em>' + p.no + '</em></div><span>' + p.desc + '</span></div>'
       + '</div>'
     ).join('');
@@ -3712,7 +3717,7 @@ window.RogueMode = (function () {
       + '<button type="button" class="rg-rm-close" id="rgRulesCloseBtn" aria-label="关闭规则">✕</button>'
       + '</div>'
       + '<div class="rg-ledger-list">' + rulesListHtml + '</div>'
-      + '<div class="rg-rm-pace"><span>节奏说明</span><b>四幕补牌 5 / 6 / 7 / 8 回合 · 局内彩卡低概率抽取 · 全部祝福全局唯一</b></div>'
+      + '<div class="rg-rm-pace"><span>补牌节奏</span><b>标准 4 幕 5 / 6 / 7 / 8 回合 · 困难 7 幕后三幕 8 / 9 / 9 回合 · 全部祝福全局唯一</b></div>'
       + '<div class="rg-rm-foot"><button type="button" class="dc-btn-primary" id="rgRulesOkBtn">我知道了</button></div>'
       + '</div></div>'
       + '<div class="rg-rules-modal" id="rgCodexModal" role="dialog" aria-modal="true" aria-labelledby="rgCodexTitle" hidden>'
@@ -3785,6 +3790,38 @@ window.RogueMode = (function () {
     bindModal('#rgRulesModal', '#rgRulesOpenBtn', '#rgRulesCloseBtn', '#rgRulesOkBtn');
     bindModal('#rgCodexModal', '#rgCodexOpenBtn', '#rgCodexCloseBtn', '#rgCodexOkBtn');
     bindModal('#rgVaultModal', '#rgVaultOpenBtn', '#rgVaultCloseBtn', '#rgVaultOkBtn');
+
+    /* 困难模式七幕航线：支持鼠标按住左右拖动 + 滚轮横向滚动 */
+    const hardAtlas = hostEl.querySelector('.rg-acts-atlas.is-seven-acts');
+    if (hardAtlas) {
+      let dragging = false, startX = 0, startLeft = 0;
+      hardAtlas.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || e.pointerType === 'touch') return;
+        dragging = true;
+        startX = e.clientX;
+        startLeft = hardAtlas.scrollLeft;
+        hardAtlas.classList.add('is-dragging');
+        if (hardAtlas.setPointerCapture) { try { hardAtlas.setPointerCapture(e.pointerId); } catch (_) {} }
+      });
+      hardAtlas.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        hardAtlas.scrollLeft = startLeft - (e.clientX - startX);
+      });
+      const endDrag = (e) => {
+        if (!dragging) return;
+        dragging = false;
+        hardAtlas.classList.remove('is-dragging');
+        if (e && hardAtlas.releasePointerCapture) { try { hardAtlas.releasePointerCapture(e.pointerId); } catch (_) {} }
+      };
+      hardAtlas.addEventListener('pointerup', endDrag);
+      hardAtlas.addEventListener('pointercancel', endDrag);
+      hardAtlas.addEventListener('wheel', (e) => {
+        if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && hardAtlas.scrollWidth > hardAtlas.clientWidth) {
+          hardAtlas.scrollLeft += e.deltaY;
+          e.preventDefault();
+        }
+      }, { passive: false });
+    }
 
     /* 勋章匣 & 卡背阁交互 */
     const reopenVault = () => {

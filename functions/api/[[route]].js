@@ -2017,6 +2017,146 @@ export async function onRequest(context) {
       // 友链很少变；给 30 秒公共缓存，省掉每次进留言板都要现拉一次（线上实测 500ms）
       return jsonPublic(rows.results || [], 30);
     }
+    if (method === 'POST' && path === '/links/fetch-icon') {
+      const e = needAdmin(); if (e) return e;
+      const body = await readBody(request);
+      const rawUrl = String(body.url || '').trim();
+      let parsed;
+      try { parsed = new URL(rawUrl); } catch (_) {
+        return json({ ok: false, error: '网址格式不正确，需以 http:// 或 https:// 开头' }, 400);
+      }
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        return json({ ok: false, error: '仅支持 http:// 或 https:// 网址' }, 400);
+      }
+      const isPublicHost = (h) => {
+        const host = String(h || '').toLowerCase().replace(/^\[|\]$/g, '');
+        if (!host || host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal')) return false;
+        if (host === '::1' || host.startsWith('fe80:') || host.startsWith('fc') || host.startsWith('fd')) return false;
+        const m4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+        if (m4) {
+          const [a, b] = [Number(m4[1]), Number(m4[2])];
+          if (a === 0 || a === 10 || a === 127) return false;
+          if (a === 169 && b === 254) return false;
+          if (a === 172 && b >= 16 && b <= 31) return false;
+          if (a === 192 && b === 168) return false;
+          if (a === 100 && b >= 64 && b <= 127) return false;
+        }
+        return true;
+      };
+      if (!isPublicHost(parsed.hostname)) {
+        return json({ ok: false, error: '不支持抓取内网或本机地址' }, 400);
+      }
+
+      const fetchWithTimeout = (target, ms, accept) => {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), ms);
+        return fetch(target, {
+          redirect: 'follow',
+          signal: ctrl.signal,
+          headers: {
+            'User-Agent': 'DaydreamCafe-LinkBot/1.0 (+https://daydream7.pages.dev)',
+            'Accept': accept || '*/*'
+          }
+        }).finally(() => clearTimeout(tid));
+      };
+
+      const bytesToB64 = (u8) => {
+        let bin = '';
+        for (let i = 0; i < u8.length; i += 8192) {
+          bin += String.fromCharCode.apply(null, u8.subarray(i, i + 8192));
+        }
+        return btoa(bin);
+      };
+
+      const candidates = [];
+      let baseHref = parsed.href;
+      let pageTitle = '';
+      const pushCand = (u) => {
+        if (!u) return;
+        try {
+          const resolved = new URL(u, baseHref);
+          if ((resolved.protocol === 'http:' || resolved.protocol === 'https:') && isPublicHost(resolved.hostname)) {
+            if (!candidates.includes(resolved.href)) candidates.push(resolved.href);
+          }
+        } catch (_) {}
+      };
+
+      try {
+        const pageRes = await fetchWithTimeout(parsed.href, 4500, 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8');
+        if (pageRes && pageRes.ok) {
+          if (pageRes.url) baseHref = pageRes.url;
+          const ct = (pageRes.headers.get('content-type') || '').toLowerCase();
+          if (ct.includes('html') || ct.includes('xml') || !ct) {
+            const html = (await pageRes.text()).slice(0, 120000);
+            const titleM = html.match(/<title[^>]*>([\s\S]{1,120}?)<\/title>/i);
+            if (titleM) pageTitle = titleM[1].replace(/\s+/g, ' ').trim();
+            const linkTags = html.match(/<link\b[^>]*>/gi) || [];
+            const appleIcons = [], stdIcons = [];
+            for (const tag of linkTags) {
+              const relM = tag.match(/\brel\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+              const hrefM = tag.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+              if (!relM || !hrefM) continue;
+              const rel = (relM[1] || relM[2] || relM[3] || '').toLowerCase();
+              const href = (hrefM[1] || hrefM[2] || hrefM[3] || '').trim();
+              if (!href || href.startsWith('data:')) continue;
+              if (rel.includes('apple-touch-icon')) appleIcons.push(href);
+              else if (/\bicon\b/.test(rel)) stdIcons.push(href);
+            }
+            appleIcons.forEach(pushCand);
+            stdIcons.forEach(pushCand);
+            const metaTags = html.match(/<meta\b[^>]*>/gi) || [];
+            for (const tag of metaTags) {
+              if (!/(?:property|name)\s*=\s*(?:"(?:og:image|twitter:image)"|'(?:og:image|twitter:image)')/i.test(tag)) continue;
+              const cM = tag.match(/\bcontent\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+              if (cM) pushCand((cM[1] || cM[2] || cM[3] || '').trim());
+            }
+          }
+        }
+      } catch (_) {}
+
+      try {
+        const originUrl = new URL(baseHref);
+        pushCand(originUrl.origin + '/apple-touch-icon.png');
+        pushCand(originUrl.origin + '/favicon.png');
+        pushCand(originUrl.origin + '/favicon.svg');
+        pushCand(originUrl.origin + '/favicon.ico');
+      } catch (_) {}
+
+      const guessMime = (u, ct) => {
+        const c = String(ct || '').split(';')[0].trim().toLowerCase();
+        if (c.startsWith('image/')) return c;
+        const low = String(u || '').toLowerCase().split('?')[0];
+        if (low.endsWith('.png')) return 'image/png';
+        if (low.endsWith('.svg')) return 'image/svg+xml';
+        if (low.endsWith('.webp')) return 'image/webp';
+        if (low.endsWith('.jpg') || low.endsWith('.jpeg')) return 'image/jpeg';
+        if (low.endsWith('.gif')) return 'image/gif';
+        if (low.endsWith('.ico')) return 'image/x-icon';
+        return '';
+      };
+
+      for (const cand of candidates.slice(0, 6)) {
+        try {
+          const r = await fetchWithTimeout(cand, 3500, 'image/avif,image/webp,image/png,image/svg+xml,image/*,*/*;q=0.8');
+          if (!r || !r.ok) continue;
+          const ct = r.headers.get('content-type') || '';
+          const mime = guessMime(r.url || cand, ct);
+          if (!mime) continue;
+          const buf = await r.arrayBuffer();
+          if (!buf || buf.byteLength < 16 || buf.byteLength > 260000) continue;
+          if (buf.byteLength <= 72000) {
+            const dataUrl = 'data:' + mime + ';base64,' + bytesToB64(new Uint8Array(buf));
+            return json({ ok: true, icon: dataUrl, sourceUrl: r.url || cand, title: pageTitle });
+          }
+          const finalUrl = r.url || cand;
+          if (/^https:\/\//i.test(finalUrl)) {
+            return json({ ok: true, icon: finalUrl, sourceUrl: finalUrl, title: pageTitle });
+          }
+        } catch (_) {}
+      }
+
+      return json({ ok: false, title: pageTitle, error: '未能从该站点抓取到可用图标，可手动上传头像或留空使用首字印章' });
+    }
     if (method === 'POST' && path === '/links') {
       const e = needAdmin(); if (e) return e;
       const body = await readBody(request);

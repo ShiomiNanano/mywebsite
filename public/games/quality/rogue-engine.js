@@ -177,11 +177,13 @@ window.RogueEngine = (function () {
     const count = (k) => ids.filter((x) => x === k).length;
     const hasWorld = count('the_world') > 0;
     const hasOriginalSin = count('original_sin') > 0;
-    const effectiveSinCount = hasOriginalSin ? 7 : Math.max(0, ownedSinCount | 0);
+    const actualSinCount = Math.max(0, ownedSinCount | 0);
+    const effectiveSinCount = hasOriginalSin ? 7 : actualSinCount;
     const sinWeightPower = count('sin_weight_power') > 0;
     const sinReliquary = count('sin_reliquary') > 0;
     const sinPowerBonus = sinWeightPower ? Math.min(2, Math.floor(effectiveSinCount / 3)) : 0;
     const sinHandCapBonus = sinReliquary ? Math.floor(effectiveSinCount / 2) : 0;
+    const sinPackCapBonus = hasOriginalSin ? actualSinCount : 0;
     const suitTier = {};
     for (const t of TYPES) suitTier[t] = hasWorld ? 4 : 0;
     if (!hasWorld) {
@@ -195,7 +197,7 @@ window.RogueEngine = (function () {
       }
     }
     return {
-      packCap: BASE_PACK_CAP + 2 * count('pack_plus_2'),
+      packCap: BASE_PACK_CAP + 2 * count('pack_plus_2') + sinPackCapBonus,
       handCap: BASE_HAND_CAP + 2 * count('hand_plus_2') + sinHandCapBonus,
       baseHandCapNoSin: BASE_HAND_CAP + 2 * count('hand_plus_2'),
       enemyHandMinus: count('enemy_hand_minus_1'),

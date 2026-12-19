@@ -2965,12 +2965,41 @@ if ($('ovExport')) $('ovExport').onclick = openLog;
 if ($('logClose')) $('logClose').onclick = closeLog;
 if ($('logCopy')) $('logCopy').onclick = copyLog;
 if ($('logSave')) $('logSave').onclick = downloadLog;
-if ($('resetRank')) $('resetRank').onclick = () => {
-  RANK = { rating: 0, wins: 0, losses: 0, streak: 0, omen: 0 };
-  saveRank(RANK); paintRank();
-  closeModal('rulesModal');
-  start();
-};
+
+/* 下载离线单文件对局分析工具：把外链 analysis.js 自动拼回单页 HTML，兼顾线上 CSP 与离线双击可用 */
+document.querySelectorAll('a[download="幻梦牌对局分析.html"]').forEach((link) => {
+  link.addEventListener('click', async (e) => {
+    e.preventDefault();
+    const origText = link.textContent;
+    link.textContent = '打包离线工具中…';
+    try {
+      const [hRes, jRes] = await Promise.all([
+        fetch('./analysis.html', { cache: 'no-cache' }),
+        fetch('./analysis.js?v=20261219a', { cache: 'no-cache' })
+      ]);
+      if (!hRes.ok || !jRes.ok) throw new Error('fetch failed');
+      const [htmlTxt, jsTxt] = await Promise.all([hRes.text(), jRes.text()]);
+      const safeJs = jsTxt.replace(/<\/script>/gi, '<\\/script>');
+      const bundled = htmlTxt.replace(
+        /<script\s+src="\.\/analysis\.js[^"]*"><\/script>/i,
+        () => '<script>\n' + safeJs + '\n</script>'
+      );
+      const blob = new Blob([bundled], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = '幻梦牌对局分析.html';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    } catch (err) {
+      window.open('./analysis.html', '_blank', 'noopener');
+    } finally {
+      link.textContent = origText;
+    }
+  });
+});
 
 /* 返回游艺角（预览回预览游艺角，正式站回 /#/games） */
 if ($('backBtn')) {

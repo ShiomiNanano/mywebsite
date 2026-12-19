@@ -4200,15 +4200,24 @@
               </div>
               <div class="form-field is-full">
                 <label>网址（https://）</label>
-                <input id="lkUrl" type="url" placeholder="https://example.com" required>
+                <div style="display:flex;gap:8px;align-items:center">
+                  <input id="lkUrl" type="url" placeholder="https://example.com" required style="flex:1;min-width:0">
+                  <button type="button" class="jp-btn is-sm" id="lkIconFetchBtn" title="尝试抓取该网站的头图或站点图标">抓取图标</button>
+                </div>
               </div>
               <div class="form-field is-full">
                 <label>一句话介绍</label>
                 <input id="lkDesc" type="text" placeholder="短评或站点气质">
               </div>
               <div class="form-field is-full">
-                <label>图标链接（选填）</label>
-                <input id="lkIcon" type="text" placeholder="https://... 或留空使用首字印章">
+                <label>专属头像 / 图标（选填）</label>
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                  <input id="lkIcon" type="text" maxlength="300000" placeholder="可点右侧上传头像、自动抓取官网图标，或留空使用首字印章" style="flex:1;min-width:180px">
+                  <button type="button" class="jp-btn is-sm" id="lkIconPickBtn">上传头像</button>
+                  <button type="button" class="jp-btn is-sm" id="lkIconClearBtn">清除</button>
+                </div>
+                <input type="file" id="lkIconFile" accept="image/*" hidden>
+                <div id="lkIconHint" style="font-size:12px;color:var(--ink-3);margin-top:5px">输入网址后将自动尝试抓取对方网站 Logo；也可手动上传本地图片（自动裁切压缩）。</div>
               </div>
             </div>
             <div style="margin:12px 0">
@@ -4263,28 +4272,148 @@
         const d = document.getElementById('lkDesc');
         const u = document.getElementById('lkUrl');
         const ic = document.getElementById('lkIcon');
+        const icFile = document.getElementById('lkIconFile');
+        const icPick = document.getElementById('lkIconPickBtn');
+        const icClear = document.getElementById('lkIconClearBtn');
+        const icFetch = document.getElementById('lkIconFetchBtn');
+        const icHint = document.getElementById('lkIconHint');
+        const prevIcon = document.getElementById('lkPrevIcon');
+        const defaultHint = '输入网址后将自动尝试抓取对方网站 Logo；也可手动上传本地图片（自动裁切压缩）。';
+        let lastAutoFetchedUrl = '';
+        let fetchingIcon = false;
+
+        const setHint = (msg, tone) => {
+          if (!icHint) return;
+          icHint.textContent = msg || defaultHint;
+          icHint.style.color = tone === 'ok' ? 'var(--matcha, #3b7a52)' : tone === 'warn' ? 'var(--accent, #b54539)' : 'var(--ink-3)';
+        };
+
+        const renderPrevIcon = () => {
+          if (!prevIcon) return;
+          const nv = (n && n.value.trim()) || '友链';
+          const fallbackChar = nv[0] || '縁';
+          const raw = (ic && ic.value.trim()) || '';
+          const valid = /^(data:image\/|https?:\/\/|\/)/i.test(raw);
+          prevIcon.innerHTML = '';
+          if (valid) {
+            const img = document.createElement('img');
+            img.alt = '';
+            img.src = raw;
+            img.addEventListener('error', () => {
+              prevIcon.textContent = fallbackChar;
+            });
+            prevIcon.appendChild(img);
+          } else {
+            prevIcon.textContent = fallbackChar;
+          }
+        };
+
         const sync = () => {
           const nv = (n && n.value.trim()) || '友链';
           document.getElementById('lkPrevName').textContent = nv;
-          document.getElementById('lkPrevIcon').textContent = nv[0];
           document.getElementById('lkPrevDesc').textContent = (d && d.value.trim()) || (u && u.value.trim()) || '';
+          renderPrevIcon();
         };
+
+        const fetchSiteIcon = async (silent) => {
+          const urlVal = (u && u.value.trim()) || '';
+          if (!/^https?:\/\/.+\..+/i.test(urlVal)) {
+            if (!silent) toast('请先输入有效的网站网址（以 http:// 或 https:// 开头）');
+            return;
+          }
+          if (fetchingIcon) return;
+          fetchingIcon = true;
+          const origBtnText = icFetch ? icFetch.textContent : '';
+          if (icFetch) { icFetch.disabled = true; icFetch.textContent = '抓取中…'; }
+          setHint('正在抓取该网站的头图 / Logo…');
+          try {
+            const res = await apiSend('POST', '/api/links/fetch-icon', { url: urlVal });
+            lastAutoFetchedUrl = urlVal;
+            if (res && res.ok && res.icon) {
+              if (ic) ic.value = res.icon;
+              if (n && !n.value.trim() && res.title) n.value = res.title.slice(0, 40);
+              sync();
+              setHint('已自动抓取站点图标 ✓（保存友链后生效，也可继续手动替换）', 'ok');
+              if (!silent) toast('已抓取到站点图标 ✓');
+            } else {
+              setHint((res && res.error) || '未能抓取到该站点图标，可点「上传头像」手动添加。', 'warn');
+              if (!silent) toast((res && res.error) || '未抓取到可用图标');
+            }
+          } catch (err) {
+            setHint(err.message || '抓取图标失败，可手动上传本地头像。', 'warn');
+            if (!silent) toast(err.message || '抓取图标失败');
+          } finally {
+            fetchingIcon = false;
+            if (icFetch) { icFetch.disabled = false; icFetch.textContent = origBtnText || '抓取图标'; }
+          }
+        };
+
         if (n) n.addEventListener('input', sync);
         if (d) d.addEventListener('input', sync);
+        if (u) {
+          u.addEventListener('input', sync);
+          u.addEventListener('change', () => {
+            const urlVal = u.value.trim();
+            if (/^https?:\/\/.+\..+/i.test(urlVal) && (!ic || !ic.value.trim()) && urlVal !== lastAutoFetchedUrl) {
+              fetchSiteIcon(true);
+            }
+          });
+        }
+        if (ic) ic.addEventListener('input', () => { renderPrevIcon(); });
+        if (icFetch) icFetch.addEventListener('click', () => fetchSiteIcon(false));
+        if (icPick && icFile) {
+          icPick.addEventListener('click', () => {
+            icFile.value = '';
+            icFile.click();
+          });
+          icFile.addEventListener('change', async () => {
+            const file = icFile.files && icFile.files[0];
+            if (!file) return;
+            const origText = icPick.textContent;
+            icPick.disabled = true;
+            icPick.textContent = '处理中…';
+            try {
+              const dataUrl = await shrinkAvatarFile(file, 128);
+              if (ic) ic.value = dataUrl;
+              sync();
+              setHint('已上传专属头像（128×128 裁切压缩）✓，点击「保存友链」生效。', 'ok');
+              toast('专属头像已就绪，保存后生效 ✓');
+            } catch (err) {
+              toast(err.message || '图片读取失败，请换一张试试');
+              setHint('图片读取失败，请换一张常见格式图片。', 'warn');
+            } finally {
+              icPick.disabled = false;
+              icPick.textContent = origText;
+            }
+          });
+        }
+        if (icClear) {
+          icClear.addEventListener('click', () => {
+            if (ic) ic.value = '';
+            lastAutoFetchedUrl = '';
+            sync();
+            setHint('已清除图标，将回退为首字印章。');
+          });
+        }
+
         document.querySelectorAll('[data-edit-lk]').forEach(btn => {
           btn.addEventListener('click', () => {
             const lk = links.find(x => String(x.id) === btn.dataset.editLk);
             if (!lk) return;
             idIn.value = lk.id;
             n.value = lk.name || ''; u.value = lk.url || ''; d.value = lk.desc || ''; ic.value = lk.icon || '';
+            lastAutoFetchedUrl = lk.url || '';
             if (heading) heading.textContent = `编辑友链 · ${lk.name}`;
+            setHint(defaultHint);
             sync();
           });
         });
         const rst = document.getElementById('lkResetBtn');
         if (rst) rst.addEventListener('click', () => {
           idIn.value = ''; n.value = ''; u.value = ''; d.value = ''; ic.value = '';
+          lastAutoFetchedUrl = '';
           if (heading) heading.textContent = '新增邻桌友链';
+          setHint(defaultHint);
           sync();
         });
         document.querySelectorAll('[data-del-lk]').forEach(btn => {
