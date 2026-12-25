@@ -1122,8 +1122,17 @@ export async function onRequest(context) {
       // 每个分类里最新一篇文章的发布时间（UTC 的 "YYYY-MM-DD HH:MM:SS"，字符串比较即时间先后）。
       // 只回这一个时间戳，不给每条都带上 created_at —— 那样目录接口会白胖一圈。
       const latest = { main: '', personal: '', settings: '' };
+      let latestStoryTs = '';
+      let latestStoryId = 0;
       for (const a of rows.results) {
         if (a.created_at && a.created_at > (latest[a.category] || '')) latest[a.category] = a.created_at;
+        if ((a.category === 'main' || (a.category === 'personal' && !Number(a.locked)))) {
+          const ts = a.created_at || '';
+          if (ts > latestStoryTs || (ts === latestStoryTs && Number(a.id) > latestStoryId)) {
+            latestStoryTs = ts;
+            latestStoryId = Number(a.id);
+          }
+        }
         const it = {
           id: a.id, category: a.category,
           chapter_no: a.chapter_no, chapter_title: a.chapter_title,
@@ -1145,7 +1154,7 @@ export async function onRequest(context) {
         } else if (a.category === 'personal') personal.push(it);
         else settings.push(it);
       }
-      return jsonPublic({ main, personal, settings, latest }, 60);
+      return jsonPublic({ main, personal, settings, latest, latest_story_id: latestStoryId }, 60);
     }
 
     // 文章详情：只查文章本身（上下篇由前端用已缓存的目录计算）

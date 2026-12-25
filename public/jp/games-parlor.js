@@ -210,7 +210,7 @@
 
     const html = `
       <div class="jp-page">
-        <div class="jp-crumb"><a href="#/menu">书架</a> / 咖啡馆游艺角</div>
+        <div class="jp-crumb"><a href="#/menu">主页</a> / 咖啡馆游艺角</div>
         <div class="jp-section-head">
           <div class="jsh-left">
             <span class="jsh-jp">CAFE PARLOR · 午后游艺角</span>
@@ -410,7 +410,7 @@
     const html = `
       <div class="jp-page">
         <div class="gp-topbar">
-          <div class="jp-crumb"><a href="#/menu">书架</a> / <a href="#/games">游艺角</a> / 记忆翻牌</div>
+          <div class="jp-crumb"><a href="#/menu">主页</a> / <a href="#/games">游艺角</a> / 记忆翻牌</div>
           <a class="gp-back-btn" href="#/games">← 返回游艺角</a>
         </div>
         <div class="jp-section-head">
@@ -693,7 +693,7 @@
     const html = `
       <div class="jp-page">
         <div class="gp-topbar">
-          <div class="jp-crumb"><a href="#/menu">书架</a> / <a href="#/games">游艺角</a> / 猜数字</div>
+          <div class="jp-crumb"><a href="#/menu">主页</a> / <a href="#/games">游艺角</a> / 猜数字</div>
           <a class="gp-back-btn" href="#/games">← 返回游艺角</a>
         </div>
         <div class="jp-section-head">

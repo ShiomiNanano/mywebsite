@@ -751,20 +751,36 @@
     let finished = false;
     let beatTimer = 0;
     let capTimer = 0;
+    let landTimer = 0;
     let doneTimer = 0;
     let settleTimer = 0;
+    let flyEl = null;
+    let morphedDst = null;
 
     const cleanup = () => {
       clearTimeout(beatTimer);
       clearTimeout(capTimer);
+      clearTimeout(landTimer);
       clearTimeout(doneTimer);
       document.removeEventListener('keydown', onKeyDown);
+    };
+
+    const landLogo = () => {
+      if (morphedDst) {
+        morphedDst.classList.remove('is-morph-hidden');
+        morphedDst = null;
+      }
+      if (flyEl && flyEl.parentNode) {
+        flyEl.remove();
+        flyEl = null;
+      }
     };
 
     const finish = () => {
       if (finished) return;
       finished = true;
       cleanup();
+      landLogo();
       document.body.classList.remove('is-intro-active');
       if (intro.parentNode) intro.remove();
       if (siteIntroCtrl && siteIntroCtrl.el === intro) siteIntroCtrl = null;
@@ -783,9 +799,45 @@
       parting = true;
       clearTimeout(beatTimer);
       clearTimeout(capTimer);
-      // 掀纱瞬间让背后已渲染好的主页平滑舒展归位
+
+      // 先解除 intro-active 以便精确测量牌匾上目标动态 Logo 的最终像素坐标
       document.body.classList.add('is-intro-settling');
       document.body.classList.remove('is-intro-active');
+
+      const srcLogo = intro.querySelector('.li-cafe-motion');
+      const dstLogo = document.querySelector('.cafe-hero .hero-motion-logo');
+      if (srcLogo && dstLogo) {
+        const srcRect = srcLogo.getBoundingClientRect();
+        const dstRect = dstLogo.getBoundingClientRect();
+        if (srcRect.width > 20 && dstRect.width > 20) {
+          morphedDst = dstLogo;
+          dstLogo.classList.add('is-morph-hidden');
+          flyEl = document.createElement('div');
+          flyEl.className = 'li-cafe-fly';
+          flyEl.setAttribute('aria-hidden', 'true');
+          flyEl.style.left = srcRect.left + 'px';
+          flyEl.style.top = srcRect.top + 'px';
+          flyEl.style.width = srcRect.width + 'px';
+          flyEl.style.height = srcRect.height + 'px';
+          document.body.appendChild(flyEl);
+
+          srcLogo.style.animation = 'none';
+          srcLogo.style.opacity = '0';
+
+          const dx = (dstRect.left + dstRect.width / 2) - (srcRect.left + srcRect.width / 2);
+          const dy = (dstRect.top + dstRect.height / 2) - (srcRect.top + srcRect.height / 2);
+          const sx = dstRect.width / srcRect.width;
+          const sy = dstRect.height / srcRect.height;
+
+          void flyEl.offsetWidth;
+          requestAnimationFrame(() => {
+            if (!flyEl) return;
+            flyEl.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
+          });
+          landTimer = setTimeout(landLogo, 880);
+        }
+      }
+
       intro.classList.add('is-parting');
       requestAnimationFrame(() => syncNavIndicator('menu'));
       doneTimer = setTimeout(finish, 1080);
@@ -829,103 +881,151 @@
   }
 
   /* ============================================================================
-     视图 2：书架主页（日系休闲杂志双栏 + 实时设定快搜 + 书签续读）
+     视图 2：本館主页（动态睡猫牌匾 Hero + 精致黑胶音乐吧台 + 最新一条 New！更新 + 《星历》）
      ============================================================================ */
   async function renderMenu() {
-    // 等待核心书架目录与星历云端配置（已缓存时 0ms），今日一句后台静默更新不阻塞切页
+    // 并行获取目录与星历云端配置（已缓存时 0ms）
     const [m, calCustom] = await Promise.all([
       ensureMenu(),
       ensureCalendarCustom(),
     ]);
-    const quote = state.quote;
     const allMainSecs = [];
     (m.main || []).forEach(ch => (ch.sections || []).forEach(s => allMainSecs.push({ ...s, chapter_no: ch.chapter_no, chapter_title: ch.chapter_title })));
-    const readSet = getReadSet();
-    const readCount = allMainSecs.filter(s => readSet.has(Number(s.id))).length;
-    const pct = allMainSecs.length ? Math.round((readCount / allMainSecs.length) * 100) : 0;
     const last = getLastRead();
     const firstSec = allMainSecs[0];
 
+    // 锁定最新发布的一节正文（仅限主线 + 已解锁个人章，不含设定；后端严格按首次发布时间 created_at + 自增 ID 锁定，微调旧文不改变）
+    const recentPool = [];
+    allMainSecs.forEach(s => recentPool.push({
+      id: Number(s.id) || 0,
+      cat: '主线',
+      title: s.section_title || s.title,
+      sub: chapterLabel(s.chapter_no, s.chapter_title),
+    }));
+    (m.personal || []).forEach(p => {
+      if (Number(p.locked)) return;
+      recentPool.push({
+        id: Number(p.id) || 0,
+        cat: '人物',
+        title: p.title,
+        sub: p.character_name || '个人章',
+      });
+    });
+    const pinnedId = Number(m.latest_story_id) || 0;
+    recentPool.sort((a, b) => b.id - a.id);
+    const latestItem = (pinnedId ? recentPool.find(x => x.id === pinnedId) : null) || recentPool[0] || null;
+
     const html = `
       <div class="jp-page">
-        <!-- 全幅海边咖啡馆窗景 Hero -->
+        <!-- 全幅海边咖啡馆窗景 Hero（动态睡猫 Logo 牌匾 + 右侧抽签槽与续读卡） -->
         <section class="cafe-hero stagger" style="--i:0">
           <div class="cafe-hero-bg"></div>
           <div class="cafe-hero-scrim"></div>
-          <div class="hero-main">
+          <div class="hero-main is-logo-hero">
             <span class="hero-greeting"><span class="logo-mark-icon greet-cat" aria-hidden="true"></span>${esc(greetingByHour())}</span>
-            <blockquote class="hero-quote-box" id="heroQuote">「${esc(quote.text)}」</blockquote>
-            <div class="hero-quote-meta">
-              <span id="heroQuoteFrom">—— ${esc(quote.from || '白日梦咖啡馆')}</span>
-            </div>
+            <div class="hero-motion-logo" role="img" aria-label="Daydream Café · 白日梦咖啡馆"></div>
           </div>
 
-          ${last ? `
-            <a class="hero-resume-card" href="#/read/${last.id}">
-              <span class="hrc-label">栞 · 继续上次阅读</span>
-              <span class="hrc-title">${esc(last.title)}</span>
-              <span class="hrc-sub">${esc(last.sub)} · 点此接着读 →</span>
-            </a>
-          ` : (firstSec ? `
-            <a class="hero-resume-card" href="#/read/${firstSec.id}">
-              <span class="hrc-label">栞 · 从第一页开始</span>
-              <span class="hrc-title">${esc(firstSec.section_title || firstSec.title)}</span>
-              <span class="hrc-sub">${esc(chapterLabel(firstSec.chapter_no, firstSec.chapter_title))} · ${esc(firstSec.chapter_title)} →</span>
-            </a>
-          ` : '')}
+          <div class="hero-right-col">
+            <div class="hero-omikuji-slot" id="heroOmikujiSlot"></div>
+            ${last ? `
+              <a class="hero-resume-card" href="#/read/${last.id}">
+                <span class="hrc-label">栞 · 继续上次阅读</span>
+                <span class="hrc-title">${esc(last.title)}</span>
+                <span class="hrc-sub">${esc(last.sub)} · 点此接着读 →</span>
+              </a>
+            ` : (firstSec ? `
+              <a class="hero-resume-card" href="#/read/${firstSec.id}">
+                <span class="hrc-label">栞 · 从第一页开始</span>
+                <span class="hrc-title">${esc(firstSec.section_title || firstSec.title)}</span>
+                <span class="hrc-sub">${esc(chapterLabel(firstSec.chapter_no, firstSec.chapter_title))} · ${esc(firstSec.chapter_title)} →</span>
+              </a>
+            ` : '')}
+          </div>
         </section>
 
-        <!-- 不对称杂志双栏 -->
+        <!-- 慢节奏咖啡馆双栏对页：左栏「黑胶音乐吧台 + 最新更新」 × 右栏「《星历》手账」 -->
         <div class="shelf-bento">
-          <!-- 左栏：主线文库本精推 + 章节速览 -->
-          <section class="jp-card stagger" style="--i:1">
-            <div class="card-head">
-              <h2>主线故事 <span class="ch-jp">MAIN STORY</span></h2>
-              <a class="card-more" href="#/main">全部目录 →</a>
-            </div>
-            <div class="main-showcase">
-              <a class="mini-book" href="#/main" aria-label="进入主线目录">
-                <span class="mini-book-badge">${(m.main || []).length} 卷 · ${allMainSecs.length} 节</span>
-              </a>
-              <div class="main-meta-col">
-                <div>
-                  <h3>白日梦咖啡馆 · 绘空事</h3>
-                  <p class="mm-desc">
-                    汐凪岛上的日常与暗流。从新港踏上石阶的那一刻起，属于白日梦咖啡馆的时针便悄然转动。
-                  </p>
+          <div class="home-counter-col">
+            <!-- 左上：精致黑胶音乐吧台（与顶栏「柒乃的八音盒」实时联动） -->
+            <section class="jp-card vinyl-bar-card stagger" id="homeVinylBar" style="--i:1" aria-label="黑胶音乐吧台">
+              <div class="vbc-head">
+                <div class="vbc-brand">
+                  <span class="vbc-lamp" id="hmLamp" aria-hidden="true"></span>
+                  <span class="vbc-kicker" id="hmStatus">STANDBY · 音乐吧台</span>
                 </div>
-                <div class="progress-pill-box">
-                  <div class="ppb-row">
-                    <span>我的阅读足迹</span>
-                    <span>已读 ${readCount} / ${allMainSecs.length} 节（${pct}%）</span>
+                <button type="button" class="vbc-all-btn" id="hmOpenDrawer">全部曲目 ↗</button>
+              </div>
+
+              <div class="vbc-stage">
+                <div class="vbc-turntable" id="hmTurntable" role="button" tabindex="0" title="点击播放 / 暂停黑胶" aria-label="播放或暂停音乐">
+                  <div class="vbc-platter">
+                    <div class="vbc-vinyl">
+                      <span class="vbc-grooves" aria-hidden="true"></span>
+                      <span class="vbc-sheen" aria-hidden="true"></span>
+                      <div class="vbc-label">
+                        <span class="vbc-cat" aria-hidden="true"></span>
+                      </div>
+                    </div>
                   </div>
-                  <div class="ppb-track"><div class="ppb-bar" style="width:${pct}%"></div></div>
+                  <div class="vbc-arm-pivot" aria-hidden="true">
+                    <span class="vbc-arm"></span>
+                  </div>
+                </div>
+
+                <div class="vbc-deck">
+                  <div class="vbc-track-info">
+                    <div class="vbc-title" id="hmTitle">点播一首海风旋律</div>
+                    <div class="vbc-artist" id="hmArtist">Daydream Café BGM</div>
+                  </div>
+
+                  <div class="vbc-progress-box">
+                    <input type="range" class="vbc-seek" id="hmSeek" min="0" max="100" value="0" aria-label="播放进度">
+                    <div class="vbc-times">
+                      <span id="hmCur">0:00</span>
+                      <span class="vbc-eq" id="hmEq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                      <span id="hmDur">0:00</span>
+                    </div>
+                  </div>
+
+                  <div class="vbc-controls">
+                    <button type="button" class="vbc-btn" id="hmPrev" title="上一首" aria-label="上一首">⏮</button>
+                    <button type="button" class="vbc-btn is-play" id="hmPlay" title="播放 / 暂停" aria-label="播放或暂停">▶</button>
+                    <button type="button" class="vbc-btn" id="hmNext" title="下一首" aria-label="下一首">⏭</button>
+                    <button type="button" class="vbc-mode" id="hmMode" title="切换播放模式">循环</button>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div class="quick-chapter-list">
-              ${(m.main || []).map(ch => {
-                const isPro = isPrologueChapter(ch.chapter_no, ch.chapter_title);
-                return `
-                  <a class="qcl-item${isPro ? ' is-prologue' : ''}" href="#/main/${ch.chapter_no}">
-                    ${isPro ? '<span class="prologue-bg" aria-hidden="true"></span>' : ''}
-                    <div class="qcl-left">
-                      <span class="qcl-num">${esc(chapterLabel(ch.chapter_no, ch.chapter_title))}</span>
-                      <span class="qcl-title">${esc(ch.chapter_title)}</span>
-                    </div>
-                    <div class="qcl-right">
-                      <span>共 ${(ch.sections || []).length} 节</span>
-                      <span>→</span>
-                    </div>
-                  </a>
-                `;
-              }).join('')}
-            </div>
-          </section>
+              <div class="vbc-picks" id="hmPicks" aria-label="快捷点歌">
+                <span class="vbc-picks-loading">正在擦拭黑胶唱片…</span>
+              </div>
+            </section>
 
-          <!-- 右栏：《星历》无格线和纸手账月历（与左栏主线故事和谐对页） -->
-          <section class="jp-card star-cal-card stagger" id="starCalendarMount" style="--i:2"></section>
+            <!-- 左下：最近更新（精简保留最新一条，附 New！标） -->
+            <section class="jp-card home-journal-card stagger" style="--i:2">
+              <div class="hj-block">
+                <div class="hj-head">
+                  <h3>最近更新 <span class="hj-en">RECENT</span></h3>
+                  <a class="card-more" href="#/main">全部章节 →</a>
+                </div>
+                <div class="hj-recent-list">
+                  ${latestItem ? `
+                    <a class="hj-recent-row is-latest" href="#/read/${latestItem.id}">
+                      <span class="hj-new-badge">New！</span>
+                      <span class="hj-cat-pill">${esc(latestItem.cat)}</span>
+                      <span class="hj-recent-title">${esc(latestItem.title)}</span>
+                      <span class="hj-recent-sub">${esc(latestItem.sub)}</span>
+                      <span class="hj-recent-go" aria-hidden="true">→</span>
+                    </a>
+                  ` : '<div class="hj-empty">新章节正在手冲中…</div>'}
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- 右栏：《星历》无格线和纸手账月历 -->
+          <section class="jp-card star-cal-card stagger" id="starCalendarMount" style="--i:3"></section>
         </div>
       </div>
     `;
@@ -937,9 +1037,8 @@
 
     return {
       html,
+      navKey: 'menu',
       bind() {
-        const qBox = document.getElementById('heroQuote');
-        const qFrom = document.getElementById('heroQuoteFrom');
         const calHost = document.getElementById('starCalendarMount');
 
         let calInst = null;
@@ -952,11 +1051,102 @@
           });
         }
 
-        if (!quoteFetchedOnce) {
-          fetchQuote(true).then(q => {
-            if (qBox && q && q.text) qBox.textContent = `「${q.text}」`;
-            if (qFrom && q && q.from) qFrom.textContent = `—— ${q.from}`;
-          });
+        // 绑定「黑胶音乐吧台」与全局八音盒双向同步
+        let unsubMusic = null;
+        if (musicCtrl) {
+          const barEl = document.getElementById('homeVinylBar');
+          const tableEl = document.getElementById('hmTurntable');
+          const lampEl = document.getElementById('hmLamp');
+          const statusEl = document.getElementById('hmStatus');
+          const titleEl = document.getElementById('hmTitle');
+          const artistEl = document.getElementById('hmArtist');
+          const seekEl = document.getElementById('hmSeek');
+          const curEl = document.getElementById('hmCur');
+          const durEl = document.getElementById('hmDur');
+          const eqEl = document.getElementById('hmEq');
+          const playBtn = document.getElementById('hmPlay');
+          const prevBtn = document.getElementById('hmPrev');
+          const nextBtn = document.getElementById('hmNext');
+          const modeBtn = document.getElementById('hmMode');
+          const openBtn = document.getElementById('hmOpenDrawer');
+          const picksEl = document.getElementById('hmPicks');
+
+          let renderedPickSig = '';
+          const syncBar = s => {
+            if (!barEl) return;
+            barEl.classList.toggle('is-playing', s.playing);
+            barEl.classList.toggle('is-buffering', s.buffering);
+            if (lampEl) lampEl.classList.toggle('is-on', s.playing || s.buffering);
+            if (statusEl) {
+              statusEl.textContent = s.buffering
+                ? 'BUFFERING · 正在落针…'
+                : (s.playing ? 'ON AIR · 正在播放' : 'STANDBY · 音乐吧台');
+            }
+            if (titleEl) {
+              const curTrack = s.tracks[s.curIdx];
+              titleEl.textContent = curTrack ? curTrack.title : (s.tracks.length ? s.tracks[0].title : '等待点播一首海风旋律');
+            }
+            if (artistEl) {
+              const curTrack = s.tracks[s.curIdx];
+              artistEl.textContent = s.buffering
+                ? '正在缓冲海风旋律…'
+                : (curTrack ? (curTrack.artist || '白日梦咖啡馆') : (s.tracks.length ? (s.tracks[0].artist || 'Daydream Café BGM') : 'Daydream Café BGM'));
+            }
+            if (playBtn) {
+              playBtn.classList.toggle('is-buffering', s.buffering);
+              playBtn.innerHTML = s.buffering ? '<span class="md-spin" aria-label="缓冲中"></span>' : (s.playing ? '⏸' : '▶');
+            }
+            if (modeBtn) modeBtn.textContent = s.shuffle ? '随机' : '循环';
+            if (curEl) curEl.textContent = s.curText;
+            if (durEl) durEl.textContent = s.durText;
+            if (seekEl && document.activeElement !== seekEl) seekEl.value = String(s.seekVal);
+            if (eqEl) eqEl.classList.toggle('is-on', s.playing);
+
+            // 渲染底部快捷点歌小胶囊（最多 3 首）
+            if (picksEl) {
+              const sig = s.tracks.slice(0, 3).map(t => t.id).join(',') + '|' + s.curIdx + '|' + (s.loaded ? 1 : 0);
+              if (sig !== renderedPickSig) {
+                renderedPickSig = sig;
+                if (!s.loaded) {
+                  picksEl.innerHTML = '<span class="vbc-picks-loading">正在擦拭黑胶唱片…</span>';
+                } else if (!s.tracks.length) {
+                  picksEl.innerHTML = '<span class="vbc-picks-loading">店长还没有放进黑胶曲目</span>';
+                } else {
+                  picksEl.innerHTML = s.tracks.slice(0, 3).map((t, idx) => `
+                    <button type="button" class="vbc-pick${s.curIdx === idx ? ' is-cur' : ''}" data-pick-idx="${idx}" title="播放《${esc(t.title)}》">
+                      <span class="vbc-pick-dot" aria-hidden="true"></span>
+                      <span class="vbc-pick-name">${esc(t.title)}</span>
+                    </button>
+                  `).join('');
+                }
+              }
+            }
+          };
+
+          const handleToggle = () => { musicCtrl.togglePlay(); };
+          if (playBtn) playBtn.addEventListener('click', handleToggle);
+          if (tableEl) {
+            tableEl.addEventListener('click', handleToggle);
+            tableEl.addEventListener('keydown', e => {
+              if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleToggle(); }
+            });
+          }
+          if (prevBtn) prevBtn.addEventListener('click', () => musicCtrl.prev());
+          if (nextBtn) nextBtn.addEventListener('click', () => musicCtrl.next());
+          if (modeBtn) modeBtn.addEventListener('click', () => musicCtrl.toggleShuffle());
+          if (openBtn) openBtn.addEventListener('click', () => musicCtrl.openDrawer());
+          if (seekEl) seekEl.addEventListener('input', () => musicCtrl.seekPct(Number(seekEl.value)));
+          if (picksEl) {
+            picksEl.addEventListener('click', e => {
+              const btn = e.target.closest('[data-pick-idx]');
+              if (!btn) return;
+              const idx = Number(btn.getAttribute('data-pick-idx'));
+              if (Number.isInteger(idx)) musicCtrl.playAt(idx);
+            });
+          }
+
+          unsubMusic = musicCtrl.subscribe(syncBar);
+          musicCtrl.ensureLoaded();
         }
 
         if (window.CafeFestival && window.CafeFestival.refreshDecor) {
@@ -965,6 +1155,7 @@
 
         state._cleanup = () => {
           if (calInst && calInst.destroy) calInst.destroy();
+          if (unsubMusic) unsubMusic();
         };
       },
     };
@@ -977,70 +1168,188 @@
   }
 
   /* ============================================================================
-     视图 3：主线目录（卷轴卡片 + 仅已读显示朱砂「済」印 + 序章泡影破碎之梦裂纹）
+     视图 3：主线目录（方案 A · 手风琴书签廊 · 原地横展小节 · 无摘录极简卡片）
      ============================================================================ */
   async function renderMain(filterCh) {
     const m = await ensureMenu();
-    const chapters = filterCh != null && filterCh !== ''
-      ? (m.main || []).filter(c => String(c.chapter_no) === String(filterCh))
-      : (m.main || []);
+    const allChapters = m.main || [];
+    const totalSecs = allChapters.reduce((acc, ch) => acc + (ch.sections || []).length, 0);
+    const totalRead = allChapters.reduce((acc, ch) => acc + (ch.sections || []).filter(s => isRead(s.id)).length, 0);
+
+    // 默认全部收起；仅当路由明确指定某章（#/main/1）时才展开该章
+    let initialCh = '';
+    if (filterCh != null && filterCh !== '') {
+      const hit = allChapters.find(c => String(c.chapter_no) === String(filterCh));
+      if (hit) initialCh = String(hit.chapter_no);
+    }
 
     const html = `
       <div class="jp-page">
-        <div class="jp-crumb"><a href="#/menu">书架</a> / ${filterCh != null && filterCh !== '' ? '<a href="#/main">主线故事</a> / 卷内小节' : '主线故事'}</div>
+        <div class="jp-crumb"><a href="#/menu">主页</a> / 主线故事</div>
         <div class="jp-section-head">
           <div class="jsh-left">
             <span class="jsh-jp">MAIN STORY · メインストーリー</span>
             <h1>主线故事</h1>
           </div>
-          ${filterCh != null && filterCh !== '' ? '<a class="card-more" href="#/main">← 查看全部卷</a>' : ''}
+          ${totalSecs ? `<span class="bm-total-pill">已读 <b>${totalRead}</b> / ${totalSecs} 节</span>` : ''}
         </div>
 
-        <div class="volume-stack">
-          ${chapters.map((ch, idx) => {
-            const secs = ch.sections || [];
-            const allRead = secs.length > 0 && secs.every(s => isRead(s.id));
-            const isPro = isPrologueChapter(ch.chapter_no, ch.chapter_title);
-            return `
-              <section class="volume-card${isPro ? ' is-prologue' : ''} stagger" style="--i:${idx}">
-                ${isPro ? '<span class="prologue-bg" aria-hidden="true"></span>' : ''}
-                <div class="volume-head">
-                  <div class="vh-left">
-                    <span class="vh-num">${esc(chapterLabel(ch.chapter_no, ch.chapter_title))}</span>
-                    <div class="vh-title-wrap">
-                      <h2 class="vh-title">${esc(ch.chapter_title)}</h2>
-                      <div class="vh-meta">共 ${secs.length} 节</div>
+        ${allChapters.length ? `
+          <div class="bm-corridor" id="bmCorridor" role="region" aria-label="主线章节书签廊">
+            ${allChapters.map(ch => {
+              const secs = ch.sections || [];
+              const readCnt = secs.filter(s => isRead(s.id)).length;
+              const allRead = secs.length > 0 && readCnt === secs.length;
+              const isPro = isPrologueChapter(ch.chapter_no, ch.chapter_title);
+              const isOpen = initialCh !== '' && String(ch.chapter_no) === initialCh;
+              const chLab = chapterLabel(ch.chapter_no, ch.chapter_title);
+              return `
+                <article class="bm-item${isPro ? ' is-prologue' : ''}${isOpen ? ' is-open' : ''}" data-ch="${esc(ch.chapter_no)}">
+                  <button type="button" class="bm-spine" aria-expanded="${isOpen ? 'true' : 'false'}" aria-controls="bmDrawer-${esc(ch.chapter_no)}">
+                    ${isPro ? '<span class="prologue-bg" aria-hidden="true"></span>' : ''}
+                    <span class="bm-ribbon" aria-hidden="true"></span>
+                    <span class="bm-hole" aria-hidden="true"></span>
+                    <div class="bm-spine-text">
+                      <span class="bm-ch-no">${esc(chLab)}</span>
+                      <span class="bm-ch-title">${esc(ch.chapter_title)}</span>
+                    </div>
+                    <div class="bm-spine-foot">
+                      ${allRead
+                        ? '<span class="bm-seal-done" title="全卷已读">済</span>'
+                        : `<span class="bm-prog">${readCnt}/${secs.length}</span>`}
+                      <span class="bm-chevron" aria-hidden="true">›</span>
+                    </div>
+                  </button>
+
+                  <div class="bm-drawer" id="bmDrawer-${esc(ch.chapter_no)}" aria-hidden="${isOpen ? 'false' : 'true'}">
+                    <div class="bm-drawer-inner">
+                      <div class="bm-drawer-head">
+                        <div class="bm-dh-left">
+                          <span class="bm-dh-no">${esc(chLab)}</span>
+                          <h2 class="bm-dh-title">${esc(ch.chapter_title)}</h2>
+                          <span class="bm-dh-meta">共 ${secs.length} 节</span>
+                          ${allRead ? '<span class="stamp-read">済 全卷已读</span>' : ''}
+                        </div>
+                        <div class="bm-rail-nav" hidden>
+                          <button type="button" class="bm-rail-btn" data-dir="-1" aria-label="向左浏览小节">‹</button>
+                          <button type="button" class="bm-rail-btn" data-dir="1" aria-label="向右浏览小节">›</button>
+                        </div>
+                      </div>
+
+                      <div class="bm-sec-rail${secs.length <= 3 ? ' is-single-row' : ''}">
+                        ${secs.length ? secs.map(s => {
+                          const read = isRead(s.id);
+                          return `
+                            <a class="bm-sec-card${isPro ? ' is-prologue-sec' : ''}${read ? ' is-read' : ''}" href="#/read/${s.id}">
+                              ${isPro ? '<span class="prologue-sec-crack" aria-hidden="true"></span>' : ''}
+                              <div class="bm-sec-top">
+                                <span class="bm-sec-no">第 ${String(s.section_no || 1).padStart(2, '0')} 节</span>
+                                ${read ? '<span class="stamp-read">済</span>' : ''}
+                              </div>
+                              <h3 class="bm-sec-title">${esc(s.section_title || s.title)}</h3>
+                              <div class="bm-sec-foot">
+                                <span class="bm-sec-go" aria-hidden="true">→</span>
+                              </div>
+                            </a>
+                          `;
+                        }).join('') : '<div class="bm-empty-sec">本卷小节整理中…</div>'}
+                      </div>
                     </div>
                   </div>
-                  ${allRead ? '<span class="stamp-read">済 全卷已读</span>' : ''}
-                </div>
-                <div class="section-grid">
-                  ${secs.map(s => {
-                    const read = isRead(s.id);
-                    return `
-                      <a class="sec-tile${isPro ? ' is-prologue-sec' : ''}" href="#/read/${s.id}">
-                        ${isPro ? '<span class="prologue-sec-crack" aria-hidden="true"></span>' : ''}
-                        <div class="sec-top">
-                          <span class="sec-no">第 ${String(s.section_no || 1).padStart(2, '0')} 节</span>
-                          ${read ? '<span class="stamp-read">済 已读</span>' : ''}
-                        </div>
-                        <h3 class="sec-title">${esc(s.section_title || s.title)}</h3>
-                        <p class="sec-excerpt">${esc(s.excerpt || '点开翻阅本节正文…')}</p>
-                        <div class="sec-foot">
-                          <span>约 ${Number(s.chars || 0).toLocaleString()} 字</span>
-                          <span>${s.comment_count ? (s.comment_count + ' 条留言') : fmtTime(s.updated_at)}</span>
-                        </div>
-                      </a>
-                    `;
-                  }).join('')}
-                </div>
-              </section>
-            `;
-          }).join('') || '<p>暂无主线章节。</p>'}
-        </div>
+                </article>
+              `;
+            }).join('')}
+          </div>
+        ` : '<div class="jp-card"><p style="margin:0;color:var(--ink-3)">暂无主线章节。</p></div>'}
       </div>
     `;
-    return { html };
+
+    return {
+      html,
+      navKey: 'main',
+      bind() {
+        const corridor = document.getElementById('bmCorridor');
+        if (!corridor) return;
+
+        const syncRailNav = item => {
+          if (!item) return;
+          const rail = item.querySelector('.bm-sec-rail');
+          const nav = item.querySelector('.bm-rail-nav');
+          if (!rail || !nav) return;
+          const overflow = rail.scrollWidth - rail.clientWidth > 12;
+          nav.hidden = !overflow;
+        };
+
+        const setOpenItem = (targetItem, shouldPlaySfx) => {
+          const wasOpen = targetItem && targetItem.classList.contains('is-open');
+          corridor.querySelectorAll('.bm-item').forEach(it => {
+            const on = !wasOpen && it === targetItem;
+            it.classList.toggle('is-open', on);
+            const sp = it.querySelector('.bm-spine');
+            const dr = it.querySelector('.bm-drawer');
+            if (sp) sp.setAttribute('aria-expanded', on ? 'true' : 'false');
+            if (dr) dr.setAttribute('aria-hidden', on ? 'false' : 'true');
+          });
+          if (shouldPlaySfx) playSfx('pageTurn');
+          if (!wasOpen && targetItem) {
+            setTimeout(() => {
+              syncRailNav(targetItem);
+              if (targetItem.scrollIntoView) {
+                targetItem.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+              }
+            }, 340);
+          }
+        };
+
+        corridor.addEventListener('click', e => {
+          const navBtn = e.target.closest('.bm-rail-btn');
+          if (navBtn) {
+            const item = navBtn.closest('.bm-item');
+            const rail = item && item.querySelector('.bm-sec-rail');
+            if (rail) {
+              const dir = Number(navBtn.getAttribute('data-dir')) || 1;
+              rail.scrollBy({ left: dir * Math.max(220, rail.clientWidth * 0.72), behavior: 'smooth' });
+            }
+            return;
+          }
+          const spine = e.target.closest('.bm-spine');
+          if (spine) {
+            const item = spine.closest('.bm-item');
+            if (item) setOpenItem(item, true);
+          }
+        });
+
+        // 桌面端在可横滚的小节轨道上，垂直滚轮自动顺滑转为横向滚动
+        corridor.querySelectorAll('.bm-sec-rail').forEach(rail => {
+          rail.addEventListener('wheel', e => {
+            if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+            const max = rail.scrollWidth - rail.clientWidth;
+            if (max <= 8) return;
+            const atStart = rail.scrollLeft <= 1 && e.deltaY < 0;
+            const atEnd = rail.scrollLeft >= max - 1 && e.deltaY > 0;
+            if (atStart || atEnd) return;
+            e.preventDefault();
+            rail.scrollLeft += e.deltaY;
+          }, { passive: false });
+        });
+
+        const activeOpen = corridor.querySelector('.bm-item.is-open');
+        if (activeOpen) {
+          requestAnimationFrame(() => {
+            syncRailNav(activeOpen);
+            if (filterCh != null && filterCh !== '' && activeOpen.scrollIntoView) {
+              activeOpen.scrollIntoView({ behavior: 'instant', inline: 'center', block: 'nearest' });
+            }
+          });
+        }
+        const onResize = () => {
+          const cur = corridor.querySelector('.bm-item.is-open');
+          if (cur) syncRailNav(cur);
+        };
+        window.addEventListener('resize', onResize);
+        state._cleanup = () => window.removeEventListener('resize', onResize);
+      },
+    };
   }
 
   /* ============================================================================
@@ -1096,7 +1405,7 @@
       <div class="jp-page">
         <div class="reader-layout">
           <div class="jp-crumb">
-            <a href="#/menu">书架</a> /
+            <a href="#/menu">主页</a> /
             <a href="#/${article.category === 'main' ? 'main' : article.category}">${article.category === 'main' ? '主线故事' : (article.category === 'personal' ? '个人章' : '世界观辞典')}</a> /
             <span>${esc(heading)}</span>
           </div>
@@ -1608,7 +1917,7 @@
       const list = matchArticles(ch);
       const html = `
         <div class="jp-page">
-          <div class="jp-crumb"><a href="#/menu">书架</a> / <a href="#/personal">个人章</a> / ${esc(ch.name)}</div>
+          <div class="jp-crumb"><a href="#/menu">主页</a> / <a href="#/personal">个人章</a> / ${esc(ch.name)}</div>
 
           <section class="char-hero stagger" style="--i:0;--c-accent:${esc(ch.accent || '#32749a')}">
             <div class="char-hero-seal">${esc(ch.initial || (ch.name || '夢')[0])}</div>
@@ -1746,7 +2055,7 @@
       <div class="jp-page personal-full-page">
         <div class="orrery-topbar">
           <div class="ot-left">
-            <a href="#/menu" style="font-size:12.5px;color:var(--accent)">← 书架</a>
+            <a href="#/menu" style="font-size:12.5px;color:var(--accent)">← 主页</a>
             <h1>个人章 · 星轨塔罗</h1>
             <span class="ot-jp">CELESTIAL TAROT ORRERY</span>
           </div>
@@ -1996,7 +2305,7 @@
 
     const html = `
       <div class="jp-page">
-        <div class="jp-crumb"><a href="#/menu">书架</a> / 世界观辞典</div>
+        <div class="jp-crumb"><a href="#/menu">主页</a> / 世界观辞典</div>
         <div class="jp-section-head">
           <div class="jsh-left">
             <span class="jsh-jp">WORLD CODEX · 索格诺的现世</span>
@@ -2017,7 +2326,7 @@
               <button type="button" data-sview="atlas" class="${state.settingsView !== 'list' ? 'is-on' : ''}">🗺 海图</button>
               <button type="button" data-sview="list" class="${state.settingsView === 'list' ? 'is-on' : ''}">📇 列表</button>
             </div>
-            <div class="quick-search-box" style="margin:0;width:min(250px,100%)">
+            <div class="quick-search-box codex-search-box">
               <span class="qs-icon">⌕</span>
               <input type="search" id="codexSearchInput" value="${esc(state.settingsQuery)}" placeholder="搜索地标、词条或人物…">
             </div>
@@ -2124,21 +2433,20 @@
 
     const html = `
       <div class="jp-page">
-        <div class="jp-crumb"><a href="#/menu">书架</a> / 留言板</div>
-        <div class="jp-section-head">
+        <div class="jp-crumb"><a href="#/menu">主页</a> / 留言板</div>
+        <div class="jp-section-head board-hero-head">
           <div class="jsh-left">
             <span class="jsh-jp">CAFE MESSAGE WALL · 伝言板</span>
             <h1>昼梦留言板</h1>
             <p>大概是不知梦的缘故，流离之人追逐着幻影</p>
           </div>
-        </div>
-
-        <div class="chalk-preview stagger" style="--i:0;padding:18px 22px;font-size:14.5px">
-          <div class="cp-head" style="display:flex;justify-content:space-between;align-items:center">
-            <span>店长小黑板 · TODAY'S CHALKBOARD</span>
-            ${me && me.role === 'admin' ? '<a href="#/admin" style="font-size:11.5px;color:inherit;text-decoration:underline">去后台编辑</a>' : ''}
+          <div class="chalk-preview board-inline-chalk stagger" style="--i:0">
+            <div class="cp-head" style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+              <span>店长小黑板 · TODAY'S CHALKBOARD</span>
+              ${me && me.role === 'admin' ? '<a href="#/admin" style="font-size:11.5px;color:inherit;text-decoration:underline;flex:none">去后台编辑</a>' : ''}
+            </div>
+            <div id="boardNoteText" style="white-space:pre-wrap">${esc((b && b.note) || '欢迎光临白日梦咖啡馆。')}</div>
           </div>
-          <div id="boardNoteText" style="white-space:pre-wrap">${esc((b && b.note) || '欢迎光临白日梦咖啡馆。')}</div>
         </div>
 
         <section class="cafe-pinboard stagger" style="--i:1">
@@ -2271,7 +2579,7 @@
     const list = await ensureLinks();
     const html = `
       <div class="jp-page">
-        <div class="jp-crumb"><a href="#/menu">书架</a> / 友情链接</div>
+        <div class="jp-crumb"><a href="#/menu">主页</a> / 友情链接</div>
         <div class="jp-section-head">
           <div class="jsh-left">
             <span class="jsh-jp">NEIGHBORING TABLES · 隣席の縁</span>
@@ -2581,7 +2889,7 @@
 
     const html = `
       <div class="jp-page">
-        <div class="jp-crumb"><a href="#/menu">书架</a> / 我的</div>
+        <div class="jp-crumb"><a href="#/menu">主页</a> / 我的</div>
 
         <!-- 1. 常客护照主卡（头像工坊 + 外显 ID + 登录账号） -->
         <section class="profile-passport stagger" style="--i:0">
@@ -2983,12 +3291,15 @@
   /* ============================================================================
      迷你黑胶八音盒播放器（直连线上真实 /api/music & /api/albums）
      ============================================================================ */
+  let musicCtrl = null;
+
   function initMusicBox() {
     const audio = new Audio();
     audio.preload = 'auto';
     const preloader = new Audio();
     preloader.preload = 'auto';
     let warmedSrc = '';
+    const listeners = new Set();
 
     const drawer = document.getElementById('musicDrawer');
     const trigger = document.getElementById('musicTrigger');
@@ -3106,6 +3417,30 @@
         artistEl.classList.toggle('is-buffering', buffering);
         artistEl.textContent = buffering ? '正在缓冲旋律…' : curArtistLabel;
       }
+      emitMusic();
+    }
+
+    function snapshotMusic() {
+      const playing = !audio.paused && !!audio.src && !buffering;
+      return {
+        tracks,
+        albums,
+        curIdx,
+        playing,
+        buffering,
+        shuffle,
+        loaded,
+        artistLabel: curArtistLabel,
+        curText: fmtSec(audio.currentTime),
+        durText: fmtSec(audio.duration),
+        seekVal: audio.duration ? Math.round((audio.currentTime / audio.duration) * 100) : 0,
+      };
+    }
+
+    function emitMusic() {
+      if (!listeners.size) return;
+      const snap = snapshotMusic();
+      listeners.forEach(fn => { try { fn(snap); } catch (e) {} });
     }
 
     function setBuffering(on) {
@@ -3150,8 +3485,67 @@
       } catch (e) {}
       paintAlbums();
       paintList();
+      emitMusic();
     }
     window.__reloadMusicBox = () => ensureLoaded(true);
+
+    const togglePlayAction = async () => {
+      if (!loaded) await ensureLoaded();
+      if (!tracks.length) return;
+      if (curIdx < 0) playAt(0);
+      else if (audio.paused) {
+        if (audio.readyState < 3) setBuffering(true);
+        audio.play().catch(() => setBuffering(false));
+      } else {
+        setBuffering(false);
+        audio.pause();
+      }
+    };
+
+    const prevAction = async () => {
+      if (!loaded) await ensureLoaded();
+      if (!tracks.length) return;
+      playAt((curIdx - 1 + tracks.length) % tracks.length);
+    };
+
+    const nextAction = async () => {
+      if (!loaded) await ensureLoaded();
+      if (!tracks.length) return;
+      const next = shuffle ? Math.floor(Math.random() * tracks.length) : (curIdx + 1) % tracks.length;
+      playAt(next);
+    };
+
+    const toggleShuffleAction = () => {
+      shuffle = !shuffle;
+      if (modeBtn) modeBtn.textContent = shuffle ? '随机' : '循环';
+      emitMusic();
+    };
+
+    musicCtrl = {
+      ensureLoaded,
+      togglePlay: togglePlayAction,
+      playAt: async idx => {
+        if (!loaded) await ensureLoaded();
+        if (tracks[idx]) playAt(idx);
+      },
+      prev: prevAction,
+      next: nextAction,
+      toggleShuffle: toggleShuffleAction,
+      seekPct: pct => {
+        if (audio.duration) audio.currentTime = (Math.max(0, Math.min(100, pct)) / 100) * audio.duration;
+      },
+      openDrawer: () => {
+        if (!drawer) return;
+        drawer.classList.add('is-open');
+        drawer.setAttribute('aria-hidden', 'false');
+        ensureLoaded();
+      },
+      subscribe: fn => {
+        listeners.add(fn);
+        try { fn(snapshotMusic()); } catch (e) {}
+        return () => listeners.delete(fn);
+      },
+    };
 
     if (trigger && drawer) {
       trigger.addEventListener('pointerenter', () => ensureLoaded());
@@ -3167,30 +3561,10 @@
         drawer.setAttribute('aria-hidden', 'true');
       });
     }
-    if (playBtn) playBtn.addEventListener('click', () => {
-      if (!tracks.length) return;
-      if (curIdx < 0) playAt(0);
-      else if (audio.paused) {
-        if (audio.readyState < 3) setBuffering(true);
-        audio.play().catch(() => setBuffering(false));
-      } else {
-        setBuffering(false);
-        audio.pause();
-      }
-    });
-    if (prevBtn) prevBtn.addEventListener('click', () => {
-      if (!tracks.length) return;
-      playAt((curIdx - 1 + tracks.length) % tracks.length);
-    });
-    if (nextBtn) nextBtn.addEventListener('click', () => {
-      if (!tracks.length) return;
-      const next = shuffle ? Math.floor(Math.random() * tracks.length) : (curIdx + 1) % tracks.length;
-      playAt(next);
-    });
-    if (modeBtn) modeBtn.addEventListener('click', () => {
-      shuffle = !shuffle;
-      modeBtn.textContent = shuffle ? '随机' : '循环';
-    });
+    if (playBtn) playBtn.addEventListener('click', togglePlayAction);
+    if (prevBtn) prevBtn.addEventListener('click', prevAction);
+    if (nextBtn) nextBtn.addEventListener('click', nextAction);
+    if (modeBtn) modeBtn.addEventListener('click', toggleShuffleAction);
     audio.addEventListener('waiting', () => { if (!audio.paused) setBuffering(true); });
     audio.addEventListener('stalled', () => { if (!audio.paused && audio.readyState < 3) setBuffering(true); });
     audio.addEventListener('playing', () => { setBuffering(false); syncPlayUI(); scheduleNextWarm(); });
@@ -3207,6 +3581,7 @@
       if (curEl) curEl.textContent = fmtSec(audio.currentTime);
       if (durEl) durEl.textContent = fmtSec(audio.duration);
       if (seek && audio.duration) seek.value = String(Math.round((audio.currentTime / audio.duration) * 100));
+      emitMusic();
     });
     if (seek) seek.addEventListener('input', () => {
       if (audio.duration) audio.currentTime = (Number(seek.value) / 100) * audio.duration;
@@ -3234,7 +3609,7 @@
             <p style="margin:0 0 18px;font-size:13.5px;color:var(--ink-2)">此编辑室仅对站点管理员开放。请使用店长账号入座登录。</p>
             <div style="display:flex;gap:10px;justify-content:center">
               <a class="jp-btn is-primary" href="#/login">去登录</a>
-              <a class="jp-btn" href="#/menu">返回书架</a>
+              <a class="jp-btn" href="#/menu">返回主页</a>
             </div>
           </div>
         </div>
@@ -3258,7 +3633,7 @@
     ];
     return `
       <div class="jp-page admin-page">
-        <div class="jp-crumb"><a href="#/menu">书架</a> / 店长后台</div>
+        <div class="jp-crumb"><a href="#/menu">主页</a> / 店长后台</div>
         <div class="admin-banner stagger" style="--i:0">
           <div class="ab-left">
             <div class="ab-seal"><span class="logo-mark-icon"></span></div>
@@ -3268,7 +3643,7 @@
             </div>
           </div>
           <div class="admin-actions">
-            <a class="jp-btn is-sm" href="#/menu">← 返回书架</a>
+            <a class="jp-btn is-sm" href="#/menu">← 返回主页</a>
             <a class="jp-btn is-primary is-sm" href="#/admin/new">＋ 写新文章</a>
           </div>
         </div>
@@ -5401,7 +5776,7 @@
           root.innerHTML = renderReaderSkeleton(findArticleHintTitle(parts[1]));
         } else if (!root.querySelector('#jpBoot')) {
           const labels = {
-            menu: '正在整理书架…',
+            menu: '正在推开本馆木门…',
             main: '正在展开主线目录…',
             personal: '正在推开星轨之门…',
             settings: '正在翻阅世界观辞典…',
@@ -5555,7 +5930,7 @@
 
       <header class="jp-header" id="jpHeader" hidden>
         <div class="jp-header-inner">
-          <a class="brand-seal" href="#/menu" title="白日梦咖啡馆 · 回到书架">
+          <a class="brand-seal" href="#/menu" title="白日梦咖啡馆 · 回到主页">
             <span class="brand-logo-wrap" aria-hidden="true">
               <span class="logo-mark-icon"></span>
             </span>
@@ -5567,7 +5942,7 @@
 
           <nav class="jp-nav" id="jpNav" aria-label="主导航">
             <span class="nav-pill-bg" id="navPillBg" aria-hidden="true"></span>
-            <a class="nav-link" data-nav="menu" href="#/menu"><span class="nl-jp">書棚</span><span class="nl-zh">书架</span></a>
+            <a class="nav-link" data-nav="menu" href="#/menu"><span class="nl-jp">本館</span><span class="nl-zh">主页</span></a>
             <a class="nav-link" data-nav="main" href="#/main"><span class="nl-jp">本編</span><span class="nl-zh">主线</span></a>
             <a class="nav-link" data-nav="personal" href="#/personal"><span class="nl-jp">人物</span><span class="nl-zh">个人章</span></a>
             <a class="nav-link" data-nav="settings" href="#/settings"><span class="nl-jp">辞典</span><span class="nl-zh">设定</span></a>
@@ -5625,7 +6000,7 @@
       </header>
 
       <nav class="mobile-dock" id="mobileDock" aria-label="移动导航" hidden>
-        <a class="dock-item" data-nav="menu" href="#/menu"><span class="di-icon">栞</span><span>书架</span></a>
+        <a class="dock-item" data-nav="menu" href="#/menu"><span class="di-icon">館</span><span>主页</span></a>
         <a class="dock-item" data-nav="main" href="#/main"><span class="di-icon">本</span><span>主线</span></a>
         <a class="dock-item" data-nav="personal" href="#/personal"><span class="di-icon">星</span><span>个人</span></a>
         <a class="dock-item" data-nav="settings" href="#/settings"><span class="di-icon">辞</span><span>设定</span></a>
@@ -5688,10 +6063,10 @@
         return;
       }
       // 点击上一篇 / 下一篇或章节卡片时，0ms 立即点亮按钮加载态并轻播和纸翻页声
-      const navRead = e.target.closest('.rnf-btn[href^="#/read/"], .sec-tile[href^="#/read/"]');
+      const navRead = e.target.closest('.rnf-btn[href^="#/read/"], .sec-tile[href^="#/read/"], .bm-sec-card[href^="#/read/"]');
       if (navRead && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
         navRead.classList.add('is-loading');
-        if (navRead.classList.contains('rnf-btn')) playSfx('pageTurn');
+        if (navRead.classList.contains('rnf-btn') || navRead.classList.contains('bm-sec-card')) playSfx('pageTurn');
       }
     });
 
@@ -5702,54 +6077,6 @@
     initParticles();
     initMusicBox();
     syncUserChip();
-
-    // 推门进入「7の小屋」：星夜幕帘无闪白过渡（与 /room/ 首屏 #121731 完美衔接）
-    let roomPortalBusy = false;
-    const clearRoomPortalVeil = () => {
-      roomPortalBusy = false;
-      const old = document.getElementById('roomPortalVeil');
-      if (old) old.remove();
-    };
-    window.addEventListener('pageshow', clearRoomPortalVeil);
-    const roomChip = document.getElementById('roomChip');
-    if (roomChip) {
-      roomChip.addEventListener('click', e => {
-        if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        e.preventDefault();
-        if (roomPortalBusy) return;
-        roomPortalBusy = true;
-        const targetHref = roomChip.getAttribute('href') || '/room/';
-        const veil = document.createElement('div');
-        veil.id = 'roomPortalVeil';
-        veil.className = 'room-portal-veil';
-        veil.setAttribute('aria-hidden', 'true');
-        veil.innerHTML = `
-          <div class="rpv-stars"></div>
-          <div class="rpv-core">
-            <span class="rpv-win">
-              <svg viewBox="0 0 28 28" fill="none">
-                <defs>
-                  <linearGradient id="rpvLamp" x1="14" y1="4" x2="14" y2="23" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stop-color="#fff8d6"/>
-                    <stop offset="55%" stop-color="#ffd18a"/>
-                    <stop offset="100%" stop-color="#ee9470"/>
-                  </linearGradient>
-                </defs>
-                <path d="M5.5 22.5V13.2a8.5 8.5 0 0 1 17 0v9.3Z" fill="url(#rpvLamp)"/>
-                <path d="M5.5 22.5V13.2a8.5 8.5 0 0 1 17 0v9.3M3.2 23h21.6" stroke="#fff4de" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-                <path d="M14 4.8v17.7M5.7 14.8h16.6" stroke="#44325e" stroke-width="1.2" opacity="0.55"/>
-                <circle cx="9.8" cy="10.4" r="1.25" fill="#fffdf2"/>
-              </svg>
-            </span>
-            <span class="rpv-text">推开靠窗的小门…</span>
-          </div>
-        `;
-        document.body.appendChild(veil);
-        requestAnimationFrame(() => veil.classList.add('is-open'));
-        setTimeout(() => { window.location.href = targetHref; }, 350);
-      });
-    }
 
     window.addEventListener('hashchange', route);
     window.addEventListener('resize', () => {

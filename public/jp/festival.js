@@ -497,17 +497,17 @@
       if (existing) existing.remove();
       return;
     }
-    const metaRow = document.querySelector('.cafe-hero .hero-quote-meta');
-    if (!metaRow) return;
+    const slot = document.getElementById('heroOmikujiSlot') || document.querySelector('.cafe-hero .hero-quote-meta');
+    if (!slot) return;
     let btn = existing;
-    if (!btn || !metaRow.contains(btn)) {
+    if (!btn || !slot.contains(btn)) {
       if (btn) btn.remove();
       btn = document.createElement('button');
       btn.type = 'button';
       btn.id = 'nyOmikujiTrigger';
       btn.className = 'ny-omikuji-trigger';
       btn.addEventListener('click', openOmikujiModal);
-      metaRow.appendChild(btn);
+      slot.appendChild(btn);
     }
     const savedIdx = readSavedOmikuji();
     if (savedIdx >= 0 && OMIKUJI_POOL[savedIdx]) {

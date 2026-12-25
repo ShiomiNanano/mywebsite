@@ -273,7 +273,8 @@ html[data-festival="christmas"] body[data-festival-scope="on"] .shelf-bento .car
 }
 
 /* 4. 主线故事 (#/main)：卷卡冬青红金饰边 + 温柔雪顶高光 */
-html[data-festival="christmas"] body[data-festival-scope="on"] .volume-card {
+html[data-festival="christmas"] body[data-festival-scope="on"] .volume-card,
+html[data-festival="christmas"] body[data-festival-scope="on"] .bm-item {
   position: relative;
   border-color: color-mix(in srgb, var(--xmas-gold) 36%, var(--line));
   box-shadow: var(--shadow-sm), inset 0 2px 0 var(--xmas-snow-edge);
@@ -289,7 +290,8 @@ html[data-festival="christmas"] body[data-festival-scope="on"] .volume-card::aft
   opacity: 0.65;
   pointer-events: none;
 }
-html[data-festival="christmas"] body[data-festival-scope="on"] .sec-tile:hover {
+html[data-festival="christmas"] body[data-festival-scope="on"] .sec-tile:hover,
+html[data-festival="christmas"] body[data-festival-scope="on"] .bm-sec-card:hover {
   border-color: var(--xmas-berry);
   box-shadow: 0 10px 24px -14px rgba(184, 63, 60, 0.34);
 }
@@ -550,7 +552,8 @@ html[data-festival="newyear"] body[data-festival-scope="on"] .shelf-bento .card-
 }
 
 /* 4. 主线故事 (#/main)：朱金卷轴饰边 + 神社朱印 */
-html[data-festival="newyear"] body[data-festival-scope="on"] .volume-card {
+html[data-festival="newyear"] body[data-festival-scope="on"] .volume-card,
+html[data-festival="newyear"] body[data-festival-scope="on"] .bm-item {
   position: relative;
   border-color: color-mix(in srgb, var(--ny-gold) 38%, var(--line));
   box-shadow: var(--shadow-sm), inset 0 2px 0 var(--ny-paper-edge);
@@ -566,7 +569,8 @@ html[data-festival="newyear"] body[data-festival-scope="on"] .volume-card::after
   opacity: 0.58;
   pointer-events: none;
 }
-html[data-festival="newyear"] body[data-festival-scope="on"] .sec-tile:hover {
+html[data-festival="newyear"] body[data-festival-scope="on"] .sec-tile:hover,
+html[data-festival="newyear"] body[data-festival-scope="on"] .bm-sec-card:hover {
   border-color: var(--ny-vermilion);
   box-shadow: 0 10px 24px -14px rgba(196, 59, 51, 0.34);
 }

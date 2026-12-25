@@ -1809,30 +1809,3 @@ reduced.addEventListener('change',()=>{if(reduced.matches)dismiss();else cycleNa
 initSky();nameplate(0);update();renderRoute(false);hydrateCloud();
 if(reduced.matches||(location.hash&&location.hash!=='#home'))dismiss();else play();
 if(location.hash==='#rest')openCove(true);
-
-/* 返回主站「白日梦咖啡馆」无闪白过渡（读取主站上次时光配色） */
-let leavingCafe=false;
-const clearCafeVeil=()=>{leavingCafe=false;const old=document.querySelector('.cafe-return-veil');if(old)old.remove()};
-window.addEventListener('pageshow',clearCafeVeil);
-const cafeReturnLink=$('header a.cafe');
-if(cafeReturnLink){
- cafeReturnLink.addEventListener('click',e=>{
-  if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
-  if(reduced.matches)return;
-  e.preventDefault();
-  if(leavingCafe)return;
-  leavingCafe=true;
-  const savedMood=localStorage.getItem('daydream-jp-mood');
-  const mood=(savedMood==='dusk'||savedMood==='night')?savedMood:'morning';
-  const veil=document.createElement('div');
-  veil.className='cafe-return-veil';
-  veil.dataset.mood=mood;
-  veil.setAttribute('aria-hidden','true');
-  const cupBody=mood==='night'?'#d6b066':(mood==='dusk'?'#b5653b':'#b5282c');
-  const cupSteam=mood==='night'?'#fff0c2':(mood==='dusk'?'#e8a474':'#e28078');
-  veil.innerHTML='<div class="crv-core"><svg class="crv-cup" viewBox="0 0 20 18" shape-rendering="crispEdges"><path fill="'+cupBody+'" d="M1 6H19V12H15V14H13V15H4V14H2V12H1ZM15 8V10H17V8ZM0 16H17V18H0Z" fill-rule="evenodd"/><path fill="'+cupSteam+'" d="M3 7H13V12H11V13H5V12H3ZM5 1h2v3H5zm4 -1h2v4H9z"/></svg><span class="crv-text">回到白日梦咖啡馆…</span></div>';
-  document.body.appendChild(veil);
-  requestAnimationFrame(()=>veil.classList.add('is-open'));
-  setTimeout(()=>{location.href=cafeReturnLink.getAttribute('href')||'/'},310)
- })
-}
