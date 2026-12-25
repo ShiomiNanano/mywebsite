@@ -601,6 +601,22 @@ async function ensureSchema(env) {
       data TEXT NOT NULL DEFAULT '{}',
       updated_at TEXT
     )`),
+    /* 7の小屋（创作者个人站）：云端内容存档与公开匿名提问箱（与主站小说表严格隔离） */
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS room_state (
+      id INTEGER PRIMARY KEY,
+      data TEXT NOT NULL DEFAULT '{}',
+      updated_at TEXT
+    )`),
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS room_questions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      question TEXT NOT NULL,
+      answer TEXT NOT NULL DEFAULT '',
+      created INTEGER NOT NULL
+    )`),
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS room_hidden_questions (
+      question_id INTEGER PRIMARY KEY
+    )`),
+    env.DB.prepare(`CREATE INDEX IF NOT EXISTS idx_room_questions_time ON room_questions (created)`),
   ]);
   // 老库补列
   try { await env.DB.prepare('ALTER TABLE music ADD COLUMN album_id INTEGER').run(); } catch (e) {}
@@ -965,7 +981,7 @@ export async function onRequest(context) {
     /* ===== 站点公开配置 ===== */
     if (method === 'GET' && path === '/config') {
       const festRaw = await getSetting(env, 'festival_theme', 'christmas');
-      const festival = ['none', 'christmas'].includes(festRaw) ? festRaw : 'christmas';
+      const festival = ['none', 'christmas', 'newyear'].includes(festRaw) ? festRaw : 'christmas';
       return jsonPublic({ turnstile_site_key: env.TURNSTILE_SITE_KEY || '', festival }, 15);
     }
     if (method === 'GET' && path === '/atlas') {
@@ -2303,6 +2319,15 @@ export async function onRequest(context) {
           }
         }
       } catch (e) {}
+      try {
+        const roomRow = await env.DB.prepare('SELECT data FROM room_state WHERE id=1').first();
+        if (roomRow && roomRow.data) {
+          const rParsed = JSON.parse(roomRow.data);
+          if (rParsed && rParsed.track && typeof rParsed.track.url === 'string') {
+            addRef(rParsed.track.url, { type: 'room', id: 'room', label: '7の小屋 · ' + (rParsed.track.name || '房间音乐') });
+          }
+        }
+      } catch (e) {}
       return refsMap;
     };
 
@@ -2713,7 +2738,7 @@ export async function onRequest(context) {
       const e = needAdmin(); if (e) return e;
       const body = await readBody(request);
       const theme = String(body.theme || '').trim();
-      if (!['none', 'christmas'].includes(theme)) {
+      if (!['none', 'christmas', 'newyear'].includes(theme)) {
         return json({ error: '无效的节日彩蛋主题' }, 400);
       }
       await setSetting(env, 'festival_theme', theme);
@@ -2839,6 +2864,111 @@ export async function onRequest(context) {
       }
       await setSetting(env, 'star_calendar_custom', serialized);
       return json({ ok: true, custom: sanitized });
+    }
+
+    /* ===== 7の小屋（创作者个人站）：云端内容读写 + 公开匿名提问箱 ===== */
+    if (method === 'GET' && path === '/room/content') {
+      const row = await env.DB.prepare('SELECT data, updated_at FROM room_state WHERE id=1').first();
+      let content = null;
+      if (row && row.data) {
+        try {
+          const parsed = JSON.parse(row.data);
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && Object.keys(parsed).length) {
+            content = parsed;
+          }
+        } catch (e) {}
+      }
+      return json({
+        owner: !!(user && user.role === 'admin'),
+        content,
+        updated_at: (row && row.updated_at) || null
+      });
+    }
+    if (method === 'PUT' && path === '/room/content') {
+      const e = needAdmin(); if (e) return e;
+      const body = await readBody(request);
+      const c = body && body.content;
+      if (!c || typeof c !== 'object' || Array.isArray(c)) {
+        return json({ error: '小屋内容格式不正确' }, 400);
+      }
+      const strOk = (s, max) => typeof s === 'string' && s.trim().length > 0 && s.length <= max;
+      if (!strOk(c.bio, 2400) || !strOk(c.site, 2400) || !strOk(c.status, 26)
+          || !strOk(c.tagline, 30) || !strOk(c.whale, 100) || !strOk(c.greeting, 100)) {
+        return json({ error: '个人资料或基础字段不符合长度要求' }, 400);
+      }
+      if (!Array.isArray(c.choices) || c.choices.length !== 3) {
+        return json({ error: '对话选项必须为 3 项' }, 400);
+      }
+      const serialized = JSON.stringify(c);
+      if (serialized.length > 600000) {
+        return json({ error: '内容体积过大，请通过图库上传照片与 R2 上传音频' }, 413);
+      }
+      const ts = nowStr();
+      await env.DB.prepare(
+        'INSERT INTO room_state (id, data, updated_at) VALUES (1, ?, ?) ON CONFLICT(id) DO UPDATE SET data=excluded.data, updated_at=excluded.updated_at'
+      ).bind(serialized, ts).run();
+      return json({ ok: true, updated_at: ts });
+    }
+    if (path === '/room/questions' || path === '/questions') {
+      const isAdmin = !!(user && user.role === 'admin');
+      if (method === 'GET') {
+        const cursor = Number(url.searchParams.get('before') || Number.MAX_SAFE_INTEGER);
+        if (!Number.isSafeInteger(cursor) || cursor <= 0) return json({ error: '页码无效。' }, 400);
+        const includeHidden = isAdmin && url.searchParams.get('manage') === '1';
+        const list = await env.DB.prepare(
+          `SELECT q.id, q.question, q.answer, q.created, (h.question_id IS NOT NULL) AS hidden
+             FROM room_questions q
+             LEFT JOIN room_hidden_questions h ON h.question_id = q.id
+            WHERE q.id < ? AND (? = 1 OR h.question_id IS NULL)
+            ORDER BY q.id DESC LIMIT 26`
+        ).bind(cursor, includeHidden ? 1 : 0).all();
+        const rows = (list.results || []).map((r) => ({
+          id: r.id, question: r.question, answer: r.answer || '', created: r.created, hidden: !!r.hidden
+        }));
+        return json({ items: rows.slice(0, 25), more: rows.length > 25, manager: isAdmin, adminEnabled: false });
+      }
+      if (method === 'POST') {
+        const body = await readBody(request);
+        const q = typeof body.question === 'string' ? body.question.trim() : '';
+        if (!q || q.length > 240 || q.includes('\0')) return json({ error: '请填写 1 至 240 字的问题。' }, 400);
+        const now = Date.now();
+        const r = await env.DB.prepare(
+          `INSERT INTO room_questions (question, created)
+           SELECT ?, ?
+            WHERE NOT EXISTS (SELECT 1 FROM room_questions WHERE created > ? AND question = ?)
+              AND (SELECT COUNT(*) FROM room_questions WHERE created > ?) < 30`
+        ).bind(q, now, now - 90000, q, now - 60000).run();
+        if (!r.meta || !r.meta.changes) return json({ error: '问题已提交过，或提问过于频繁。请稍后再试。' }, 429);
+        return json({ ok: true }, 201);
+      }
+      if (method === 'PATCH' || method === 'DELETE') {
+        const e = needAdmin(); if (e) return e;
+        const body = await readBody(request);
+        const id = Number(body && body.id);
+        if (!Number.isSafeInteger(id) || id < 1) return json({ error: '问题编号无效。' }, 400);
+        if (method === 'DELETE') {
+          await env.DB.prepare('DELETE FROM room_hidden_questions WHERE question_id=?').bind(id).run();
+          const r = await env.DB.prepare('DELETE FROM room_questions WHERE id=?').bind(id).run();
+          return (r.meta && r.meta.changes) ? json({ ok: true }) : json({ error: '问题已移除。' }, 404);
+        }
+        if (typeof body.hidden === 'boolean') {
+          if (body.hidden) {
+            const exists = await env.DB.prepare('SELECT id FROM room_questions WHERE id=?').bind(id).first();
+            if (!exists) return json({ error: '问题已移除。' }, 404);
+            await env.DB.prepare('INSERT OR IGNORE INTO room_hidden_questions (question_id) VALUES (?)').bind(id).run();
+          } else {
+            await env.DB.prepare('DELETE FROM room_hidden_questions WHERE question_id=?').bind(id).run();
+          }
+          return json({ ok: true });
+        }
+        const answer = typeof body.answer === 'string' ? body.answer.trim() : '';
+        if (!answer || answer.length > 2600 || answer.includes('\0')) {
+          return json({ error: '请填写 1 至 2600 字的回答。' }, 400);
+        }
+        const r = await env.DB.prepare('UPDATE room_questions SET answer=? WHERE id=?').bind(answer, id).run();
+        return (r.meta && r.meta.changes) ? json({ ok: true }) : json({ error: '问题已移除。' }, 404);
+      }
+      return json({ error: '不支持此操作。' }, 405);
     }
 
     /* ===== 星愿茶话厅（角色茶桌）自定义编排（仅管理员可改，写入 D1 settings.tea_table_custom） ===== */

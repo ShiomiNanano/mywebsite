@@ -639,93 +639,119 @@
   }
 
   /* ============================================================================
-     视图 1：封面（日系文库本精装 + 腰封 + 3D 视差）
+     开场幕帘（海风掀纱 · 垂直水墨显字，幕散直入书架主页，零闪白零二次跳转）
      ============================================================================ */
-  function renderLanding() {
-    document.body.classList.add('is-landing');
-    document.getElementById('jpHeader').hidden = true;
-    document.getElementById('mobileDock').hidden = true;
+  let siteIntroCtrl = null;
 
-    const last = getLastRead();
+  function playSiteIntro() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (siteIntroCtrl) siteIntroCtrl.finish();
 
-    const html = `
-      <div class="landing-topbar">
-        <div class="landing-badge">
-          <span class="pulse-dot"></span>
-          <span>汐凪島 · 白日夢珈琲店</span>
-        </div>
-        <div class="mood-switch" role="group" aria-label="时光配色">
-          <button type="button" data-mood-btn="morning">朝</button>
-          <button type="button" data-mood-btn="dusk">夕</button>
-          <button type="button" data-mood-btn="night">夜</button>
+    const intro = document.createElement('div');
+    intro.id = 'siteIntro';
+    intro.className = 'landing-intro site-intro';
+    intro.setAttribute('role', 'button');
+    intro.setAttribute('tabindex', '0');
+    intro.setAttribute('aria-label', '点击跳过开场动画');
+    intro.innerHTML = `
+      <div class="li-drape is-left" aria-hidden="true"></div>
+      <div class="li-drape is-right" aria-hidden="true"></div>
+      <div class="li-emblem" aria-hidden="true">
+        <span class="li-seal"><span class="logo-mark-icon"></span></span>
+        <div class="li-vert">
+          <span class="li-vtitle">絵空事</span>
+          <span class="li-rule"></span>
+          <span class="li-vsub">汐凪島・白日夢珈琲店</span>
         </div>
       </div>
-
-      <section class="landing-stage">
-        <div class="landing-grid">
-          <div class="landing-copy">
-            <span class="landing-kicker">SHIONAGI ISLAND · ORIGINAL WEB NOVEL</span>
-            <h1 class="landing-title">
-              绘空事
-              <span class="ruby-sub">白日梦咖啡馆 · 汐凪岛物语</span>
-            </h1>
-            <div class="landing-cta-row">
-              <button class="btn-bunko-primary" id="openBookBtn" type="button">
-                <span>推门入座 · 翻开书架</span>
-                <span class="arrow">→</span>
-              </button>
-              ${last
-                ? `<a class="btn-bunko-ghost" href="#/read/${last.id}">栞 续读《${esc(last.title)}》</a>`
-                : `<a class="btn-bunko-ghost" href="#/main">直接翻阅主线目录</a>`}
-            </div>
-          </div>
-
-          <div class="bunko-stage">
-            <div class="bunko-book" id="bunkoBook" role="button" tabindex="0" aria-label="翻开绘空事">
-              <div class="bunko-art"></div>
-              <div class="bunko-sheen"></div>
-              <span class="bunko-stamp" aria-hidden="true"><span class="logo-mark-icon"></span></span>
-              <div class="bunko-vertical-head">
-                <span class="bunko-vtitle">絵空事</span>
-                <span class="bunko-vsub">汐凪島・白日夢珈琲店</span>
-              </div>
-              <div class="bunko-obi">
-                <p class="obi-quote">「海风吹过铃铛的那一秒，白日梦就开始了。」</p>
-                <div class="obi-author">著 · ShiomiNanano</div>
-              </div>
-              <div class="bunko-ribbon"></div>
-            </div>
-          </div>
-        </div>
-      </section>
+      <span class="li-skip">轻触跳过</span>
     `;
 
-    return {
-      html,
-      bind() {
-        applyMood(document.documentElement.getAttribute('data-mood') || 'morning', false);
-        const book = document.getElementById('bunkoBook');
-        const btn = document.getElementById('openBookBtn');
-        const open = () => navigateWithCurtain('#/menu');
-        if (btn) btn.addEventListener('click', open);
-        if (book) {
-          book.addEventListener('click', open);
-          book.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
-          book.addEventListener('mousemove', e => {
-            const r = book.getBoundingClientRect();
-            const px = (e.clientX - r.left) / r.width;
-            const py = (e.clientY - r.top) / r.height;
-            const rx = (0.5 - py) * 12;
-            const ry = (px - 0.5) * 14;
-            book.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateY(-6px)`;
-            book.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
-            book.style.setProperty('--my', (py * 100).toFixed(1) + '%');
-          });
-          book.addEventListener('mouseleave', () => {
-            book.style.transform = '';
-          });
-        }
+    document.body.classList.add('is-intro-active');
+    document.body.appendChild(intro);
+    void intro.offsetWidth;
+    intro.classList.add('is-playing');
+
+    let beatDone = false;
+    let homeReady = false;
+    let parting = false;
+    let finished = false;
+    let beatTimer = 0;
+    let capTimer = 0;
+    let doneTimer = 0;
+    let settleTimer = 0;
+
+    const cleanup = () => {
+      clearTimeout(beatTimer);
+      clearTimeout(capTimer);
+      clearTimeout(doneTimer);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      cleanup();
+      document.body.classList.remove('is-intro-active');
+      if (intro.parentNode) intro.remove();
+      if (siteIntroCtrl && siteIntroCtrl.el === intro) siteIntroCtrl = null;
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(() => {
+        document.body.classList.remove('is-intro-settling');
+      }, 260);
+    };
+
+    const part = () => {
+      if (finished) return;
+      if (parting) {
+        finish();
+        return;
+      }
+      parting = true;
+      clearTimeout(beatTimer);
+      clearTimeout(capTimer);
+      // 掀纱瞬间让背后已渲染好的主页平滑舒展归位
+      document.body.classList.add('is-intro-settling');
+      document.body.classList.remove('is-intro-active');
+      intro.classList.add('is-parting');
+      requestAnimationFrame(() => syncNavIndicator('menu'));
+      doneTimer = setTimeout(finish, 1080);
+    };
+
+    const tryPart = () => {
+      if (beatDone && homeReady && !parting && !finished) part();
+    };
+
+    const onKeyDown = e => {
+      if (finished) return;
+      if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        part();
+      }
+    };
+
+    intro.addEventListener('click', part);
+    document.addEventListener('keydown', onKeyDown);
+
+    beatTimer = setTimeout(() => {
+      beatDone = true;
+      tryPart();
+    }, 1520);
+
+    // 弱网安全兜底：最长 2.4 秒必掀幕，绝不卡屏
+    capTimer = setTimeout(() => {
+      beatDone = true;
+      homeReady = true;
+      tryPart();
+    }, 2400);
+
+    siteIntroCtrl = {
+      el: intro,
+      markHomeReady() {
+        homeReady = true;
+        tryPart();
       },
+      finish,
     };
   }
 
@@ -858,6 +884,10 @@
             if (qBox && q && q.text) qBox.textContent = `「${q.text}」`;
             if (qFrom && q && q.from) qFrom.textContent = `—— ${q.from}`;
           });
+        }
+
+        if (window.CafeFestival && window.CafeFestival.refreshDecor) {
+          window.CafeFestival.refreshDecor();
         }
 
         state._cleanup = () => {
@@ -5254,48 +5284,46 @@
     const root = document.getElementById('app');
     if (!root) return;
 
-    const isLanding = parts.length === 0;
-    document.body.classList.toggle('is-landing', isLanding);
-    document.getElementById('jpHeader').hidden = isLanding;
-    document.getElementById('mobileDock').hidden = isLanding;
+    const rootRoute = parts[0] || 'menu';
+    document.body.classList.remove('is-landing');
+    document.getElementById('jpHeader').hidden = false;
+    document.getElementById('mobileDock').hidden = false;
     if (window.CafeFestival) {
-      window.CafeFestival.setRoute(isLanding ? '' : (parts[0] || 'menu'));
+      window.CafeFestival.setRoute(rootRoute);
     }
 
-    // 同步「怀旧版 ↗」携带当前路由 hash（独立 classic.html），以及「店长后台」按钮高亮
-    const classicChip = document.getElementById('classicChip');
-    if (classicChip) classicChip.href = '/classic.html' + (hash || '#/');
+    // 同步「店长后台」按钮高亮
     const adminChip = document.getElementById('adminChip');
-    if (adminChip) adminChip.classList.toggle('is-on', parts[0] === 'admin');
+    if (adminChip) adminChip.classList.toggle('is-on', rootRoute === 'admin');
 
     let res = null;
-    let navKey = parts[0] || 'menu';
+    let navKey = rootRoute;
 
     // 先把导航胶囊立刻滑过去，给用户 0ms 瞬时反馈
-    if (!isLanding && parts[0] !== 'read' && parts[0] !== 'wiki' && parts[0] !== 'admin') {
+    if (rootRoute !== 'read' && rootRoute !== 'wiki' && rootRoute !== 'admin') {
       syncNavIndicator(navKey);
-    } else if (parts[0] === 'admin') {
+    } else if (rootRoute === 'admin') {
       syncNavIndicator('');
     }
 
-    // 异步路由立即亮起顶部流光条；若网络耗时超过 140ms 自动浮现和纸翻页骨架屏（已缓存命中时 0ms 零闪烁）
+    // 异步路由立即亮起顶部流光条；若网络耗时超过 140ms 自动浮现和纸翻页骨架屏（开场幕帘遮蔽期间不闪骨架屏）
     let skelTimer = null;
-    const isReadMiss = parts[0] === 'read' && parts[1] && !state.articles.has(String(parts[1]));
-    const isColdPage = !isLanding && parts[0] !== 'login' && parts[0] !== 'fx' && (
+    const isReadMiss = rootRoute === 'read' && parts[1] && !state.articles.has(String(parts[1]));
+    const isColdPage = rootRoute !== 'login' && rootRoute !== 'fx' && (
       isReadMiss ||
-      (parts[0] === 'menu' && !state.menu) ||
-      (parts[0] === 'main' && !state.menu) ||
-      (parts[0] === 'settings' && !state.menu) ||
-      (parts[0] === 'personal' && (!state.menu || !state.characters)) ||
-      (parts[0] === 'board' && !state.board) ||
-      (parts[0] === 'links' && !state.links) ||
-      parts[0] === 'games' || parts[0] === 'admin' || parts[0] === 'profile'
+      (rootRoute === 'menu' && !state.menu) ||
+      (rootRoute === 'main' && !state.menu) ||
+      (rootRoute === 'settings' && !state.menu) ||
+      (rootRoute === 'personal' && (!state.menu || !state.characters)) ||
+      (rootRoute === 'board' && !state.board) ||
+      (rootRoute === 'links' && !state.links) ||
+      rootRoute === 'games' || rootRoute === 'admin' || rootRoute === 'profile'
     );
-    if (isColdPage) {
+    if (isColdPage && !document.body.classList.contains('is-intro-active')) {
       setRouteLoading(true);
       skelTimer = setTimeout(() => {
         if (mySeq !== routeSeq) return;
-        if (parts[0] === 'read' && parts[1]) {
+        if (rootRoute === 'read' && parts[1]) {
           window.scrollTo({ top: 0, behavior: 'instant' });
           root.innerHTML = renderReaderSkeleton(findArticleHintTitle(parts[1]));
         } else if (!root.querySelector('#jpBoot')) {
@@ -5310,17 +5338,15 @@
             profile: '正在翻开常客手账…',
             admin: '正在进入店长编辑室…',
           };
-          root.innerHTML = renderPageSkeleton(labels[parts[0]] || '正在加载页面…');
+          root.innerHTML = renderPageSkeleton(labels[rootRoute] || '正在加载页面…');
         }
       }, 140);
     }
 
     try {
-      if (isLanding) {
-        res = renderLanding();
-      } else if (parts[0] === 'menu') {
+      if (rootRoute === 'menu') {
         res = await renderMenu();
-      } else if (parts[0] === 'main') {
+      } else if (rootRoute === 'main') {
         res = await renderMain(parts[1]);
       } else if (parts[0] === 'read' && parts[1]) {
         navKey = 'main';
@@ -5393,10 +5419,9 @@
         window.scrollTo({ top: restoreScroll.y, behavior: 'instant' });
       }));
     }
-    if (!isLanding) {
-      const finalNav = res.navKey !== undefined ? res.navKey : navKey;
-      requestAnimationFrame(() => syncNavIndicator(finalNav));
-    }
+    const finalNav = res.navKey !== undefined ? res.navKey : navKey;
+    requestAnimationFrame(() => syncNavIndicator(finalNav));
+    if (siteIntroCtrl) siteIntroCtrl.markHomeReady();
   }
 
   /* -------------------- 动态挂载全局页面骨架（保持 index.html 极简轻盈） -------------------- */
@@ -5439,7 +5464,7 @@
 
       <header class="jp-header" id="jpHeader" hidden>
         <div class="jp-header-inner">
-          <a class="brand-seal" href="#/" title="返回书封面">
+          <a class="brand-seal" href="#/menu" title="白日梦咖啡馆 · 回到书架">
             <span class="brand-logo-wrap" aria-hidden="true">
               <span class="logo-mark-icon"></span>
             </span>
@@ -5461,14 +5486,13 @@
           </nav>
 
           <div class="header-actions">
-            <button class="egg-btn" id="eggBtn" type="button" title="切换彩蛋模式 / 普通模式" aria-pressed="true">
+            <button class="egg-btn" id="eggBtn" type="button" title="切换彩蛋模式 / 普通模式" aria-label="切换彩蛋模式 / 普通模式" aria-pressed="true">
               <span class="egg-ico" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M12 3l4.2 5.6h-2.1l3.6 4.8h-2.3l4.1 5.1H4.5l4.1-5.1H6.3l3.6-4.8H7.8L12 3z"/>
                   <path d="M12 18.5V21.5"/>
                 </svg>
               </span>
-              <span class="egg-txt">圣诞</span>
             </button>
 
             <div class="mood-switch" id="moodSwitch" role="group" aria-label="时光配色">
@@ -5477,14 +5501,30 @@
               <button type="button" data-mood-btn="night" title="夜 · 蓝调夜读">夜</button>
             </div>
 
-            <button class="music-trigger" id="musicTrigger" type="button" title="柒乃的八音盒">
+            <button class="music-trigger" id="musicTrigger" type="button" title="柒乃的八音盒" aria-label="柒乃的八音盒">
               <span class="mt-disc" aria-hidden="true"></span>
-              <span class="mt-label">八音盒</span>
-              <span class="mt-eq" aria-hidden="true"><i></i><i></i><i></i></span>
             </button>
 
             <a class="admin-chip" id="adminChip" href="#/admin" title="进入店长编辑室" hidden><span class="ac-full">店长</span>后台</a>
-            <a class="compare-chip" id="classicChip" href="/classic.html" title="切换到怀旧原版界面">怀旧版</a>
+            <a class="room-chip" id="roomChip" href="/room/" title="推门进入 7の小屋 · 靠窗的海边避风港">
+              <span class="rc-win" aria-hidden="true">
+                <svg viewBox="0 0 18 18" fill="none">
+                  <defs>
+                    <linearGradient id="rcWinLamp" x1="9" y1="3" x2="9" y2="15" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="#fff4c4"/>
+                      <stop offset="55%" stop-color="#ffd089"/>
+                      <stop offset="100%" stop-color="#f29b72"/>
+                    </linearGradient>
+                  </defs>
+                  <path class="rc-win-glow" d="M3.5 14.5V8.6a5.5 5.5 0 0 1 11 0v5.9Z" fill="url(#rcWinLamp)"/>
+                  <path d="M3.5 14.5V8.6a5.5 5.5 0 0 1 11 0v5.9M2 14.8h14" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M9 3.2v11.3M3.6 9.6h10.8" stroke="currentColor" stroke-width="1" opacity="0.72"/>
+                  <circle class="rc-win-star" cx="6.4" cy="6.8" r="0.95" fill="#fff7dc"/>
+                </svg>
+              </span>
+              <span class="rc-label">7の小屋</span>
+              <span class="rc-spark" aria-hidden="true">✦</span>
+            </a>
             <a class="user-chip" id="userChip" href="#/login">
               <span class="uc-dot"></span>
               <span class="uc-name">入座</span>
@@ -5572,6 +5612,54 @@
     initMusicBox();
     syncUserChip();
 
+    // 推门进入「7の小屋」：星夜幕帘无闪白过渡（与 /room/ 首屏 #121731 完美衔接）
+    let roomPortalBusy = false;
+    const clearRoomPortalVeil = () => {
+      roomPortalBusy = false;
+      const old = document.getElementById('roomPortalVeil');
+      if (old) old.remove();
+    };
+    window.addEventListener('pageshow', clearRoomPortalVeil);
+    const roomChip = document.getElementById('roomChip');
+    if (roomChip) {
+      roomChip.addEventListener('click', e => {
+        if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        e.preventDefault();
+        if (roomPortalBusy) return;
+        roomPortalBusy = true;
+        const targetHref = roomChip.getAttribute('href') || '/room/';
+        const veil = document.createElement('div');
+        veil.id = 'roomPortalVeil';
+        veil.className = 'room-portal-veil';
+        veil.setAttribute('aria-hidden', 'true');
+        veil.innerHTML = `
+          <div class="rpv-stars"></div>
+          <div class="rpv-core">
+            <span class="rpv-win">
+              <svg viewBox="0 0 28 28" fill="none">
+                <defs>
+                  <linearGradient id="rpvLamp" x1="14" y1="4" x2="14" y2="23" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#fff8d6"/>
+                    <stop offset="55%" stop-color="#ffd18a"/>
+                    <stop offset="100%" stop-color="#ee9470"/>
+                  </linearGradient>
+                </defs>
+                <path d="M5.5 22.5V13.2a8.5 8.5 0 0 1 17 0v9.3Z" fill="url(#rpvLamp)"/>
+                <path d="M5.5 22.5V13.2a8.5 8.5 0 0 1 17 0v9.3M3.2 23h21.6" stroke="#fff4de" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M14 4.8v17.7M5.7 14.8h16.6" stroke="#44325e" stroke-width="1.2" opacity="0.55"/>
+                <circle cx="9.8" cy="10.4" r="1.25" fill="#fffdf2"/>
+              </svg>
+            </span>
+            <span class="rpv-text">推开靠窗的小门…</span>
+          </div>
+        `;
+        document.body.appendChild(veil);
+        requestAnimationFrame(() => veil.classList.add('is-open'));
+        setTimeout(() => { window.location.href = targetHref; }, 350);
+      });
+    }
+
     window.addEventListener('hashchange', route);
     window.addEventListener('resize', () => {
       const active = document.querySelector('.jp-nav .nav-link.is-active');
@@ -5582,6 +5670,12 @@
     state.mePromise = apiGet('/api/me')
       .then(meRes => { setCurrentUser(meRes && meRes.user ? meRes.user : null); })
       .catch(() => { setCurrentUser(null); });
+
+    // 首次进入首页（/ 或 #/ 或 #/menu）时直接挂载海风掀纱开场幕，幕后并行渲染书架主页，幕散即入主页
+    const initRoute = (location.hash || '').replace(/^#\/?/, '').split('/')[0] || 'menu';
+    if (initRoute === 'menu') {
+      playSiteIntro();
+    }
 
     route();
     warmupCache();

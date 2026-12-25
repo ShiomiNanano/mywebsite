@@ -173,3 +173,22 @@ CREATE TABLE IF NOT EXISTS music (
   sort INTEGER DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+/* ---------- 7の小屋（创作者个人站） ---------- */
+CREATE TABLE IF NOT EXISTS room_state (
+  id         INTEGER PRIMARY KEY,
+  data       TEXT    NOT NULL DEFAULT '{}',
+  updated_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS room_questions (
+  id       INTEGER PRIMARY KEY AUTOINCREMENT,
+  question TEXT    NOT NULL,
+  answer   TEXT    NOT NULL DEFAULT '',
+  created  INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_room_questions_time ON room_questions(created);
+
+CREATE TABLE IF NOT EXISTS room_hidden_questions (
+  question_id INTEGER PRIMARY KEY
+);

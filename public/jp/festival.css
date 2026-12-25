@@ -13,17 +13,16 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  width: 34px;
   height: 34px;
-  padding: 0 10px;
-  border-radius: var(--r-pill, 999px);
+  padding: 0;
+  border-radius: 50%;
   border: 1px solid var(--line-strong);
   background: var(--surface-solid);
   color: var(--ink-2);
   font-size: 12px;
   font-family: inherit;
   cursor: pointer;
-  white-space: nowrap;
   flex: none;
   transition: transform 240ms var(--ease-spring), border-color 220ms ease, background 220ms ease, box-shadow 260ms ease, color 220ms ease;
 }
@@ -101,22 +100,27 @@ html[data-mood="night"] .egg-btn.is-on {
   .admin-chip { padding: 4px 7px; font-size: 11px; }
   .user-chip { padding: 2px; }
   .user-chip .uc-avatar { width: 24px; height: 24px; font-size: 11px; }
-  html[data-festival="christmas"] body[data-festival-scope="on"] .jp-card .card-head {
+  html[data-festival="christmas"] body[data-festival-scope="on"] .jp-card .card-head,
+  html[data-festival="newyear"] body[data-festival-scope="on"] .jp-card .card-head {
     gap: 6px;
   }
-  html[data-festival="christmas"] body[data-festival-scope="on"] .jp-card .card-head h2 {
+  html[data-festival="christmas"] body[data-festival-scope="on"] .jp-card .card-head h2,
+  html[data-festival="newyear"] body[data-festival-scope="on"] .jp-card .card-head h2 {
     white-space: nowrap;
     font-size: 16.5px;
     gap: 5px;
   }
-  html[data-festival="christmas"] body[data-festival-scope="on"] .jp-card .card-head h2::before {
+  html[data-festival="christmas"] body[data-festival-scope="on"] .jp-card .card-head h2::before,
+  html[data-festival="newyear"] body[data-festival-scope="on"] .jp-card .card-head h2::before {
     margin-right: 0;
     font-size: 0.78em;
   }
-  html[data-festival="christmas"] body[data-festival-scope="on"] .jp-card .card-head .ch-jp {
+  html[data-festival="christmas"] body[data-festival-scope="on"] .jp-card .card-head .ch-jp,
+  html[data-festival="newyear"] body[data-festival-scope="on"] .jp-card .card-head .ch-jp {
     display: none;
   }
-  html[data-festival="christmas"] body[data-festival-scope="on"] .jp-card .card-head .card-more {
+  html[data-festival="christmas"] body[data-festival-scope="on"] .jp-card .card-head .card-more,
+  html[data-festival="newyear"] body[data-festival-scope="on"] .jp-card .card-head .card-more {
     white-space: nowrap;
     flex-shrink: 0;
   }
@@ -133,7 +137,8 @@ html[data-mood="night"] .egg-btn.is-on {
   opacity: 0;
   transition: opacity 420ms ease;
 }
-html[data-festival="christmas"] body[data-festival-scope="on"] .festival-snow-canvas {
+html[data-festival="christmas"] body[data-festival-scope="on"] .festival-snow-canvas,
+html[data-festival="newyear"] body[data-festival-scope="on"] .festival-snow-canvas {
   opacity: 1;
 }
 
@@ -366,15 +371,502 @@ html[data-festival="christmas"] body[data-festival-scope="on"] .coaster-card:hov
   transform: rotate(35deg) scale(1.18);
 }
 
-/* 移动端适配：避免书架圣诞角标与问候语重叠 */
+/* 移动端适配：避免书架彩蛋角标与问候语重叠 */
 @media (max-width: 640px) {
-  html[data-festival="christmas"] body[data-festival-scope="on"] .cafe-hero::before {
+  html[data-festival="christmas"] body[data-festival-scope="on"] .cafe-hero::before,
+  html[data-festival="newyear"] body[data-festival-scope="on"] .cafe-hero::before {
     position: static;
     display: inline-block;
     align-self: flex-start;
     margin-bottom: -6px;
   }
-  .fest-garland { left: 16px; right: 16px; }
+  .fest-garland, .fest-shimenawa { left: 16px; right: 16px; }
+}
+
+/* ============================================================================
+   主题 2：新年 · 千岛神社初诣 (data-festival="newyear")
+   严格在 body[data-festival-scope="on"] 下生效，叠加于 朝 / 夕 / 夜 三态之上
+   ============================================================================ */
+html[data-festival="newyear"] {
+  --ny-vermilion: #c43b33;
+  --ny-gold: #c79238;
+  --ny-plum: #d86274;
+  --ny-pine: #2f664b;
+  --ny-paper-edge: rgba(255, 244, 214, 0.86);
+  --ny-glow: rgba(212, 146, 56, 0.22);
+}
+html[data-mood="dusk"][data-festival="newyear"] {
+  --ny-vermilion: #cc4436;
+  --ny-gold: #d69c40;
+  --ny-plum: #e06d7c;
+  --ny-pine: #386f54;
+  --ny-paper-edge: rgba(255, 238, 206, 0.82);
+  --ny-glow: rgba(226, 152, 62, 0.26);
+}
+html[data-mood="night"][data-festival="newyear"] {
+  --ny-vermilion: #ee7266;
+  --ny-gold: #f5c976;
+  --ny-plum: #f697a7;
+  --ny-pine: #62ba90;
+  --ny-paper-edge: rgba(255, 224, 162, 0.32);
+  --ny-glow: rgba(245, 198, 114, 0.22);
+}
+
+html[data-festival="newyear"] .egg-btn.is-on {
+  background: linear-gradient(135deg, rgba(196, 59, 51, 0.16), rgba(206, 152, 56, 0.18));
+  border-color: rgba(196, 59, 51, 0.56);
+  color: #b8332c;
+  box-shadow: 0 4px 14px -4px rgba(196, 59, 51, 0.34), inset 0 1px 0 rgba(255, 248, 226, 0.45);
+}
+html[data-mood="night"][data-festival="newyear"] .egg-btn.is-on {
+  background: linear-gradient(135deg, rgba(232, 92, 82, 0.24), rgba(245, 201, 118, 0.22));
+  border-color: rgba(245, 201, 118, 0.58);
+  color: #ffdca0;
+}
+
+/* 1. 顶栏底缘：注连绳 + 白色纸垂（Shide）+ 小巧红白提灯与金铃 */
+.fest-shimenawa {
+  position: absolute;
+  left: 28px;
+  right: 28px;
+  bottom: -10px;
+  height: 15px;
+  display: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 2;
+}
+.fest-shimenawa::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 2px;
+  height: 2px;
+  border-radius: 999px;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(204, 160, 74, 0.72) 0 8px,
+    rgba(166, 122, 46, 0.56) 8px 14px
+  );
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+.ny-charm {
+  position: relative;
+  display: block;
+  margin-top: 3px;
+  transform-origin: 50% 0%;
+  animation: nyCharmSway 3.6s ease-in-out infinite;
+  animation-delay: var(--sd, 0s);
+}
+.ny-charm.is-shide {
+  width: 7px;
+  height: 11px;
+  background: #fffdf8;
+  clip-path: polygon(35% 0%, 82% 0%, 62% 36%, 94% 42%, 52% 76%, 72% 80%, 30% 100%, 42% 68%, 12% 62%, 44% 30%);
+  filter: drop-shadow(0 1px 2px rgba(96, 48, 36, 0.25));
+}
+.ny-charm.is-lantern {
+  width: 7px;
+  height: 9px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #c43b33 0%, #f5685a 46%, #fff1d4 50%, #f5685a 54%, #b52e27 100%);
+  box-shadow: 0 0 8px rgba(235, 96, 76, 0.55), 0 0 12px rgba(245, 201, 118, 0.35);
+}
+.ny-charm.is-bell {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff6d2 0%, #e4b04e 65%, #a87624 100%);
+  box-shadow: 0 0 7px rgba(236, 184, 78, 0.6);
+}
+@keyframes nyCharmSway {
+  0%, 100% { transform: rotate(-4deg); }
+  50%      { transform: rotate(4.5deg); }
+}
+
+html[data-festival="newyear"] body[data-festival-scope="on"] .fest-shimenawa {
+  display: flex;
+}
+html[data-festival="newyear"] body[data-festival-scope="on"] .jp-header-inner {
+  position: relative;
+  border-color: color-mix(in srgb, var(--ny-gold) 44%, var(--line-strong));
+  box-shadow: var(--shadow-md), 0 6px 24px -10px var(--ny-glow);
+}
+
+/* 2. 背景柔和初日与朱灯暖晕 */
+html[data-festival="newyear"] body[data-festival-scope="on"] .bg-wash::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(50% 38% at 14% 12%, rgba(208, 66, 58, 0.08), transparent 66%),
+    radial-gradient(52% 40% at 86% 12%, rgba(224, 168, 68, 0.09), transparent 66%),
+    radial-gradient(58% 42% at 50% 96%, var(--ny-glow), transparent 72%);
+}
+
+/* 3. 书架主页 (#/menu)：千岛神社初诣牌匾角标 + 描金卡缘 */
+html[data-festival="newyear"] body[data-festival-scope="on"] .cafe-hero {
+  border-color: color-mix(in srgb, var(--ny-gold) 50%, var(--line-strong));
+  box-shadow:
+    var(--shadow-md),
+    inset 0 2px 0 var(--ny-paper-edge),
+    0 14px 36px -18px var(--ny-glow);
+}
+html[data-festival="newyear"] body[data-festival-scope="on"] .cafe-hero::before {
+  content: "⛩ 新年 · 千岛神社初诣";
+  position: absolute;
+  top: 12px;
+  right: 18px;
+  z-index: 3;
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-family: var(--font-serif);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: #fff9ec;
+  background: linear-gradient(135deg, rgba(188, 46, 40, 0.9), rgba(154, 42, 46, 0.86) 62%, rgba(196, 138, 48, 0.88));
+  border: 1px solid rgba(255, 232, 178, 0.56);
+  box-shadow: 0 4px 14px rgba(96, 22, 18, 0.24), inset 0 1px 0 rgba(255, 246, 220, 0.34);
+  pointer-events: none;
+}
+html[data-festival="newyear"] body[data-festival-scope="on"] .hero-resume-card {
+  border-color: color-mix(in srgb, var(--ny-gold) 54%, rgba(255, 255, 255, 0.3));
+  box-shadow: 0 10px 26px -12px var(--ny-glow), inset 0 1px 0 rgba(255, 246, 224, 0.45);
+}
+html[data-festival="newyear"] body[data-festival-scope="on"] .jp-card {
+  box-shadow: var(--shadow-sm), inset 0 2px 0 var(--ny-paper-edge);
+  border-color: color-mix(in srgb, var(--ny-gold) 28%, var(--line));
+}
+html[data-festival="newyear"] body[data-festival-scope="on"] .shelf-bento .card-head h2::before {
+  content: "✿ ";
+  color: var(--ny-vermilion);
+  font-size: 0.82em;
+  opacity: 0.85;
+}
+
+/* 4. 主线故事 (#/main)：朱金卷轴饰边 + 神社朱印 */
+html[data-festival="newyear"] body[data-festival-scope="on"] .volume-card {
+  position: relative;
+  border-color: color-mix(in srgb, var(--ny-gold) 38%, var(--line));
+  box-shadow: var(--shadow-sm), inset 0 2px 0 var(--ny-paper-edge);
+}
+html[data-festival="newyear"] body[data-festival-scope="on"] .volume-card::after {
+  content: "✿ ⛩";
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  color: var(--ny-vermilion);
+  opacity: 0.58;
+  pointer-events: none;
+}
+html[data-festival="newyear"] body[data-festival-scope="on"] .sec-tile:hover {
+  border-color: var(--ny-vermilion);
+  box-shadow: 0 10px 24px -14px rgba(196, 59, 51, 0.34);
+}
+html[data-festival="newyear"] body[data-festival-scope="on"] .stamp-read {
+  border-color: color-mix(in srgb, var(--ny-vermilion) 58%, transparent);
+  color: var(--ny-vermilion);
+}
+
+/* 5. 世界观辞典 (#/settings)：梅花朱印 + 暖金悬停 */
+html[data-festival="newyear"] body[data-festival-scope="on"] .jp-section-head h1::after {
+  content: " ✿";
+  font-size: 0.56em;
+  vertical-align: 0.18em;
+  color: var(--ny-vermilion);
+  opacity: 0.8;
+}
+html[data-festival="newyear"] body[data-festival-scope="on"] .codex-card {
+  box-shadow: var(--shadow-sm), inset 0 1.5px 0 var(--ny-paper-edge);
+}
+html[data-festival="newyear"] body[data-festival-scope="on"] .codex-card:hover {
+  border-color: color-mix(in srgb, var(--ny-gold) 68%, var(--line));
+}
+
+/* 6. 昼梦留言板 (#/board)：红白金水引饰条（绘马祈愿墙氛围） */
+html[data-festival="newyear"] body[data-festival-scope="on"] .cafe-pinboard {
+  position: relative;
+  border-color: color-mix(in srgb, var(--ny-vermilion) 34%, var(--line));
+  box-shadow: var(--shadow-md), inset 0 2px 0 var(--ny-paper-edge);
+  background-image: radial-gradient(50% 18% at 50% 0%, var(--ny-glow), transparent 70%);
+}
+html[data-festival="newyear"] body[data-festival-scope="on"] .cafe-pinboard::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 18px;
+  right: 18px;
+  height: 3px;
+  border-radius: 0 0 999px 999px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--ny-vermilion) 0 16px,
+    #fffaf0 16px 28px,
+    var(--ny-gold) 28px 34px,
+    transparent 34px 40px
+  );
+  opacity: 0.8;
+  pointer-events: none;
+}
+html[data-festival="newyear"] body[data-festival-scope="on"] .cafe-chalkboard {
+  border-color: color-mix(in srgb, var(--ny-gold) 48%, rgba(255, 255, 255, 0.16));
+  box-shadow: var(--shadow-md), 0 0 0 1px rgba(245, 201, 118, 0.16);
+}
+
+/* 7. 邻桌友链 (#/links)：梅花金印水印 + 朱红暖晕 */
+html[data-festival="newyear"] body[data-festival-scope="on"] .coaster-card {
+  position: relative;
+  border-color: color-mix(in srgb, var(--ny-gold) 34%, var(--line));
+  box-shadow: var(--shadow-sm), inset 0 2px 0 var(--ny-paper-edge);
+}
+html[data-festival="newyear"] body[data-festival-scope="on"] .coaster-card::after {
+  content: "✿";
+  position: absolute;
+  right: 14px;
+  top: 10px;
+  font-size: 13px;
+  color: var(--ny-gold);
+  opacity: 0.4;
+  pointer-events: none;
+  transition: opacity 220ms ease, transform 280ms var(--ease-spring), color 220ms ease;
+}
+html[data-festival="newyear"] body[data-festival-scope="on"] .coaster-card:hover {
+  border-color: var(--ny-vermilion);
+  box-shadow: var(--shadow-md), 0 10px 24px -14px rgba(196, 59, 51, 0.28);
+}
+html[data-festival="newyear"] body[data-festival-scope="on"] .coaster-card:hover::after {
+  color: var(--ny-vermilion);
+  opacity: 0.86;
+  transform: rotate(36deg) scale(1.18);
+}
+
+/* ---------- 书架主页限定彩蛋：千岛神社御神签胶囊与和纸签弹窗 ---------- */
+.hero-quote-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.ny-omikuji-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 224, 168, 0.62);
+  background: linear-gradient(135deg, rgba(188, 48, 42, 0.86), rgba(146, 36, 40, 0.86));
+  color: #fff8eb;
+  font-family: var(--font-serif);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(92, 20, 18, 0.26), inset 0 1px 0 rgba(255, 245, 218, 0.32);
+  transition: transform 240ms var(--ease-spring), box-shadow 240ms ease, filter 200ms ease;
+}
+.ny-omikuji-trigger:hover {
+  transform: translateY(-1.5px);
+  box-shadow: 0 7px 18px rgba(140, 32, 26, 0.38), 0 0 12px rgba(245, 201, 118, 0.26);
+  filter: brightness(1.06);
+}
+.ny-omikuji-trigger:active { transform: translateY(0) scale(0.97); }
+.ny-omikuji-trigger b { color: #ffe39e; font-weight: 700; }
+
+.omikuji-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 320;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(18, 12, 16, 0.56);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+.omikuji-backdrop.is-open { opacity: 1; }
+.omikuji-paper {
+  position: relative;
+  width: min(370px, 92vw);
+  padding: 10px;
+  border-radius: 14px;
+  background:
+    radial-gradient(85% 60% at 92% 8%, rgba(216, 98, 116, 0.09), transparent 62%),
+    radial-gradient(70% 55% at 8% 92%, rgba(204, 152, 58, 0.1), transparent 64%),
+    #faf4e6;
+  color: #2c201e;
+  box-shadow: 0 24px 60px rgba(12, 8, 10, 0.42), 0 0 0 1px rgba(196, 59, 51, 0.26);
+  transform: translateY(14px) scale(0.95);
+  transition: transform 280ms var(--ease-spring);
+}
+.omikuji-backdrop.is-open .omikuji-paper { transform: translateY(0) scale(1); }
+.omikuji-paper.is-shaking { animation: omikujiRattle 320ms ease-in-out; }
+@keyframes omikujiRattle {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  20% { transform: translateX(-6px) rotate(-2deg); }
+  45% { transform: translateX(6px) rotate(2deg); }
+  70% { transform: translateX(-4px) rotate(-1.2deg); }
+  88% { transform: translateX(3px) rotate(0.8deg); }
+}
+.omi-paper-inner {
+  position: relative;
+  padding: 20px 20px 18px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(196, 59, 51, 0.48);
+  outline: 1px solid rgba(200, 148, 56, 0.34);
+  outline-offset: -5px;
+  text-align: center;
+  font-family: var(--font-serif);
+}
+.omi-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(140, 82, 72, 0.22);
+  background: rgba(255, 250, 240, 0.8);
+  color: #7c5650;
+  font-size: 13px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: all 180ms ease;
+}
+.omi-close:hover { background: #c43b33; color: #fff; border-color: #c43b33; }
+.omi-kicker {
+  font-size: 11px;
+  letter-spacing: 0.28em;
+  padding-left: 0.28em;
+  color: #9e6b46;
+}
+.omi-seal-row {
+  margin: 12px 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+.omi-no {
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  color: #7c5f56;
+  padding: 2px 8px;
+  border-top: 1px solid rgba(158, 107, 70, 0.35);
+  border-bottom: 1px solid rgba(158, 107, 70, 0.35);
+}
+.omi-rank {
+  font-size: 32px;
+  line-height: 1.1;
+  letter-spacing: 0.14em;
+  padding-left: 0.14em;
+  color: #b8332c;
+  text-shadow: 0 2px 0 rgba(208, 156, 62, 0.22);
+}
+.omi-rank.is-great { color: #c42c24; }
+.omi-rank.is-gentle { color: #9c4a3c; }
+.omi-stamp {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 5px;
+  border: 1.5px solid #c43b33;
+  color: #c43b33;
+  font-size: 10px;
+  line-height: 1.05;
+  font-weight: 700;
+  transform: rotate(-7deg);
+  opacity: 0.85;
+}
+.omi-verse {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 12px auto 12px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: rgba(196, 59, 51, 0.05);
+  border: 1px dashed rgba(196, 59, 51, 0.24);
+  font-size: 15.5px;
+  letter-spacing: 0.2em;
+  padding-left: calc(14px + 0.2em);
+  color: #3a2320;
+}
+.omi-note {
+  margin: 0 0 14px;
+  font-size: 12.5px;
+  line-height: 1.72;
+  color: #5c4640;
+  text-align: left;
+}
+.omi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+  text-align: left;
+}
+.omi-item {
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.65);
+  border: 1px solid rgba(182, 134, 72, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.omi-item span {
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  color: #b8332c;
+}
+.omi-item strong {
+  font-size: 12px;
+  font-weight: 600;
+  color: #362724;
+  line-height: 1.4;
+}
+.omi-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+.omi-btn {
+  flex: 1;
+  padding: 8px 12px;
+  border-radius: 999px;
+  font-family: var(--font-serif);
+  font-size: 12.5px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: transform 200ms var(--ease-spring), filter 180ms ease, background 180ms ease;
+}
+.omi-btn:hover { transform: translateY(-1px); }
+.omi-btn.is-redraw {
+  border: 1px solid rgba(196, 59, 51, 0.45);
+  background: #fff9ee;
+  color: #b8332c;
+}
+.omi-btn.is-redraw:hover { background: #fdeee4; }
+.omi-btn.is-keep {
+  border: 1px solid #b8332c;
+  background: linear-gradient(135deg, #c43b33, #a82d2b);
+  color: #fff9ee;
+  box-shadow: 0 6px 14px -6px rgba(184, 51, 44, 0.52);
+}
+.omi-btn.is-keep:hover { filter: brightness(1.06); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ny-charm, .omikuji-paper.is-shaking { animation: none; }
 }
 
 /* ---------- 店长后台：节日彩蛋模式推送面板 ---------- */

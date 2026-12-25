@@ -260,6 +260,35 @@
       tone(ac, { t: now + 0.01, f: 587.33 * k, dur: 0.52, attack: 0.008, gain: 0.036, type: 'sine', lp: 1800 });
       tone(ac, { t: now + 0.055, f: 622.25 * k, dur: 0.46, attack: 0.012, gain: 0.02, type: 'triangle', lp: 1500 });
     },
+
+    // 16. 千岛神乐铃（新年彩蛋切换 / 御神签摇铃）：两次轻摇清脆铜铃泛音 + 细微铃舌碰撞
+    kaguraBell(ac, now) {
+      const k = jitter(0.014);
+      [0, 0.13].forEach((offset, idx) => {
+        const gScale = idx === 0 ? 1 : 0.86;
+        noise(ac, { t: now + offset, f: 5200 * k, fEnd: 3400, q: 3.4, dur: 0.048, attack: 0.003, gain: 0.022 * gScale, filter: 'bandpass' });
+        [1760, 2349.32, 3135.96].forEach((freq, i) => {
+          tone(ac, {
+            t: now + offset + i * 0.012,
+            f: freq * k,
+            dur: 0.55 - i * 0.08,
+            attack: 0.004,
+            gain: (0.032 - i * 0.006) * gScale,
+            type: 'sine',
+          });
+        });
+      });
+    },
+
+    // 17. 竹筒摇签（千岛神社抽御神签）：轻摇竹筒木响衔接清脆神乐铃
+    omikujiDraw(ac, now) {
+      const k = jitter(0.025);
+      [0, 0.075, 0.15].forEach((dt, i) => {
+        tone(ac, { t: now + dt, f: (310 + i * 35) * k, fEnd: 170, dur: 0.048, attack: 0.003, gain: 0.045, type: 'triangle', lp: 900 });
+        noise(ac, { t: now + dt, f: 1800, fEnd: 1100, q: 1.8, dur: 0.04, attack: 0.004, gain: 0.024, filter: 'bandpass' });
+      });
+      RECIPES.kaguraBell(ac, now + 0.24);
+    },
   };
 
   /* 试听台元数据（便于在特效与音效工坊里一键试听对比） */
@@ -279,6 +308,8 @@
     { id: 'softTap', name: '温和轻木提示', scene: '翻牌未匹配 · 猜大猜小提示', desc: '柔和不刺耳的木块轻叩，替代刺耳错误提示音。' },
     { id: 'win', name: '八音盒小庆典', scene: '记忆翻牌 / 猜数字完局胜出', desc: '四音阶咖啡馆八音盒轻快和弦。' },
     { id: 'cafeWelcome', name: '暖杯入座欢迎', scene: '账号登录入座成功', desc: '柔和温暖的电钢大七和弦，像吧台端上一杯热拿铁。' },
+    { id: 'kaguraBell', name: '千岛神乐铃', scene: '新年彩蛋开启 · 初诣铃响', desc: '清澄轻灵的双段铜铃泛音，如海风吹过千岛神社屋檐。' },
+    { id: 'omikujiDraw', name: '竹筒摇签与神乐铃', scene: '千岛神社抽取御神签', desc: '三声温润竹签轻响衔接神乐铃清音，仪式感拉满。' },
   ];
 
   function play(name, force) {
