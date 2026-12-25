@@ -1,4 +1,4 @@
-const DEFAULT_BOOT={"owner": false, "content": {"status": "给你留了个靠窗的位置。", "restLabel": "我想在这里坐一会儿。", "restReply": "好呀，我也想发会儿呆。\n我们一起看看天空吧。", "recent": ["《绘空事》", "布置这个靠海的小站", ""], "warm": true, "tagline": "《绘空事》作者　·　日常存档", "bio": "嗨，我是 NanaNo，我在写一部长篇小说，叫《绘空事》。\n\n如果你从白日梦咖啡馆过来，应该已经见过潮見柒乃了。她是我写的角色。这里想留给我自己，写写生活里的小事，发些照片，偶尔也聊聊写小说的过程。", "site": "这里是我的个人站。短短几句放在碎碎念，想多写一点的时候就收进随笔。想发呆时，在主页选「我想在这里坐一会儿」。点点天空，小鲸鱼就会游过去。左下角可以重播签名，天空会跟着你当地的时间变化。右下角的色块可以固定喜欢的天空，点「自动」就会重新跟随时间。\n\n想看《绘空事》，点「回咖啡馆」就好。", "greeting": "嗨，我是 NanaNo。想先聊点什么？", "whale": "摸到一只小鲸鱼！送你一颗像素爱心。", "choices": [{"label": "聊聊你自己？", "reply": "我是写《绘空事》的 NanaNo。今天先不讲小说，聊聊书页外的我吧。", "target": "bio"}, {"label": "最近在忙什么？", "reply": "在布置这个靠海的小房间。要是你也有空，就留下来陪我发会儿呆吧。", "target": "daily"}, {"label": "我有个问题。", "reply": "好呀，去提问箱聊聊吧。名字会藏起来，问题和回答大家都能看到。", "target": "ask"}], "daily": [{"date": "", "mood": "开心", "weather": "晴", "text": "把自己的签名放进开场，等最后一笔落下，再让它散成一小片像素。终于有地方放这些零零碎碎的小想法了。"}], "notes": [{"title": "留一页给自己", "date": "", "text": "在白日梦咖啡馆里，大家能看到我写的故事。可有的时候，我只想记下很短的一句话，或者放一张刚拍的照片。\n\n所以有了这里。\n\n以后写到一半，想从故事里出来透透气的时候，就来这里坐一会儿。"}], "photos": [{"title": "小鲸鱼的第一张照片", "sky": 0, "description": "刚把小鲸鱼放上首页的时候，觉得它身边有点空。后来添了一颗小爱心，这张照片就留下来了。"}, {"title": "海边的晚霞", "sky": 1, "description": "落日还剩最后一点，屋顶下的窗户已经亮起来了。喜欢这两种光同时出现的时候。"}, {"title": "放晴以后", "sky": 2, "description": "把海和天都换成蓝色，给小站也放个晴天。"}], "ask": [{"question": "你和潮見柒乃是什么关系？", "answer": "她是我创造的角色。我是 NanaNo，写下她的故事的人。"}, {"question": "在哪儿可以读到《绘空事》？", "answer": "点右上角的「回咖啡馆」，就能去主站读了。"}]}};
+const DEFAULT_BOOT={"owner": false, "content": {"status": "给你留了个靠窗的位置。", "restLabel": "我想在这里坐一会儿。", "restReply": "好呀，我也想发会儿呆。\n我们一起看看天空吧。", "recent": ["《绘空事》", "布置这个靠海的小站", ""], "warm": true, "tagline": "《绘空事》作者　·　日常存档", "bio": "嗨，我是 NanaNo，我在写一部长篇小说，叫《绘空事》。\n\n如果你从白日梦咖啡馆过来，应该已经见过潮見柒乃了。她是我写的角色。这里想留给我自己，写写生活里的小事，发些照片，偶尔也聊聊写小说的过程。", "site": "这里是我的个人站。想说的小事放在碎碎念，想留住的画面收进相册。想发呆时，在主页选「我想在这里坐一会儿」。点点天空，小鲸鱼就会游过去。左下角可以重播签名，天空会跟着你当地的时间变化。右下角的色块可以固定喜欢的天空，点「自动」就会重新跟随时间。\n\n想看《绘空事》，点「回咖啡馆」就好。", "greeting": "嗨，我是 NanaNo。想先聊点什么？", "whale": "摸到一只小鲸鱼！送你一颗像素爱心。", "choices": [{"label": "聊聊你自己？", "reply": "我是写《绘空事》的 NanaNo。今天先不讲小说，聊聊书页外的我吧。", "target": "bio"}, {"label": "最近在忙什么？", "reply": "在布置这个靠海的小房间。要是你也有空，就留下来陪我发会儿呆吧。", "target": "daily"}, {"label": "我有个问题。", "reply": "好呀，去提问箱聊聊吧。名字会藏起来，问题和回答大家都能看到。", "target": "ask"}], "daily": [{"date": "", "mood": "开心", "weather": "晴", "text": "把自己的签名放进开场，等最后一笔落下，再让它散成一小片像素。终于有地方放这些零零碎碎的小想法了。"}], "photos": [{"title": "小鲸鱼的第一张照片", "sky": 0, "description": "刚把小鲸鱼放上首页的时候，觉得它身边有点空。后来添了一颗小爱心，这张照片就留下来了。"}, {"title": "海边的晚霞", "sky": 1, "description": "落日还剩最后一点，屋顶下的窗户已经亮起来了。喜欢这两种光同时出现的时候。"}, {"title": "放晴以后", "sky": 2, "description": "把海和天都换成蓝色，给小站也放个晴天。"}], "ask": [{"question": "你和潮見柒乃是什么关系？", "answer": "她是我创造的角色。我是 NanaNo，写下她的故事的人。"}, {"question": "在哪儿可以读到《绘空事》？", "answer": "点右上角的「回咖啡馆」，就能去主站读了。"}]}};
 let owner=false;
 
 /* NanaNo · 潮光 | standalone canvas intro */
@@ -413,7 +413,25 @@ document.addEventListener('visibilitychange',cycleNames);
 const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)];
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const labels={bio:'关于我',site:'关于本站',daily:'碎碎念',notes:'随笔',photos:'相册',ask:'提问箱'};
+const labels={bio:'关于',site:'关于本站',daily:'碎碎念',photos:'相册',ask:'信箱'};
+const AVATARS={
+ calm:'./avatar/nanano-calm.webp',
+ smile:'./avatar/nanano-smile.webp',
+ surprise:'./avatar/nanano-surprise.webp'
+};
+const AVATAR_KEYS=['calm','smile','surprise'];
+// 预加载三张表情差分，切换零闪烁
+Object.values(AVATARS).forEach(src=>{const i=new Image();i.src=src});
+function setPortraitExpr(el,key,bounce=true){
+ if(!el)return;
+ const k=AVATARS[key]?key:'calm';
+ const img=el.tagName==='IMG'?el:el.querySelector('img');
+ if(img&&img.getAttribute('src')!==AVATARS[k])img.src=AVATARS[k];
+ el.dataset.expr=k;
+ if(bounce&&!reduced.matches){
+  el.classList.remove('is-pop');void el.offsetWidth;el.classList.add('is-pop')
+ }
+}
 const clone=o=>JSON.parse(JSON.stringify(o));
 let data=clone(DEFAULT_BOOT.content), speech, typeTimer, resetTalk, toastTimer;
 function toast(s){
@@ -493,9 +511,24 @@ $('#whale').onclick=()=>{
 // The editor tools use the same document flow as the reading pages.
 const page=$('#page'),home=$('#homePage');
 let stack=[],content;
+let previewAudio=null;
+function stopPreviewAudio(){
+ if(previewAudio){
+  try{previewAudio.pause();previewAudio.removeAttribute('src');previewAudio.load()}catch{}
+  previewAudio=null
+ }
+}
+let activeFormDirty=()=>false;
+function canLeaveForm(){
+ if(!$('form'))return true;
+ if(!activeFormDirty())return true;
+ return confirm('当前编辑尚未保存，确定放弃修改离开吗？')
+}
 function show(title,html){
+ stopPreviewAudio();
+ activeFormDirty=()=>false;
  page.innerHTML='<section class="toolbox"><div class="toolhead"><button class="btn alt" id="back">返回</button><h2></h2></div><div class="frame" id="content"></div></section>';
- $('#back').onclick=back;
+ $('#back').onclick=()=>{if(canLeaveForm())back()};
  $('.toolhead h2').textContent=title;
  content=$('#content');content.innerHTML=html;
  window.scrollTo(0,0);enterPage(page)
@@ -506,10 +539,15 @@ function down(parent,child){
  stack.push(()=>{parent();window.scrollTo(0,top)});
  child()
 }
-function back(){if(stack.length)stack.pop()();else go('home')}
+function back(){
+ stopPreviewAudio();
+ activeFormDirty=()=>false;
+ if(stack.length)stack.pop()();else go('home')
+}
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!page.hidden&&$('#intro').hidden){
   if($('#captionForm')){$('#captionForm .minor').click();return}
+  if(!canLeaveForm())return;
   if(stack.length)back();
   else if(current.section==='site')go('bio');
   else go(current.detail?current.section:'home')
@@ -544,53 +582,127 @@ function photoSrc(p){
 }
 function local(k,fallback){try{return JSON.parse(localStorage.getItem('pixel-'+k))??fallback}catch{return fallback}}
 function keep(k,v){try{localStorage.setItem('pixel-'+k,JSON.stringify(v));return true}catch{alert('当前浏览器无法保存，请检查空间与权限。');return false}}
-function fields(title,defs,submit,label='保存',hint=''){
+function fields(title,defs,submit,label='保存',hint='',opts={}){
  const html=defs.map(d=>{
   if(typeof d==='string')return d;
-  const [name,value,max,rows,optional]=d, attrs=(optional?'':'required')+' maxlength="'+max+'"';
+  const [name,value,max,rows,optional]=d, attrs=(optional?'':'required')+(max?' maxlength="'+max+'"':'');
+  const countSpan=(max&&!Array.isArray(rows))?'<span class="field-count" data-max="'+max+'">'+String(value||'').length+' / '+max+'</span>':'';
   let tag=Array.isArray(rows)?'<select>'+rows.map(([key,text])=>'<option value="'+key+'" '+(key===value?'selected':'')+'>'+text+'</option>').join('')+'</select>':
    rows?'<textarea rows="'+rows+'" '+attrs+'>'+esc(value)+'</textarea>':'<input value="'+esc(value)+'" '+attrs+'>';
-  return '<label>'+name+tag+'</label>'
+  return '<label><span class="field-head"><span>'+name+'</span>'+countSpan+'</span>'+tag+'</label>'
  }).join('');
- show(title,'<form>'+html+(hint?'<small>'+hint+'</small>':'')+'<div class="actions"><button class="btn">'+label+'</button><button type="button" class="minor">取消</button></div><p class="hint" role="alert"></p></form>');
- const f=$('form');f.querySelector('.minor').onclick=back;
+ const draftBanner=opts.draftKey?'<div class="draft-bar" id="draftBar" hidden><span>发现上次未保存的草稿</span><div><button type="button" class="minor" id="restoreDraftBtn">恢复草稿</button><button type="button" class="minor" id="dropDraftBtn">丢弃</button></div></div>':'';
+ show(title,draftBanner+'<form>'+html+(hint?'<small>'+hint+'</small>':'')+'<div class="upload-progress" id="formProgress" hidden><div class="up-track"><div class="up-fill" id="formProgressFill"></div></div><span class="up-text" id="formProgressText"></span></div><div class="actions"><button class="btn">'+label+'</button><button type="button" class="minor">取消</button></div><p class="hint" role="alert"></p></form>');
+ const f=$('form');
+ const controls=[...f.querySelectorAll('input:not([type=file]),textarea,select')];
+ const initialSnap=()=>JSON.stringify(controls.map(el=>el.value));
+ let baseline=initialSnap();
+ let dirty=false;
+ const updateCount=el=>{
+  const c=el.closest('label')?.querySelector('.field-count');
+  if(!c)return;
+  const max=Number(c.dataset.max)||0,len=el.value.length;
+  c.textContent=len+' / '+max;
+  c.classList.toggle('is-near',max>0&&len>=max*0.9)
+ };
+ let draftTimer=null;
+ const saveDraft=()=>{
+  if(!opts.draftKey)return;
+  clearTimeout(draftTimer);
+  draftTimer=setTimeout(()=>{
+   try{localStorage.setItem('pixel-draft-'+opts.draftKey,JSON.stringify({at:Date.now(),vals:controls.map(el=>el.value)}))}catch{}
+  },360)
+ };
+ const clearDraft=()=>{
+  clearTimeout(draftTimer);
+  if(opts.draftKey)try{localStorage.removeItem('pixel-draft-'+opts.draftKey)}catch{}
+ };
+ controls.forEach(el=>{
+  updateCount(el);
+  el.addEventListener('input',()=>{dirty=initialSnap()!==baseline;updateCount(el);if(dirty)saveDraft()});
+  el.addEventListener('change',()=>{dirty=initialSnap()!==baseline;updateCount(el);if(dirty)saveDraft()})
+ });
+ f.querySelectorAll('input[type=file]').forEach(el=>{
+  el.addEventListener('change',()=>{if(el.files&&el.files.length)dirty=true})
+ });
+ if(opts.draftKey){
+  try{
+   const raw=JSON.parse(localStorage.getItem('pixel-draft-'+opts.draftKey)||'null');
+   if(raw&&Array.isArray(raw.vals)&&raw.vals.length===controls.length&&JSON.stringify(raw.vals)!==baseline){
+    const bar=$('#draftBar');
+    if(bar){
+     bar.hidden=false;
+     $('#restoreDraftBtn').onclick=()=>{
+      raw.vals.forEach((v,idx)=>{if(controls[idx]){controls[idx].value=v;updateCount(controls[idx])}});
+      dirty=true;bar.hidden=true;toast('已恢复上次未保存的草稿')
+     };
+     $('#dropDraftBtn').onclick=()=>{clearDraft();bar.hidden=true}
+    }
+   }
+  }catch{}
+ }
+ activeFormDirty=()=>dirty;
+ f.querySelector('.minor').onclick=()=>{if(canLeaveForm())back()};
  f.onsubmit=async e=>{
   e.preventDefault();
-  const controls=[...f.querySelectorAll('input:not([type=file]),textarea,select')];
   const vals=controls.map(el=>el.value.trim());
-  const btn=f.querySelector('.btn');btn.disabled=true;
+  const btn=f.querySelector('.btn');
+  const origLabel=btn.textContent;
+  const alertEl=f.querySelector('[role=alert]');
+  if(alertEl)alertEl.textContent='';
+  btn.disabled=true;
+  const setStatus=(txt,pct)=>{
+   const box=$('#formProgress'),fill=$('#formProgressFill'),tEl=$('#formProgressText');
+   if(!box)return;
+   if(!txt){box.hidden=true;return}
+   box.hidden=false;
+   if(tEl)tEl.textContent=txt;
+   if(fill)fill.style.width=(typeof pct==='number'?Math.max(4,Math.min(100,pct)):100)+'%';
+   box.classList.toggle('is-indeterminate',typeof pct!=='number')
+  };
   try{
    if(controls.some((el,i)=>el.required&&!vals[i]))throw Error('请填好内容。');
-   await submit(vals)
-  }catch(e){f.querySelector('[role=alert]').textContent=e.message||'保存失败，请重试。'}
-  finally{btn.disabled=false}
+   await submit(vals,{setStatus,btn});
+   dirty=false;clearDraft()
+  }catch(err){
+   setStatus('');
+   if(alertEl)alertEl.textContent=err.message||'保存失败，请重试。'
+  }finally{
+   if(btn.isConnected){btn.disabled=false;btn.textContent=origLabel}
+  }
  }
 }
 
 // A single loop. Use the built-in melody unless the author supplied an audio file.
 const musicButton=$('#music'),quietMusic=$('#quietMusic'),level=$('#level input');
 quietMusic.append(musicButton.querySelector('svg').cloneNode(true));
-let audio=null,master,beatClock,trackFile,trackKey,desiredSound=local('music',null),audioBusy=false;
+let audio=null,master,beatClock,trackFile,trackKey,desiredSound=local('music',null),audioLoading=false,playSeq=0;
 function remember(key,value){
  try{localStorage.setItem('pixel-'+key,JSON.stringify(value))}catch{}
 }
 level.value=local('volume',65);
 function adjustVolume(){
  const v=Number(level.value)/100;
- if(master)master.gain.setTargetAtTime(v/.65,audio.currentTime,.05);
+ if(master&&audio)try{master.gain.setTargetAtTime(v/.65,audio.currentTime,.05)}catch{}
  if(trackFile)trackFile.volume=v
 }
 function soundControls(){
+ const active=!!audio||!!trackFile||audioLoading;
  for(const button of [musicButton,quietMusic]){
-  button.setAttribute('aria-pressed',!!audio||!!trackFile);
-  button.title=audio||trackFile?'暂停音乐':'播放音乐';
-  button.setAttribute('aria-label',button.title)
+  button.setAttribute('aria-pressed',active);
+  button.classList.toggle('is-loading',audioLoading);
+  button.title=audioLoading?'音乐缓冲中…（点击取消）':(active?'暂停音乐':'播放音乐');
+  button.setAttribute('aria-label',button.title);
+  const sp=button.querySelector('span');
+  if(sp&&button===musicButton)sp.textContent=audioLoading?'缓冲中…':'音乐'
  }
 }
 function stopLoop(){
+ playSeq++;
+ audioLoading=false;
  clearInterval(beatClock);
  if(audio)audio.close().catch(()=>{});
- if(trackFile)trackFile.pause();
+ if(trackFile){try{trackFile.pause();trackFile.removeAttribute('src');trackFile.load()}catch{}}
  audio=master=trackFile=null;
  soundControls()
 }
@@ -612,24 +724,55 @@ function melody(ctx){
  }
  beat();beatClock=setInterval(beat,340)
 }
+async function startBuiltinMelody(seq){
+ const ctx=audio=new AudioContext();
+ master=ctx.createGain();master.connect(ctx.destination);adjustVolume();
+ await ctx.resume();
+ if(seq!==playSeq||audio!==ctx){ctx.close().catch(()=>{});return}
+ melody(ctx)
+}
 async function startLoop(){
- if(audio||trackFile||audioBusy)return;
- audioBusy=true;
+ if(audio||trackFile||audioLoading)return;
+ stopPreviewAudio();
+ const seq=++playSeq;
+ audioLoading=true;
+ soundControls();
  try{
-  trackKey=data.track?.url;
+  trackKey=data.track?.url||'';
   if(trackKey){
-   trackFile=new Audio(trackKey);trackFile.loop=true;adjustVolume();
-   await trackFile.play()
+   const el=new Audio();
+   el.preload='auto';
+   el.loop=true;
+   el.src=trackKey;
+   trackFile=el;
+   adjustVolume();
+   await el.play();
+   if(seq!==playSeq){try{el.pause()}catch{}return}
   }else{
-   const ctx=audio=new AudioContext();
-   master=ctx.createGain();master.connect(ctx.destination);adjustVolume();
-   await ctx.resume();if(audio===ctx)melody(ctx)
+   await startBuiltinMelody(seq)
   }
- }catch{stopLoop();toast('音乐暂时没能播放，点音符可以再试一次。')}
- finally{audioBusy=false;soundControls()}
+ }catch(err){
+  if(seq!==playSeq)return;
+  // 若是自定义音频解码/加载出错，自动降级为内置像素旋律并明确提示
+  const hadCustom=!!trackKey;
+  if(trackFile){try{trackFile.pause()}catch{}trackFile=null}
+  if(hadCustom&&err&&err.name!=='NotAllowedError'){
+   try{
+    await startBuiltinMelody(seq);
+    toast('自定义音频加载失败（可能是格式不兼容或链接失效），已暂切回像素旋律。')
+   }catch{
+    stopLoop();toast('音乐暂时没能播放，点音符可以再试一次。')
+   }
+  }else{
+   stopLoop();toast('音乐暂时没能播放，点音符可以再试一次。')
+  }
+ }finally{
+  if(seq===playSeq){audioLoading=false;soundControls()}
+ }
 }
 function toggleMusic(){
- desiredSound=!(audio||trackFile);remember('music',desiredSound);
+ const running=!!(audio||trackFile||audioLoading);
+ desiredSound=!running;remember('music',desiredSound);
  if(desiredSound)startLoop();else stopLoop()
 }
 quietMusic.onclick=musicButton.onclick=toggleMusic;
@@ -647,7 +790,7 @@ document.addEventListener('visibilitychange',()=>{
  if(trackFile)document.hidden?trackFile.pause():trackFile.play().catch(stopLoop)
 });
 function refreshTrack(){
- if((audio||trackFile)&&trackKey!==data.track?.url){stopLoop();startLoop()}
+ if((audio||trackFile||audioLoading)&&trackKey!==(data.track?.url||'')){stopLoop();startLoop()}
 }
 
 // Small sprites share the same low-resolution grid as the harbour.
@@ -1020,31 +1163,233 @@ function validMonthDay(day){
  const d=new Date('2024-'+day+'T00:00:00Z');
  return !isNaN(d)&&d.toISOString().slice(5,10)===day
 }
-async function uploadRoomAudio(file){
- if(!file||!file.size||file.size>20*1024*1024)throw Error('请选 20 MB 以内的音频，推荐 MP3。');
- const res=await fetch('/api/music/upload?name='+encodeURIComponent(file.name||'room.mp3'),{
-  method:'POST',credentials:'same-origin',
-  headers:{'Content-Type':file.type||'audio/mpeg'},
-  body:file
- });
- const d=await res.json().catch(()=>({}));
- if(!res.ok||!d.src)throw Error(d.error||'音频上传失败，请确认已登录店长账号且 R2 已绑定。');
- return d.src
+function uploadRoomAudio(file,onProgress){
+ return new Promise((resolve,reject)=>{
+  if(!file||!file.size||file.size>20*1024*1024)return reject(Error('请选 20 MB 以内的音频，推荐 MP3 / M4A / OGG。'));
+  if(localPreviewMode){
+   let p=18;
+   if(onProgress)onProgress(p);
+   const iv=setInterval(()=>{
+    p=Math.min(100,p+28);
+    if(onProgress)onProgress(p);
+    if(p>=100){clearInterval(iv);resolve(URL.createObjectURL(file))}
+   },110);
+   return
+  }
+  const xhr=new XMLHttpRequest();
+  xhr.open('POST','/api/music/upload?name='+encodeURIComponent(file.name||'room.mp3'));
+  xhr.withCredentials=true;
+  const extMime={mp3:'audio/mpeg',m4a:'audio/mp4',ogg:'audio/ogg',wav:'audio/wav',flac:'audio/flac',aac:'audio/aac',webm:'audio/webm'};
+  const ext=(/\.(mp3|m4a|ogg|wav|flac|aac|webm)$/i.exec(file.name||'')||[])[1]?.toLowerCase()||'';
+  const mime=(file.type&&/^audio\//i.test(file.type)&&!(file.type==='audio/mpeg'&&ext&&ext!=='mp3'))?file.type:(extMime[ext]||'audio/mpeg');
+  xhr.setRequestHeader('Content-Type',mime);
+  xhr.upload.onprogress=e=>{
+   if(e.lengthComputable&&onProgress)onProgress(Math.round((e.loaded/e.total)*92))
+  };
+  xhr.onload=()=>{
+   let d={};
+   try{d=JSON.parse(xhr.responseText||'{}')}catch{}
+   if(xhr.status>=200&&xhr.status<300&&d.src){
+    if(onProgress)onProgress(100);
+    resolve(d.src)
+   }else{
+    reject(Error(d.error||'音频上传失败（HTTP '+xhr.status+'），请确认已登录店长账号且 R2 已绑定。'))
+   }
+  };
+  xhr.onerror=()=>reject(Error('上传网络中断，请检查网络后重试。'));
+  xhr.ontimeout=()=>reject(Error('上传超时，建议换小一点的 MP3 / M4A 文件重试。'));
+  xhr.timeout=90000;
+  xhr.send(file)
+ })
 }
 function songEditor(){
- fields('房间里的音乐',[
-  '<p>当前单曲　'+esc(data.track?.name||'原来的像素旋律')+'</p><label>替换音乐（可选，最多 20 MB，直传站内 R2 存储）<input type="file" accept="audio/mpeg,audio/ogg,audio/mp4,audio/wav,audio/webm,audio/aac,audio/flac"></label>',
-  ['播放内容','current',0,[['current','保留当前单曲或使用新文件'],['original','恢复原来的像素旋律']]]
- ],async([mode])=>{
-  const song=$('form input[type=file]').files[0];
-  const next={...data};
-  if(mode==='original')delete next.track;
-  else if(song){
-   const uploadedSrc=await uploadRoomAudio(song);
-   next.track={name:song.name.slice(0,255),url:uploadedSrc}
+ let chosenMode=data.track?.url?'library':'original';
+ let selectedLib=null;
+ let localPreviewUrl='';
+ const curUrl=data.track?.url||'';
+ const curName=data.track?.name||'原来的像素旋律';
+
+ show('房间里的音乐',`
+  <div class="song-studio">
+   <div class="song-now-card">
+    <div>
+     <small>当前房间单曲</small>
+     <strong id="songNowName">${esc(curName)}</strong>
+    </div>
+    <button type="button" class="btn alt song-test-btn" id="songTestCur">${curUrl?'▶ 试听':'▶ 试听像素旋律'}</button>
+   </div>
+
+   <div class="song-tabs" role="tablist">
+    <button type="button" class="song-tab is-on" data-smode="library">🎵 选主站八音盒曲库</button>
+    <button type="button" class="song-tab" data-smode="upload">⬆ 上传新音频到 R2</button>
+    <button type="button" class="song-tab" data-smode="original">🎹 恢复像素旋律</button>
+   </div>
+
+   <div class="song-pane" id="songPaneLibrary">
+    <p class="hint" style="margin:0 0 10px">直接选用主站八音盒已上传的曲目，无需重复上传，秒换秒播。</p>
+    <div class="song-lib-list" id="songLibList"><p class="hint">正在读取八音盒曲库…</p></div>
+   </div>
+
+   <div class="song-pane" id="songPaneUpload" hidden>
+    <label style="margin-bottom:10px">选择音频文件（支持 MP3 / M4A / OGG / WAV / FLAC / AAC / WebM，上限 20 MB）
+     <input type="file" id="songUploadInput" accept="audio/mpeg,audio/ogg,audio/mp4,audio/wav,audio/webm,audio/aac,audio/flac,.mp3,.m4a,.ogg,.wav,.flac,.aac,.webm">
+    </label>
+    <div class="song-picked-row" id="songPickedRow" hidden>
+     <span id="songPickedInfo"></span>
+     <button type="button" class="minor" id="songTestPicked">▶ 本地试听</button>
+    </div>
+    <div class="upload-progress" id="songUpProg" hidden>
+     <div class="up-track"><div class="up-fill" id="songUpFill"></div></div>
+     <span class="up-text" id="songUpText"></span>
+    </div>
+   </div>
+
+   <div class="song-pane" id="songPaneOriginal" hidden>
+    <p class="hint" style="margin:6px 0">将切回小屋自带的温柔 8-bit 像素钢琴旋律（不消耗任何网络流量）。</p>
+   </div>
+
+   <div class="actions" style="margin-top:18px">
+    <button type="button" class="btn" id="songSaveBtn">保存并应用</button>
+    <button type="button" class="minor" id="songCancelBtn">取消</button>
+   </div>
+   <p class="hint" id="songAlert" role="alert"></p>
+  </div>
+ `);
+
+ let previewTarget='';
+ const togglePreview=(url,btnEl,idleText)=>{
+  const resetBtns=()=>{
+   all('.song-test-btn,.song-lib-play,#songTestPicked').forEach(b=>{
+    if(b.dataset.idle)b.textContent=b.dataset.idle
+   })
+  };
+  if(previewAudio&&previewTarget===url){
+   stopPreviewAudio();previewTarget='';resetBtns();return
   }
-  await commit(next);back()
- },'保存','只循环这一首，音频自动存入站内 R2 云存储，并在八音盒资源检测中自动标记为「7の小屋使用中」。')
+  stopPreviewAudio();
+  stopLoop();
+  resetBtns();
+  if(!url){
+   startLoop();toast('正在播放内置像素旋律');return
+  }
+  if(!btnEl.dataset.idle)btnEl.dataset.idle=idleText||btnEl.textContent;
+  previewTarget=url;
+  btnEl.textContent='⏹ 停止';
+  const a=new Audio(url);
+  a.volume=Number(level.value)/100;
+  previewAudio=a;
+  a.onended=()=>{if(previewAudio===a){stopPreviewAudio();previewTarget='';resetBtns()}};
+  a.onerror=()=>{if(previewAudio===a){stopPreviewAudio();previewTarget='';resetBtns();toast('试听失败：该音频格式不受当前浏览器支持或文件不存在')}}
+  a.play().catch(()=>{if(previewAudio===a){stopPreviewAudio();previewTarget='';resetBtns();toast('试听未能启动，请再点一次')}})
+ };
+
+ $('#songTestCur').onclick=e=>togglePreview(curUrl,e.currentTarget,curUrl?'▶ 试听':'▶ 试听像素旋律');
+
+ const switchTab=(mode)=>{
+  chosenMode=mode;
+  all('.song-tab').forEach(t=>t.classList.toggle('is-on',t.dataset.smode===mode));
+  $('#songPaneLibrary').hidden=mode!=='library';
+  $('#songPaneUpload').hidden=mode!=='upload';
+  $('#songPaneOriginal').hidden=mode!=='original';
+  $('#songAlert').textContent=''
+ };
+ all('.song-tab').forEach(t=>t.onclick=()=>switchTab(t.dataset.smode));
+ switchTab('library');
+
+ // 加载主站八音盒曲库
+ (async()=>{
+  const box=$('#songLibList');
+  if(!box)return;
+  try{
+   const res=await fetch('/api/music',{credentials:'same-origin',cache:'no-store'});
+   const list=await res.json().catch(()=>[]);
+   if(!box.isConnected)return;
+   if(!Array.isArray(list)||!list.length){
+    box.innerHTML='<p class="hint">八音盒里暂时还没有曲目，可切换到「上传新音频」直接上传。</p>';
+    return
+   }
+   box.innerHTML=list.map(t=>{
+    const isCur=curUrl&&t.src===curUrl;
+    if(isCur&&!selectedLib)selectedLib={name:t.title,url:t.src};
+    return `<div class="song-lib-item${isCur?' is-picked':''}" data-src="${esc(t.src)}" data-title="${esc(t.title)}">
+     <button type="button" class="song-lib-pick">
+      <span class="song-lib-dot" aria-hidden="true"></span>
+      <span class="song-lib-meta"><strong>${esc(t.title)}</strong><small>${esc(t.artist||'白日梦咖啡馆')}</small></span>
+     </button>
+     <button type="button" class="minor song-lib-play" data-play="${esc(t.src)}">▶ 试听</button>
+    </div>`
+   }).join('');
+   box.querySelectorAll('.song-lib-pick').forEach(btn=>{
+    btn.onclick=()=>{
+     const row=btn.closest('.song-lib-item');
+     box.querySelectorAll('.song-lib-item').forEach(r=>r.classList.remove('is-picked'));
+     row.classList.add('is-picked');
+     selectedLib={name:row.dataset.title,url:row.dataset.src};
+     $('#songAlert').textContent=''
+    }
+   });
+   box.querySelectorAll('.song-lib-play').forEach(btn=>{
+    btn.onclick=()=>togglePreview(btn.dataset.play,btn,'▶ 试听')
+   })
+  }catch{
+   if(box.isConnected)box.innerHTML='<p class="hint">暂时未能读取八音盒曲库，请切换到「上传新音频」或稍后再试。</p>'
+  }
+ })();
+
+ const fileInput=$('#songUploadInput');
+ fileInput.onchange=()=>{
+  if(localPreviewUrl){URL.revokeObjectURL(localPreviewUrl);localPreviewUrl=''}
+  const f=fileInput.files&&fileInput.files[0];
+  const row=$('#songPickedRow');
+  if(!f){row.hidden=true;return}
+  const mb=(f.size/(1024*1024)).toFixed(2);
+  $('#songPickedInfo').textContent=`已选：${f.name}（${mb} MB）`;
+  row.hidden=false;
+  localPreviewUrl=URL.createObjectURL(f);
+  $('#songTestPicked').onclick=e=>togglePreview(localPreviewUrl,e.currentTarget,'▶ 本地试听');
+  $('#songAlert').textContent=''
+ };
+
+ $('#songCancelBtn').onclick=()=>{
+  if(localPreviewUrl){URL.revokeObjectURL(localPreviewUrl);localPreviewUrl=''}
+  back()
+ };
+ $('#songSaveBtn').onclick=async()=>{
+  const btn=$('#songSaveBtn'),alertEl=$('#songAlert');
+  alertEl.textContent='';
+  const next={...data};
+  btn.disabled=true;
+  const origTxt=btn.textContent;
+  try{
+   stopPreviewAudio();
+   if(chosenMode==='original'){
+    delete next.track
+   }else if(chosenMode==='library'){
+    if(!selectedLib)throw Error('请先在列表里点选一首曲目，或切换上方标签上传新音频。');
+    next.track={name:selectedLib.name.slice(0,255),url:selectedLib.url}
+   }else if(chosenMode==='upload'){
+    const song=fileInput.files&&fileInput.files[0];
+    if(!song)throw Error('请先选择一个本地音频文件。');
+    const prog=$('#songUpProg'),fill=$('#songUpFill'),txt=$('#songUpText');
+    prog.hidden=false;
+    btn.textContent='上传中…';
+    const uploadedSrc=await uploadRoomAudio(song,pct=>{
+     fill.style.width=Math.max(4,pct)+'%';
+     txt.textContent=pct>=92?'正在写入云端 R2 存储…':`正在上传音频 ${pct}%…`
+    });
+    next.track={name:song.name.replace(/\.[^.]+$/,'').slice(0,255)||song.name.slice(0,255),url:uploadedSrc}
+   }
+   btn.textContent='保存中…';
+   await commit(next);
+   if(localPreviewUrl){URL.revokeObjectURL(localPreviewUrl);localPreviewUrl=''}
+   back()
+  }catch(err){
+   alertEl.textContent=err.message||'保存失败，请重试。';
+   const prog=$('#songUpProg');if(prog)prog.hidden=true
+  }finally{
+   if(btn.isConnected){btn.disabled=false;btn.textContent=origTxt}
+  }
+ }
 }
 function warmEditor(){
  fields('来访时的问候',[
@@ -1059,16 +1404,43 @@ function warmEditor(){
 function updateMagnet(){
  const line=$('#status');
  line.textContent=data.status;
- if(!owner)return;
- line.title='编辑冰箱贴';
+ const sub=$('#tagline');
+ if(!owner){
+  line.removeAttribute('role');line.removeAttribute('tabindex');line.onclick=null;line.onkeydown=null;
+  if(sub){sub.removeAttribute('role');sub.removeAttribute('tabindex');sub.onclick=null;sub.onkeydown=null}
+  const dlgBtn=$('#homeDlgEdit');if(dlgBtn)dlgBtn.remove();
+  return
+ }
+ line.title='点击直接编辑冰箱贴';
  line.setAttribute('role','button');line.tabIndex=0;
- line.onclick=()=>{go('studio');editMagnetOnArrival=true};
- line.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();line.click()}}
+ line.onclick=()=>{openQuickEditor(editMagnet)};
+ line.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();line.click()}};
+ if(sub){
+  sub.title='点击直接编辑个人资料与副标题';
+  sub.setAttribute('role','button');sub.tabIndex=0;
+  sub.onclick=()=>{openQuickEditor(profileEditor)};
+  sub.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();sub.click()}}
+ }
+ if(!$('#homeDlgEdit')&&$('.bubble')){
+  const b=document.createElement('button');
+  b.type='button';b.id='homeDlgEdit';b.className='owner-chip';
+  b.textContent='✎ 改对话';b.title='编辑开场白与话题选项';
+  b.onclick=()=>openQuickEditor(dialogEditor);
+  $('.bubble').append(b)
+ }
 }
-let editMagnetOnArrival=false;
+function openQuickEditor(editorFn){
+ const returnHash=location.hash||'#home';
+ page.hidden=false;home.hidden=true;
+ stack=[];
+ down(()=>{
+  if(returnHash==='#home'||!returnHash)go('home');
+  else renderRoute(false)
+ },editorFn)
+}
 function editMagnet(){
  fields('冰箱贴',[['名字上方的小纸条',data.status,26]],async([status])=>{
-  await commit({...data,status});go('home')
+  await commit({...data,status});back()
  },'贴好','只放这一张，改完就会换掉旧的。')
 }
 function recentMarkup(){
@@ -1117,15 +1489,69 @@ function download(text,name,type){
  const a=document.createElement('a');a.href=url;a.download=name;
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),15000)
 }
-const sections=['daily','notes','photos','ask'];
+const sections=['daily','photos','ask'];
 const specs={
- daily:[['text','今天想说什么？',1400,6]],
- notes:[['title','标题',54],['text','正文',30000,11]],
+ daily:[['text','今天想说什么？',4000,7]],
  photos:[['title','照片标题',75],['description','照片背后的故事（可留空）',2400,6,true]],
  ask:[['question','问题',240,2],['answer','回答',2600,5]]
 };
 function validPhotoUrl(u){
  return typeof u==='string'&&(/^\/api\/media\/\d+$/.test(u)||/^https:\/\/[^\s]+$/i.test(u)||/^data:image\/(png|webp|jpeg);base64,[a-zA-Z0-9+/=]+$/.test(u))
+}
+// 字段级安全合并：即使云端个别旧字段超长或缺失，也只对该字段兜底，绝不把整站数据静默回滚成默认模板！
+function sanitizeRoomContent(raw){
+ const base=clone(DEFAULT_BOOT.content);
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))return base;
+ const pickStr=(v,max,fallback)=>(typeof v==='string'&&v.trim().length>0)?v.trim().slice(0,max):fallback;
+ const pickOpt=(v,max,fallback)=>(typeof v==='string')?v.trim().slice(0,max):fallback;
+ base.status=pickStr(raw.status,26,base.status);
+ base.tagline=pickStr(raw.tagline,30,base.tagline);
+ base.bio=pickStr(raw.bio,2400,base.bio);
+ base.site=pickStr(raw.site,2400,base.site);
+ base.greeting=pickStr(raw.greeting,100,base.greeting);
+ base.whale=pickStr(raw.whale,100,base.whale);
+ base.restLabel=pickOpt(raw.restLabel,16,base.restLabel);
+ base.restReply=pickOpt(raw.restReply,60,base.restReply);
+ base.warm=typeof raw.warm==='boolean'?raw.warm:base.warm;
+ if(raw.specialDate&&validMonthDay(raw.specialDate)&&typeof raw.special==='string'&&raw.special.trim()){
+  base.specialDate=raw.specialDate;base.special=raw.special.trim().slice(0,80)
+ }
+ if(Array.isArray(raw.recent)&&raw.recent.length===3){
+  base.recent=raw.recent.map(x=>typeof x==='string'?x.trim().slice(0,36):'')
+ }
+ if(raw.track&&typeof raw.track==='object'&&typeof raw.track.url==='string'&&raw.track.url.trim()){
+  const u=raw.track.url.trim();
+  const ok=/^\/api\/music\/file\/[^\s]+$/.test(u)||/^https:\/\/[^\s]+$/i.test(u)||/^blob:/.test(u)||/^data:audio\//.test(u);
+  if(ok)base.track={name:String(raw.track.name||'房间单曲').trim().slice(0,255),url:u}
+ }
+ if(Array.isArray(raw.choices)&&raw.choices.length===3){
+  base.choices=raw.choices.map((c,i)=>{
+   const fb=base.choices[i];
+   if(!c||typeof c!=='object')return fb;
+   const target=['',...Object.keys(labels)].includes(c.target)?c.target:(c.target==='notes'?'daily':fb.target);
+   return {label:pickStr(c.label,14,fb.label),reply:pickStr(c.reply,120,fb.reply),target}
+  })
+ }
+ for(const key of sections){
+  if(!Array.isArray(raw[key]))continue;
+  base[key]=raw[key].filter(r=>r&&typeof r==='object').map(r=>{
+   const clean={...r};
+   if(typeof clean.id==='string'&&clean.id.trim())clean.id=clean.id.trim().slice(0,40);
+   else delete clean.id;
+   if(clean.mood&&!moods.includes(clean.mood))clean.mood='';
+   if(clean.weather&&!weatherTypes.includes(clean.weather))clean.weather='';
+   if(clean.date)clean.date=String(clean.date).slice(0,24);
+   if(key==='photos'){
+    if(clean.url&&!validPhotoUrl(clean.url)&&!/^blob:/.test(clean.url))delete clean.url;
+    if(!clean.url&&![0,1,2].includes(clean.sky))clean.sky=0
+   }
+   return clean
+  })
+ }
+ return base
+}
+function makeStableId(){
+ return 'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)
 }
 function validate(o){
  const valid=(s,n)=>typeof s==='string'&&s.trim().length>0&&s.length<=n;
@@ -1138,10 +1564,9 @@ function validate(o){
  ))
 }
 panels.studio=function(){
- if(editMagnetOnArrival){editMagnetOnArrival=false;editMagnet();return}
- const options=[['magnet','冰箱贴'],['profile','近况、个人资料和网站说明'],['dialog','开场白和对话选项'],['welcome','来访时的问候'],['song','房间里的音乐'],...sections.map(key=>[key,labels[key]+'　'+data[key].length])];
- show('布置主页','<div>'+options.map(([id,name])=>'<button class="rowbtn" data-edit="'+id+'">'+name+'</button>').join('')+'</div>'+
- '<p class="hint">已接入店长云端存档：所有修改保存后即实时同步至线上，访客刷新即可看到最新内容；可随时导出 JSON 备份留底。</p>');
+ const options=[['magnet','冰箱贴'],['profile','近况、个人资料和网站说明'],['dialog','开场白和对话选项'],['welcome','来访时的问候'],['song','房间里的音乐'+(data.track?.name?' · '+data.track.name.slice(0,18):'')],...sections.map(key=>[key,labels[key]+'　'+data[key].length])];
+ show('布置主页','<div>'+options.map(([id,name])=>'<button class="rowbtn" data-edit="'+id+'">'+esc(name)+'</button>').join('')+'</div>'+
+ '<p class="hint">已接入店长云端存档：所有修改保存后即实时同步至线上；浏览各栏目时也可直接点条目旁的按钮「就地编辑」。</p>');
  all('[data-edit]').forEach(b=>b.onclick=()=>down(panels.studio,()=>{
   const k=b.dataset.edit;
   const editors={magnet:editMagnet,profile:profileEditor,dialog:dialogEditor,welcome:warmEditor,song:songEditor};
@@ -1215,13 +1640,14 @@ function editList(key){
   try{await commit({...data,[key]:list});parent()}catch(e){alert(e.message)}
  }
 }
-async function imageData(file){
+async function imageData(file,onStatus){
  const src=URL.createObjectURL(file);
  try{
+  if(onStatus)onStatus('正在压缩照片…',30);
   const img=new Image();img.src=src;
   await img.decode();
   let maxSide=1600,quality=.85,dataUrl='',w=1,h=1;
-  for(let attempt=0;attempt<5;attempt++){
+  for(let attempt=0;attempt<6;attempt++){
    const f=Math.min(1,maxSide/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
    w=c.width=Math.max(1,Math.round(img.naturalWidth*f));h=c.height=Math.max(1,Math.round(img.naturalHeight*f));
    c.getContext('2d').drawImage(img,0,0,w,h);
@@ -1229,8 +1655,13 @@ async function imageData(file){
    if(!dataUrl.startsWith('data:image/webp'))dataUrl=c.toDataURL('image/jpeg',quality);
    const rawBytes=Math.floor((dataUrl.length-dataUrl.indexOf(',')-1)*3/4);
    if(rawBytes<=640000)break;
-   if(quality>.65)quality-=.12;else maxSide=Math.round(maxSide*.78)
+   if(quality>.6)quality-=.12;else maxSide=Math.round(maxSide*.76)
   }
+  if(localPreviewMode){
+   if(onStatus)onStatus('本地预览图片已就绪',100);
+   return dataUrl
+  }
+  if(onStatus)onStatus('正在上传照片到云图库…',75);
   const mime=dataUrl.startsWith('data:image/webp')?'image/webp':'image/jpeg';
   const b64=dataUrl.slice(dataUrl.indexOf(',')+1);
   const res=await fetch('/api/media',{
@@ -1240,8 +1671,9 @@ async function imageData(file){
   });
   const out=await res.json().catch(()=>({}));
   if(!res.ok||!out.url)throw Error(out.error||'照片上传失败，请确认已登录店长账号。');
+  if(onStatus)onStatus('上传完成',100);
   return out.url
- }catch(e){throw Error(e&&e.message&&e.message.includes('失败')?e.message:'图片未能读取，请选择 JPG、PNG 或 WebP 文件。')}finally{URL.revokeObjectURL(src)}
+ }catch(e){throw Error(e&&e.message&&(e.message.includes('失败')||e.message.includes('太大'))?e.message:'图片未能读取，请选择 JPG、PNG 或 WebP 文件。')}finally{URL.revokeObjectURL(src)}
 }
 function editItem(key,i){
  const row=data[key][i]||{},isPhoto=key==='photos',withDate=key!=='ask';
@@ -1249,38 +1681,71 @@ function editItem(key,i){
  if(key==='daily'||isPhoto)defs.push(moodChoice(row));
  if(key==='daily')defs.push(weatherChoice(row));
  if(withDate)defs.push([isPhoto?'拍摄日期（可留空）':'日期（可留空）',i>=0||isPhoto?row.date||'':new Date().toLocaleDateString('sv-SE'),24,0,true]);
- if(isPhoto)defs.unshift('<label>'+(i<0?'选择一张照片':'更换图片（可选）')+'<input type="file" accept="image/png,image/jpeg,image/webp" '+(i<0?'required':'')+'></label>');
- fields((i<0?'添加':'编辑')+(isPhoto?'照片':key==='ask'?'公开问答':labels[key]),defs,async vals=>{
-  let next={...row};
+ if(isPhoto){
+  const curThumb=i>=0?`<img id="photoPreviewImg" class="photo-edit-thumb" src="${photoSrc(row)}" alt="当前照片预览">`:`<img id="photoPreviewImg" class="photo-edit-thumb" hidden alt="新照片预览">`;
+  defs.unshift('<label>'+(i<0?'选择一张照片':'更换图片（可选）')+'<input type="file" accept="image/png,image/jpeg,image/webp" '+(i<0?'required':'')+'></label>'+curThumb)
+ }
+ const draftKey=key==='daily'?(key+'-'+(i>=0?itemID(row):'new')):'';
+ fields((i<0?'添加':'编辑')+(isPhoto?'照片':key==='ask'?'公开问答':labels[key]),defs,async(vals,{setStatus})=>{
+  let next={...row,id:row.id||itemID(row&&Object.keys(row).length?row:{_n:makeStableId()})||makeStableId()};
+  if(i<0)next.id=makeStableId();
   specs[key].forEach(([k],n)=>next[k]=vals[n]);
   if(withDate)next.date=vals.at(-1);
   if(key==='daily'){next.mood=vals.at(-3);next.weather=vals.at(-2)}
   if(isPhoto)next.mood=vals.at(-2);
   if(isPhoto){
-   const f=$('input[type=file]').files[0];
-   if(f){next.url=await imageData(f);delete next.sky}
+   const f=$('form input[type=file]')?.files?.[0];
+   if(f){next.url=await imageData(f,setStatus);delete next.sky}
   }
+  setStatus('正在同步保存到云端…');
   const list=data[key].slice();
   if(i<0)list.unshift(next);else list[i]=next;
   await commit({...data,[key]:list});
   if($('form'))back()
- },'保存',isPhoto?'照片会自动压缩并上传至站内云图库，保存后即对所有访客可见。':'');
- if(isPhoto)$('input[type=file]').onchange=e=>{
-  const name=e.target.files[0]?.name;
-  if(name&&!$('form input:not([type])').value)$('form input:not([type])').value=name.replace(/\.[^.]*$/,'').slice(0,75)
+ },'保存',isPhoto?'照片会自动压缩并上传至站内云图库，保存后即对所有访客可见。':'',{draftKey});
+ if(isPhoto){
+  const fi=$('form input[type=file]');
+  if(fi)fi.onchange=e=>{
+   const f=e.target.files?.[0];
+   if(!f)return;
+   const titleInput=$('form input:not([type=file])');
+   if(titleInput&&!titleInput.value.trim())titleInput.value=f.name.replace(/\.[^.]*$/,'').slice(0,75);
+   const imgEl=$('#photoPreviewImg');
+   if(imgEl){
+    const u=URL.createObjectURL(f);
+    imgEl.src=u;imgEl.hidden=false;
+    imgEl.onload=()=>URL.revokeObjectURL(u)
+   }
+  }
+ }
+}
+async function quickMutateItem(key,i,mode){
+ if(mode==='delete'){
+  if(!confirm('确定删除这条内容吗？'))return;
+  const list=data[key].slice();list.splice(i,1);
+  try{await commit({...data,[key]:list});renderRoute(false)}catch(e){toast(e.message)}
+  return
+ }
+ if(mode==='pin'&&i>0){
+  const list=data[key].slice();const [item]=list.splice(i,1);list.unshift(item);
+  try{await commit({...data,[key]:list});renderRoute(false);toast('已置顶到最前 ✓')}catch(e){toast(e.message)}
  }
 }
 async function hydrateCloud(){
+ const wantedHash=location.hash;
  try{
   const res=await fetch('/api/room/content',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});
   if(res.ok){
    const payload=await res.json();
    owner=!!payload.owner;
    $('#studio').hidden=!owner;
-   if(payload.content&&validate(payload.content))data=payload.content;
+   if(payload.content)data=sanitizeRoomContent(payload.content);
    update();
-   if(!home.hidden&&!$('form'))return;
-   if(!$('form'))renderRoute(false);
+   if(!$('form')){
+    if(wantedHash==='#studio'&&owner){renderRoute(false);return}
+    if(!home.hidden)return;
+    renderRoute(false)
+   }
    return
   }
   if(res.status===404&&isLocalHost){
@@ -1294,10 +1759,13 @@ async function hydrateCloud(){
    }catch{}
    $('#studio').hidden=!owner;
    const saved=local('preview-room-content',null);
-   if(saved&&validate(saved))data=saved;
+   if(saved)data=sanitizeRoomContent(saved);
    update();
-   if(!$('form')&&!home.hidden)return;
-   if(!$('form'))renderRoute(false)
+   if(!$('form')){
+    if(wantedHash==='#studio'&&owner){renderRoute(false);return}
+    if(!home.hidden)return;
+    renderRoute(false)
+   }
   }
  }catch{}
 }
@@ -1315,8 +1783,15 @@ const icons={
  seed:'<path fill="#7ccca7" d="M0 4h5v1h2v2h2V5h2V3h2V2h5v4h-2v2h-2v1h-4v5H8v-4H4V9H2V7H0Z"/><path fill="#ef9c7e" d="M3 12h12v2h-1v3H4v-3H3Z"/>'
 };
 const ico=k=>'<svg aria-hidden="true" viewBox="0 0 18 18" class="ico" shape-rendering="crispEdges">'+icons[k]+'</svg>';
-const navItems={home:'主页',bio:'关于我',daily:'碎碎念',notes:'随笔',photos:'相册',ask:'提问箱'};
+const navItems={home:'主页',bio:'关于',daily:'碎碎念',photos:'相册',ask:'信箱'};
 $('nav').innerHTML=Object.entries(navItems).map(([key,label])=>'<a href="#'+key+'">'+ico(key)+'<span>'+label+'</span></a>').join('');
+$('nav').addEventListener('click',e=>{
+ const a=e.target.closest('a');
+ if(a&&!canLeaveForm())e.preventDefault()
+});
+window.addEventListener('beforeunload',e=>{
+ if(activeFormDirty()){e.preventDefault();e.returnValue=''}
+});
 let current={},slideshow;
 function go(key){
  if(location.hash==='#'+key)renderRoute();
@@ -1329,6 +1804,7 @@ function enterPage(el){
 }
 const itemKeys=new WeakMap();
 function itemID(item){
+ if(item&&typeof item.id==='string'&&item.id.trim())return item.id.trim();
  if(itemKeys.has(item))return itemKeys.get(item);
  let hash=2166136261;
  // Captions may change without breaking existing photo links and likes.
@@ -1340,11 +1816,10 @@ function readRoute(){
  const [key,id]=location.hash.slice(1).split('/');
  const section=Object.prototype.hasOwnProperty.call(labels,key)||owner&&key==='studio'?key:'home';
  let index=-1;
- if(id&&['photos','notes'].includes(section))index=data[section].findIndex(item=>itemID(item)===id);
+ if(id&&section==='photos')index=data[section].findIndex(item=>itemID(item)===id);
  return {section,detail:index!==-1,index}
 }
 function renderRoute(animate=true){
- finishReading();
  clearInterval(slideshow);stack=[];current=readRoute();
  const {section:key,index}=current,front=key==='home';
  const active=key==='site'?'bio':key;
@@ -1403,7 +1878,7 @@ function head(key,subtitle,action=''){
  return '<div class="pagetop"><div><h2>'+ico(key==='site'?'star':key)+labels[key]+'</h2><p>'+subtitle+'</p></div><div class="controls">'+action+'</div></div>'
 }
 function newBtn(key){
- const label={daily:'写碎碎念',notes:'写随笔',photos:'添加照片'}[key];
+ const label={daily:'写碎碎念',photos:'添加照片'}[key];
  return owner?'<button class="btn" id="post">＋ '+label+'</button>':''
 }
 function bindNew(key){
@@ -1431,32 +1906,45 @@ function dateOf(row){return row.date?esc(row.date):'NanaNo'}
 function tileChoice(list){return list[Math.floor(Math.random()*list.length)]}
 const views={
  bio(){
-  page.innerHTML='<div class="profile"><aside class="pass"><div class="porthole"><svg class="whalepic" viewBox="-6 -20 91 69" shape-rendering="crispEdges">'+$('.pwhale').innerHTML+'</svg></div><h2>NanaNo</h2><p>七七　/　柒乃</p><div class="status"><i></i>'+esc(data.status)+'</div></aside><article class="profileText"><h2>'+ico('bio')+'关于我</h2>'+letterBody(data.bio)+recentMarkup()+'<div class="actions"><a class="btn" href="#daily">最近的碎碎念</a><a href="#site" class="btn alt">关于本站</a></div></article></div>'
+  let exprIdx=0;
+  page.innerHTML='<div class="profile"><aside class="pass pass-photo-only"><button type="button" class="porthole id-portrait" id="bioPortrait" aria-label="戳一戳柒乃切换表情" title="戳一戳柒乃，换个表情"><img src="'+AVATARS.calm+'" alt="柒乃"></button></aside><article class="profileText"><div class="inline-head"><h2>'+ico('bio')+'关于</h2>'+(owner?'<button type="button" class="owner-chip" id="editBioBtn">✎ 编辑资料</button>':'')+'</div>'+letterBody(data.bio)+recentMarkup()+'<div class="actions"><a class="btn" href="#daily">最近的碎碎念</a><a href="#site" class="btn alt">关于本站</a></div></article></div>';
+  const portrait=$('#bioPortrait');
+  if(portrait){
+   portrait.onclick=()=>{
+    exprIdx=(exprIdx+1)%AVATAR_KEYS.length;
+    setPortraitExpr(portrait,AVATAR_KEYS[exprIdx],true)
+   }
+  }
+  if($('#editBioBtn'))$('#editBioBtn').onclick=()=>down(()=>renderRoute(false),profileEditor)
  },
  site(){
-  page.innerHTML='<div class="aboutSite">'+head('site','NanaNo 的生活存档')+letterBody(data.site)+'<div class="actions"><a class="btn" href="#bio">回到关于我</a><a href="#home" class="minor">去主页</a></div></div>'
+  page.innerHTML='<div class="aboutSite">'+head('site','NanaNo 的生活存档',owner?'<button type="button" class="btn alt" id="editSiteBtn">✎ 编辑说明</button>':'')+letterBody(data.site)+'<div class="actions"><a class="btn" href="#bio">回到关于</a><a href="#home" class="minor">去主页</a></div></div>';
+  if($('#editSiteBtn'))$('#editSiteBtn').onclick=()=>down(()=>renderRoute(false),profileEditor)
  },
  daily(){
   const picks=data.daily.length>1?'<button class="btn alt" id="pick">随机翻一条</button>':'';
   page.innerHTML=head('daily','想说的小事，随手记在这里。',picks+newBtn('daily'))+
-   '<div class="trail">'+(data.daily.map((post,i)=>'<article class="thought"><div class="dayPin">'+ico(['seed','star','heart'][i%3])+'</div><div class="dayText"><time>'+dateOf(post)+'</time>'+badges(post)+letterBody(post.text)+'<button class="like" data-like="'+itemID(post)+'"></button></div></article>').join('')||empty('今天还没有写下什么。'))+'</div>';
+   '<div class="trail">'+(data.daily.map((post,i)=>'<article class="thought"><div class="dayPin">'+ico(['seed','star','heart'][i%3])+'</div><div class="dayText"><time>'+dateOf(post)+'</time>'+badges(post)+letterBody(post.text)+'<div class="dayFoot"><button class="like" data-like="'+itemID(post)+'"></button>'+(owner?'<span class="owner-inline"><button type="button" class="minor" data-d-edit="'+i+'">编辑</button>'+(i>0?'<button type="button" class="minor" data-d-pin="'+i+'">置顶</button>':'')+'<button type="button" class="minor is-del" data-d-del="'+i+'">删除</button></span>':'')+'</div></div></article>').join('')||empty('今天还没有写下什么。'))+'</div>';
   likeButtons();bindNew('daily');
+  if(owner){
+   all('[data-d-edit]').forEach(b=>b.onclick=()=>down(()=>renderRoute(false),()=>editItem('daily',Number(b.dataset.dEdit))));
+   all('[data-d-pin]').forEach(b=>b.onclick=()=>quickMutateItem('daily',Number(b.dataset.dPin),'pin'));
+   all('[data-d-del]').forEach(b=>b.onclick=()=>quickMutateItem('daily',Number(b.dataset.dDel),'delete'))
+  }
   if($('#pick'))$('#pick').onclick=()=>{
    const article=tileChoice(all('.thought'));article.scrollIntoView({behavior:reduced.matches?'instant':'smooth',block:'center'});
    if(!reduced.matches)article.animate([{transform:'translateX(0)'},{transform:'translateX(9px)'},{transform:'translateX(0)'}],{duration:620})
   }
  },
- notes(i){
-  if(i>=0)return readNote(i);
-  page.innerHTML=head('notes','留给那些想多说几句的日子。',newBtn('notes'))+
-   '<div class="shelf">'+(data.notes.map((row,i)=>'<article class="bookWrap"><a href="#notes/'+itemID(row)+'" class="notebook"><div class="spine"></div><div class="leaf"><small>'+dateOf(row)+'　·　'+row.text.replace(/\s/g,'').length+' 字</small><h3>'+esc(row.title)+'</h3><p>'+esc(row.text.slice(0,152))+'</p><b>'+(inProgress(row)?'继续阅读':'翻开随笔')+'</b></div><svg class="desk" viewBox="0 0 110 64" shape-rendering="crispEdges" aria-hidden="true"> <path fill="#ccb697" d="M8 56h94v2H8z"/> <g fill="#c9a686"><path d="M18 30V20h2v-5h5v2h-3v5h-2v8zm11 1V20h2v-5h-2v-4h-2v6h2v2h-2v6h-1v6z"/></g> <path fill="#78505c" d="M11 34h28v3h7v2h2v9h-3v2h-7v3h-2v2H14v-2h-2v-3h-1zm28 6v7h5v-7z" fill-rule="evenodd"/> <path fill="#f49b74" d="M13 36h24v14h-2v3H15v-3h-2z"/> <path fill="#ffe8c0" d="M13 36h24v2H13zm2 4h2v8h-2zm6 2h3v1h2v-1h3v4h-2v2h-4v-2h-2z"/> <path fill="#704759" d="M49 47h44v9H49zM53 38h45v9H53z"/> <path fill="#6da9a1" d="M50 48h42v6H50z"/><path fill="#b789c1" d="M54 39h43v6H54z"/> <path fill="#fdf0cb" d="M54 49h38v4H54zm4-9h39v4H58z"/> <path fill="#be5d77" d="M65 42h5v9l-2-2-3 2z"/> <path fill="#65896e" d="M72 27V12h2v15zm-4-6v-1h-4v-2h-3v-5h5v1h2v2h2v2h3v3zm6-3v-5h2v-3h3V8h6v6h-3v2h-4v2z"/> <path fill="#b3715b" d="M64 24h19v4h-2v7h-2v3H68v-3h-2v-7h-2z"/><path fill="#efac7e" d="M65 25h17v2H65zm3 4h4v6h-4z"/> <path fill="#e0a850" d="M47 11h2v4h3v2h-3v4h-2v-4h-3v-2h3zm44 12h2v3h2v2h-2v3h-2v-3h-2v-2h2z"/></svg></a>'+heart(row)+'</article>').join('')||empty('第一篇随笔还在路上。'))+'</div>';
-  likeButtons();bindNew('notes')
- },
  photos(i){
   if(i>=0)return photograph(i);
   page.innerHTML=head('photos','一些想留住的画面。',(data.photos.length>1?'<button class="btn alt" id="showReel">自动放映</button>':'')+newBtn('photos'))+
-   '<div class="lineup">'+(data.photos.map(p=>'<article class="snapshot"><a class="print" href="#photos/'+itemID(p)+'"><img loading="lazy" src="'+photoSrc(p)+'" alt=""><span>'+esc(p.title)+'</span></a>'+heart(p)+'</article>').join('')||empty('相册还是空的。'))+'</div>';
+   '<div class="lineup">'+(data.photos.map((p,idx)=>'<article class="snapshot"><a class="print" href="#photos/'+itemID(p)+'"><img loading="lazy" src="'+photoSrc(p)+'" alt=""><span>'+esc(p.title)+'</span></a><div class="cardFootRow">'+heart(p)+(owner?'<span class="owner-inline"><button type="button" class="minor" data-p-edit="'+idx+'">编辑</button><button type="button" class="minor is-del" data-p-del="'+idx+'">删除</button></span>':'')+'</div></article>').join('')||empty('相册还是空的。'))+'</div>';
   likeButtons();bindNew('photos');
+  if(owner){
+   all('[data-p-edit]').forEach(b=>b.onclick=()=>down(()=>renderRoute(false),()=>editItem('photos',Number(b.dataset.pEdit))));
+   all('[data-p-del]').forEach(b=>b.onclick=()=>quickMutateItem('photos',Number(b.dataset.pDel),'delete'))
+  }
   if($('#showReel'))$('#showReel').onclick=()=>{
    history.pushState(null,'','#photos/'+itemID(data.photos[0]));renderRoute();$('#toggleReel').click()
   }
@@ -1464,46 +1952,6 @@ const views={
  ask(){questionPanel()}
 };
 
-let reading=null,saveReading;
-function rememberPage(){
- clearTimeout(saveReading);
- if(!reading||!reading.node.isConnected)return;
- const limit=document.documentElement.scrollHeight-innerHeight;
- if(limit>60)remember(reading.key,Math.min(1,Math.max(0,scrollY/limit)))
-}
-function finishReading(){rememberPage();reading=null}
-window.addEventListener('scroll',()=>{
- if(!reading)return;
- reading.onMove?.();
- clearTimeout(saveReading);saveReading=setTimeout(rememberPage,180)
-},{passive:true});
-window.addEventListener('pagehide',rememberPage);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)rememberPage()});
-function inProgress(row){
- const value=local('read-'+itemID(row),0);
- return value>.02&&value<.985
-}
-function readNote(i){
- const row=data.notes[i],next=data.notes[i+1];
- page.innerHTML='<div class="reading"><div class="readbar"><a href="#notes">◀　全部随笔</a><button id="enlarge">大字阅读</button></div><article class="paper"><h2>'+esc(row.title)+'</h2><time>'+dateOf(row)+'</time>'+letterBody(row.text)+'<div class="actions"><button class="like" data-like="'+itemID(row)+'"></button>'+(next?'<a href="#notes/'+itemID(next)+'">下一篇</a>':'<a href="#notes">返回目录</a>')+'</div></article></div>';
- likeButtons();
- const font=b=>{
-  $('.paper').classList.toggle('large',b);$('#enlarge').textContent=b?'标准字号':'大字阅读'
- };
- font(local('large',false));
- reading={key:'read-'+itemID(row),node:$('.paper')};
- const percent=Number(local(reading.key,0));
- if(percent>.02&&percent<.985){
-  window.scrollTo(0,Math.round((document.documentElement.scrollHeight-innerHeight)*percent));
-  const top=document.createElement('button');
-  top.className='toStart';top.textContent='回到篇首';
-  top.onclick=()=>{window.scrollTo(0,0);rememberPage();top.remove()};
-  const origin=scrollY;
-  reading.node.closest('.reading').append(top);
-  reading.onMove=()=>{if(Math.abs(origin-scrollY)>85)top.remove()}
- }
- $('#enlarge').onclick=()=>{const b=!$('.large');font(b);keep('large',b)}
-}
 function photograph(i){
  const n=data.photos.length;
  page.innerHTML='<div class="projector"><div class="readbar"><a href="#photos">◀　所有照片</a>'+(n>1?'<button id="toggleReel" aria-pressed="false">自动放映</button>':'')+'</div>'+
@@ -1518,9 +1966,18 @@ function photograph(i){
   $('#photoMemory').innerHTML=(photo.date?'<time>'+esc(photo.date)+'</time>':'')+badges(photo);
   $('#story').innerHTML=photo.description?letterBody(photo.description):(owner?'<p class="blank">给这张照片写几句话吧。</p>':'');
   $('#story').scrollTop=0;
-  $('#photoActions').innerHTML=heart(photo)+(owner?'<button class="editCaption">编辑描述</button>':'');
+  $('#photoActions').innerHTML=heart(photo)+(owner?'<button class="editCaption">编辑描述</button><button class="editCaption" id="editPhotoFull">换图/改标题</button><button class="editCaption is-del" id="delPhotoBtn">删除</button>':'');
   likeButtons();
-  if(owner)$('.editCaption').onclick=()=>{pause();captionEditor(i)};
+  if(owner){
+   $('.editCaption').onclick=()=>{pause();captionEditor(i)};
+   $('#editPhotoFull').onclick=()=>{pause();down(()=>renderRoute(false),()=>editItem('photos',i))};
+   $('#delPhotoBtn').onclick=async()=>{
+    pause();
+    if(!confirm('确定从相册移除这张照片吗？'))return;
+    const list=data.photos.slice();list.splice(i,1);
+    try{await commit({...data,photos:list});go('photos')}catch(e){toast(e.message)}
+   }
+  }
   if(!reduced.matches)for(const node of [el,$('#story'),$('.captionCard h2')])node.animate([{opacity:.25},{opacity:1}],{duration:330});
   current.index=i;document.title=photo.title+' · NanaNo';
   const hash='#photos/'+id;
@@ -1607,7 +2064,7 @@ async function requestMail(method='GET',body,before){
  if(body)headers['Content-Type']='application/json';
  if(mailToken)headers.Authorization='Bearer '+mailToken;
  let response,result;
- const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5500);
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
  try{
   const params=new URLSearchParams();
   if(before)params.set('before',before);
@@ -1626,7 +2083,7 @@ async function requestMail(method='GET',body,before){
 function questionPanel(){
  const epoch=++mailEpoch;
  const server=/^https?:$/.test(location.protocol);
- page.innerHTML=head('ask','提问不显示名字。问题和回答，大家都能看到。')+
+ page.innerHTML=head('ask','投信不显示名字。来信和回信，大家都能看到。')+
  '<div class="postoffice"><aside><div class="mailart">'+ico('ask')+ico('heart')+'</div><div id="ask-actions"></div><small id="mailStatus" role="status"></small></aside>'+
  '<section class="mail"><div id="inbox"></div><div id="older"></div><div id="fixedMail"></div></section></div>';
  const inbox=$('#inbox'),older=$('#older'),fixed=$('#fixedMail'),state=$('#mailStatus'),tools=$('#ask-actions');
@@ -1665,10 +2122,10 @@ function questionPanel(){
  if(!server){state.textContent='离线版仅展示随站问答。请从服务器打开网站，查看或提交公开问题。';return}
  state.textContent='正在收信…';
  function compose(){
-  down(questionPanel,()=>fields('匿名提问',[['想问 NanaNo 什么？','',240,6]],async ([question])=>{
+  down(questionPanel,()=>fields('匿名投信',[['想对 NanaNo 说什么或问什么？','',240,6]],async ([question])=>{
    const form=$('form');await requestMail('POST',{question});
-   if(form.isConnected){back();toast('已匿名发布，所有人可见')}
-  },'匿名公开发布','问题会直接出现在提问箱。请勿填写姓名、联系方式等私人信息。'))
+   if(form.isConnected){back();toast('已匿名投递，所有人可见')}
+  },'匿名公开投递','来信会直接出现在信箱。请勿填写姓名、联系方式等私人信息。'))
  }
  async function load(before){
   const button=before?older.querySelector('button'):tools.querySelector('[data-refresh]');
@@ -1679,7 +2136,7 @@ function questionPanel(){
    const manage=!!result.manager;
    if(!before){
     inbox.replaceChildren();tools.replaceChildren();
-    const commands=[['匿名提问',compose],['刷新',()=>load(),'minor']];
+    const commands=[['匿名投信',compose],['刷新',()=>load(),'minor']];
     actions(commands,tools);tools.lastElementChild.lastElementChild.dataset.refresh='1';
     state.textContent='问题将公开显示。请不要留下私人信息。';
     if(location.hostname!=='127.0.0.1'&&result.adminEnabled){

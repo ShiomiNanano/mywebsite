@@ -2581,13 +2581,31 @@ export async function onRequest(context) {
     }
 
     /* 上传音频进 R2（Pages 的 R2 绑定，变量名 MUSIC）：文件原样 POST，?name= 只取扩展名，上限 20MB */
+    const AUDIO_EXT_MIME = {
+      '.mp3': 'audio/mpeg',
+      '.m4a': 'audio/mp4',
+      '.ogg': 'audio/ogg',
+      '.wav': 'audio/wav',
+      '.flac': 'audio/flac',
+      '.aac': 'audio/aac',
+      '.webm': 'audio/webm',
+    };
+    const audioMimeFromKey = (k, stored) => {
+      const mExt = /\.(mp3|m4a|ogg|wav|flac|aac|webm)$/i.exec(String(k || ''));
+      const ext = mExt ? ('.' + mExt[1].toLowerCase()) : '';
+      const byExt = ext ? AUDIO_EXT_MIME[ext] : '';
+      if (byExt && (!stored || stored === 'audio/mpeg' && ext !== '.mp3')) return byExt;
+      return stored || byExt || 'audio/mpeg';
+    };
     if (method === 'POST' && path === '/music/upload') {
       const e = needAdmin(); if (e) return e;
       if (!env.MUSIC) return json({ error: '还没绑定 R2 存储（MUSIC），先按说明配好 bucket' }, 500);
       const name = String(url.searchParams.get('name') || 'song.mp3');
-      const ext = '.' + (/(mp3|m4a|ogg|wav|flac|aac)$/i.exec(name) || [0, 'mp3'])[1].toLowerCase();
-      const ctRaw = String(request.headers.get('content-type') || '').split(';')[0].trim();
-      const ct = /^audio\//i.test(ctRaw) ? ctRaw : 'audio/mpeg';
+      const ext = '.' + (/(mp3|m4a|ogg|wav|flac|aac|webm)$/i.exec(name) || [0, 'mp3'])[1].toLowerCase();
+      const ctRaw = String(request.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+      const ct = (/^audio\/[a-z0-9.+-]+$/.test(ctRaw) && !(ctRaw === 'audio/mpeg' && ext !== '.mp3'))
+        ? ctRaw
+        : (AUDIO_EXT_MIME[ext] || 'audio/mpeg');
       const buf = await request.arrayBuffer();
       if (!buf || !buf.byteLength) return json({ error: '空文件' }, 400);
       if (buf.byteLength > 20 * 1024 * 1024) return json({ error: '文件超过 20MB' }, 413);
@@ -2603,7 +2621,7 @@ export async function onRequest(context) {
         ? await env.MUSIC.get(m[1], { range: request.headers })
         : await env.MUSIC.get(m[1]);
       if (!obj) return json({ error: '文件不存在' }, 404);
-      const ct = (obj.httpMetadata && obj.httpMetadata.contentType) || 'audio/mpeg';
+      const ct = audioMimeFromKey(m[1], obj.httpMetadata && obj.httpMetadata.contentType);
       const headers = {
         'content-type': ct,
         'accept-ranges': 'bytes',
@@ -3060,10 +3078,29 @@ export async function onRequest(context) {
       if (serialized.length > 600000) {
         return json({ error: '内容体积过大，请通过图库上传照片与 R2 上传音频' }, 413);
       }
+      // 读取旧曲目路径，若新配置换掉或移除且主站八音盒/茶话厅不再引用，顺手回收 R2 冗余文件
+      let oldTrackKey = '';
+      if (env.MUSIC) {
+        try {
+          const prev = await env.DB.prepare('SELECT data FROM room_state WHERE id=1').first();
+          const prevObj = prev && prev.data ? JSON.parse(prev.data) : null;
+          const prevUrl = prevObj && prevObj.track && typeof prevObj.track.url === 'string' ? prevObj.track.url : '';
+          const nextUrl = c.track && typeof c.track.url === 'string' ? c.track.url : '';
+          if (prevUrl && prevUrl !== nextUrl && prevUrl.startsWith('/api/music/file/')) {
+            oldTrackKey = prevUrl.slice('/api/music/file/'.length).split('?')[0].trim();
+          }
+        } catch (e) {}
+      }
       const ts = nowStr();
       await env.DB.prepare(
         'INSERT INTO room_state (id, data, updated_at) VALUES (1, ?, ?) ON CONFLICT(id) DO UPDATE SET data=excluded.data, updated_at=excluded.updated_at'
       ).bind(serialized, ts).run();
+      if (oldTrackKey && env.MUSIC) {
+        try {
+          const refsAfter = await collectMusicKeyRefs();
+          if (!refsAfter.has(oldTrackKey)) await env.MUSIC.delete(oldTrackKey);
+        } catch (e) {}
+      }
       return json({ ok: true, updated_at: ts });
     }
     if (path === '/room/questions' || path === '/questions') {
