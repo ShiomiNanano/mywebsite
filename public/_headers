@@ -15,16 +15,28 @@
 # 否则改动 css/js 后老访客会一直拿到旧文件。
 # 想设一年缓存的话，请在 index.html 里用 ?v=2 这样的版本号手动带参。
 /media/*
-  Cache-Control: public, max-age=86400
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=31536000
+
+/room/avatar/*
+  Cache-Control: public, max-age=2592000, immutable
 
 /css/*
-  Cache-Control: public, max-age=3600
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
 
 /js/*
-  Cache-Control: public, max-age=3600
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
 
 /jp/*
-  Cache-Control: public, max-age=3600
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+
+/room/room.js
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+
+/room/room.css
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+
+/room/*
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600
 
 /favicon.svg
-  Cache-Control: public, max-age=604800
+  Cache-Control: public, max-age=2592000

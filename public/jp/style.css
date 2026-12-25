@@ -1425,7 +1425,7 @@ html[data-mood="dusk"] .btn-bunko-primary {
   inset: 0;
   border-radius: inherit;
   background: url("/media/cover-bunko.jpg") center / cover no-repeat,
-              url("/media/wallpaper-jp.jpg") center / cover no-repeat;
+              url("/media/wallpaper-jp.webp") center / cover no-repeat;
   overflow: hidden;
 }
 .bunko-art::before {
@@ -1641,7 +1641,7 @@ html[data-mood="dusk"] .btn-bunko-primary {
 .cafe-hero-bg {
   position: absolute;
   inset: 0;
-  background: url("/media/wallpaper-jp.jpg") center 42% / cover no-repeat;
+  background: url("/media/wallpaper-jp.webp") center 42% / cover no-repeat;
   filter: var(--photo-filter);
   transform: scale(1.03);
   transition: transform 700ms var(--ease-silk);
@@ -2481,7 +2481,7 @@ html[data-mood="night"] .vbc-deck-foot {
   border-radius: 4px 12px 12px 4px;
   min-height: 236px;
   background: url("/media/cover-bunko.jpg") center / cover no-repeat,
-              url("/media/wallpaper-jp.jpg") center / cover no-repeat;
+              url("/media/wallpaper-jp.webp") center / cover no-repeat;
   box-shadow: -8px 14px 28px -8px rgba(24, 42, 60, 0.30), -3px 0 0 #e7dfd0;
   overflow: hidden;
   transition: transform 380ms var(--ease-spring);

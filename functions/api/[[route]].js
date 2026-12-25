@@ -2616,7 +2616,24 @@ export async function onRequest(context) {
     m = path.match(/^\/music\/file\/(.+)$/);
     if (m && (method === 'GET' || method === 'HEAD')) {
       if (!env.MUSIC) return json({ error: '还没绑定 R2 存储（MUSIC）' }, 500);
+      const edgeCache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
+      const cacheKeyUrl = new URL(url.origin + url.pathname);
+      const cacheKeyReq = new Request(cacheKeyUrl.toString(), { method: 'GET' });
       const rangeHeader = request.headers.get('range');
+
+      // 优先命中 Cloudflare 边缘节点缓存（支持 Range 206 切片就近秒出，无需每次跨洋回源 R2）
+      if (edgeCache) {
+        try {
+          const hit = await edgeCache.match(method === 'GET' ? request : cacheKeyReq);
+          if (hit) {
+            if (method === 'HEAD') {
+              return new Response(null, { status: hit.status, headers: hit.headers });
+            }
+            return hit;
+          }
+        } catch (e) {}
+      }
+
       const obj = rangeHeader
         ? await env.MUSIC.get(m[1], { range: request.headers })
         : await env.MUSIC.get(m[1]);
@@ -2641,10 +2658,33 @@ export async function onRequest(context) {
         const end = Math.max(start, start + len - 1);
         headers['content-range'] = `bytes ${start}-${end}/${total}`;
         headers['content-length'] = String(end - start + 1);
+        // 首次收到 Range 且文件 <= 16MB 时，后台异步将完整 200 写入边缘缓存，后续分片直接就近命中
+        if (edgeCache && method === 'GET' && total <= 16 * 1024 * 1024 && typeof context.waitUntil === 'function') {
+          context.waitUntil((async () => {
+            try {
+              const already = await edgeCache.match(cacheKeyReq);
+              if (already) return;
+              const fullObj = await env.MUSIC.get(m[1]);
+              if (!fullObj) return;
+              const fullHeaders = {
+                'content-type': ct,
+                'accept-ranges': 'bytes',
+                'cache-control': 'public, max-age=31536000, immutable',
+                'content-length': String(total),
+              };
+              if (fullObj.httpEtag) fullHeaders['etag'] = fullObj.httpEtag;
+              await edgeCache.put(cacheKeyReq, new Response(fullObj.body, { status: 200, headers: fullHeaders }));
+            } catch (e) {}
+          })());
+        }
         return new Response(method === 'HEAD' ? null : obj.body, { status: 206, headers });
       }
       if (Number.isFinite(total) && total >= 0) headers['content-length'] = String(total);
-      return new Response(method === 'HEAD' ? null : obj.body, { status: 200, headers });
+      const resp = new Response(method === 'HEAD' ? null : obj.body, { status: 200, headers });
+      if (edgeCache && method === 'GET' && Number.isFinite(total) && total > 0 && total <= 16 * 1024 * 1024 && typeof context.waitUntil === 'function') {
+        context.waitUntil(edgeCache.put(cacheKeyReq, resp.clone()).catch(() => {}));
+      }
+      return resp;
     }
 
     /* ===== 八音盒专辑 =====

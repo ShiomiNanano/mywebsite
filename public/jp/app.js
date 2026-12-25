@@ -545,21 +545,99 @@
     });
   }
 
-  function warmupCache() {
-    const run = () => {
-      ensureMenu();
-      ensureCharacters();
-      ensureBoard();
-      ensureLinks();
-      ensureAtlasCustom();
-      ensureCalendarCustom();
-      fetchQuote();
-      if (window.WorldAtlas && window.WorldAtlas.preloadWorld) {
-        window.WorldAtlas.preloadWorld();
+  /* -------------------- 弱网感知 & 非首页模块按需懒加载 -------------------- */
+  function isSlowNetwork() {
+    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (!conn) return false;
+    if (conn.saveData) return true;
+    if (/^(slow-2g|2g|3g)$/i.test(String(conn.effectiveType || ''))) return true;
+    if (typeof conn.downlink === 'number' && conn.downlink > 0 && conn.downlink < 1.5) return true;
+    return false;
+  }
+
+  const LAZY_MODULES = {
+    tarot: {
+      css: ['/jp/tarot.css?v=20261207e'],
+      js: ['/jp/tarot-art.js?v=20261207e'],
+      ready: () => !!window.TarotArt,
+    },
+    board: {
+      css: ['/jp/board-studio.css?v=20261207'],
+      js: ['/jp/board-studio.js?v=20261211'],
+      ready: () => !!window.BoardStudio,
+    },
+    games: {
+      css: ['/jp/games-parlor.css?v=20261225b'],
+      js: ['/jp/games-parlor.js?v=20261225e'],
+      ready: () => !!window.GamesParlor,
+    },
+    atlas: {
+      css: ['/jp/world-atlas.css?v=20261225a'],
+      js: ['/jp/world-atlas-data.js?v=20261212c', '/jp/world-atlas.js?v=20261212c'],
+      ready: () => !!window.WorldAtlas,
+    },
+    teaAdmin: {
+      css: ['/jp/tea-admin.css?v=20261215b'],
+      js: ['/jp/tea-admin.js?v=20261215b'],
+      ready: () => !!(window.TeaTableAdmin && window.TeaTableAdmin.mount),
+    },
+  };
+  const lazyModulePromises = new Map();
+
+  function loadStylesheetOnce(href) {
+    if (document.querySelector(`link[rel="stylesheet"][href="${href}"]`)) return Promise.resolve();
+    return new Promise((resolve) => {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = href;
+      link.onload = resolve;
+      link.onerror = resolve;
+      document.head.appendChild(link);
+    });
+  }
+
+  function loadScriptOnce(src) {
+    if (document.querySelector(`script[src="${src}"]`)) return Promise.resolve();
+    return new Promise((resolve) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.async = false;
+      s.onload = resolve;
+      s.onerror = resolve;
+      document.head.appendChild(s);
+    });
+  }
+
+  function ensureModule(name) {
+    const spec = LAZY_MODULES[name];
+    if (!spec || spec.ready()) return Promise.resolve();
+    if (lazyModulePromises.has(name)) return lazyModulePromises.get(name);
+    const p = (async () => {
+      const cssP = Promise.all((spec.css || []).map(loadStylesheetOnce));
+      for (const jsUrl of (spec.js || [])) {
+        await loadScriptOnce(jsUrl);
       }
+      await cssP;
+    })().catch(() => {
+      lazyModulePromises.delete(name);
+    });
+    lazyModulePromises.set(name, p);
+    return p;
+  }
+
+  function warmupCache() {
+    // 弱网或省流模式下不抢占首屏/音频带宽，把 100% 水管留给当前页面
+    if (isSlowNetwork()) return;
+    const run = () => {
+      if (isSlowNetwork()) return;
+      ensureMenu();
+      fetchQuote();
     };
-    if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 1200 });
-    else setTimeout(run, 350);
+    const launch = () => {
+      if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 2500 });
+      else setTimeout(run, 400);
+    };
+    setTimeout(launch, 2400);
   }
 
   async function getArticle(id) {
@@ -2055,7 +2133,7 @@
      视图 5：个人章（角色绘卷 → 角色个人主页目录 → 选章节进正文）
      ============================================================================ */
   async function renderPersonal(slug) {
-    const [m, chars] = await Promise.all([ensureMenu(), ensureCharacters()]);
+    const [m, chars] = await Promise.all([ensureMenu(), ensureCharacters(), ensureModule('tarot')]);
     const personalList = m.personal || [];
     const matchArticles = (c) => personalList.filter(a =>
       String(a.tags || '').split(/[,，]/).map(s => s.trim()).includes(c.slug)
@@ -2419,7 +2497,7 @@
   }
 
   async function renderSettings() {
-    const [m, atlasCustom] = await Promise.all([ensureMenu(), ensureAtlasCustom()]);
+    const [m, atlasCustom] = await Promise.all([ensureMenu(), ensureAtlasCustom(), ensureModule('atlas')]);
     const all = m.settings || [];
     const cats = ['全部', ...Array.from(new Set(all.map(x => x.setting_type || '其它')))];
     const showAtlas = () => state.settingsCat === '全部' && state.settingsView !== 'list' && Boolean(window.WorldAtlas);
@@ -2572,7 +2650,7 @@
      ============================================================================ */
   async function renderBoard() {
     const cached = state.board || readSessionCache('board');
-    const b = cached || await ensureBoard();
+    const [b] = await Promise.all([cached ? Promise.resolve(cached) : ensureBoard(), ensureModule('board')]);
     const BS = window.BoardStudio;
     const me = state.user;
     let items = ((b && Array.isArray(b.items)) ? b.items : []).slice().reverse();
@@ -2761,6 +2839,7 @@
   }
 
   async function renderGames(sub) {
+    await ensureModule('games');
     if (window.GamesParlor) {
       const ctx = { state, esc, toast };
       if (sub === 'memory') return window.GamesParlor.renderMemory(ctx);
@@ -3538,13 +3617,13 @@
     // 双声道 CORS 安全设计：站内同源音频走 audio（直连 Web Audio AnalyserNode 真频谱），
     // 站外无 CORS 直链走 extAudio（永不因 CORS 静音，频谱优雅平滑降级为律动波）
     const audio = new Audio();
-    audio.preload = 'auto';
+    audio.preload = 'metadata';
     const extAudio = new Audio();
-    extAudio.preload = 'auto';
+    extAudio.preload = 'metadata';
     let activeAudio = audio;
 
     const preloader = new Audio();
-    preloader.preload = 'auto';
+    preloader.preload = 'metadata';
     let warmedSrc = '';
     const listeners = new Set();
 
@@ -3692,6 +3771,7 @@
     };
 
     function warmTrack(src) {
+      if (isSlowNetwork()) return;
       if (!src || src === warmedSrc || src === activeAudio.getAttribute('src')) return;
       warmedSrc = src;
       try {
@@ -3702,11 +3782,12 @@
 
     function scheduleNextWarm() {
       clearTimeout(nextWarmTimer);
-      if (tracks.length < 2 || curIdx < 0) return;
+      if (isSlowNetwork() || tracks.length < 2 || curIdx < 0) return;
       nextWarmTimer = setTimeout(() => {
+        if (activeAudio.paused || buffering) return;
         const nextIdx = (curIdx + 1) % tracks.length;
         if (tracks[nextIdx] && tracks[nextIdx].src) warmTrack(tracks[nextIdx].src);
-      }, 1800);
+      }, 8000);
     }
 
     function filteredTracks() {
@@ -3765,10 +3846,6 @@
 
       listEl.querySelectorAll('.md-track').forEach(btn => {
         const tid = Number(btn.getAttribute('data-tid'));
-        btn.addEventListener('pointerenter', () => {
-          const hit = tracks.find(x => x.id === tid);
-          if (hit && hit.src) warmTrack(hit.src);
-        });
         btn.addEventListener('click', () => {
           const i = tracks.findIndex(x => x.id === tid);
           if (i >= 0) playAt(i);
@@ -3981,6 +4058,10 @@
       if (durEl) durEl.textContent = '0:00';
       if (seek) seek.value = '0';
 
+      // 取消任何后台预热音频流，确保当前点播歌曲独享全部网络带宽
+      clearTimeout(nextWarmTimer);
+      try { preloader.pause(); preloader.removeAttribute('src'); preloader.load(); warmedSrc = ''; } catch (e) {}
+
       // 停掉另一声道
       const sameOrigin = isSameOriginSrc(t.src);
       const nextEl = sameOrigin ? audio : extAudio;
@@ -3994,7 +4075,6 @@
       syncPlayUI();
 
       activeAudio.src = t.src;
-      activeAudio.load();
       activeAudio.play().catch(err => {
         if (err && err.name === 'AbortError') return;
         setBuffering(false);
@@ -4282,7 +4362,7 @@
   async function renderAdminAtlas() {
     const guard = requireAdminView();
     if (guard) return guard;
-    const [m, atlasCustom] = await Promise.all([ensureMenu(), ensureAtlasCustom(true)]);
+    const [m, atlasCustom] = await Promise.all([ensureMenu(), ensureAtlasCustom(true), ensureModule('atlas')]);
     const allSettings = (m && m.settings) || [];
     const body = `<div id="adminAtlasHost"></div>`;
     return {
@@ -4364,6 +4444,7 @@
     const [musicRaw, teaCustom] = await Promise.all([
       apiGet('/api/music').catch(() => []),
       ensureTeaTableCustom(true),
+      ensureModule('teaAdmin'),
     ]);
     const musicList = Array.isArray(musicRaw) ? musicRaw : [];
     const body = `<div id="adminTeaHost"></div>`;
@@ -6394,7 +6475,8 @@
       (rootRoute === 'main' && !state.menu) ||
       (rootRoute === 'settings' && !state.menu) ||
       (rootRoute === 'personal' && (!state.menu || !state.characters)) ||
-      (rootRoute === 'board' && !state.board) ||
+      (rootRoute === 'board' && (!state.board || !window.BoardStudio)) ||
+      (rootRoute === 'games' && !window.GamesParlor) ||
       (rootRoute === 'links' && !state.links) ||
       rootRoute === 'admin' || rootRoute === 'profile'
     );
@@ -6737,19 +6819,25 @@
     route();
     warmupCache();
 
-    // 悬停或轻触顶部导航「设定」时，提前预热世界海图与局部地图，进页零闪烁
-    const navSettings = document.querySelector('.jp-nav [data-nav="settings"]');
-    if (navSettings) {
-      const warmAtlas = () => {
+    // 桌面正常网络下，鼠标悬停导航项时静默按需预加载对应模块（弱网完全跳过不抢带宽）
+    const hoverPreloads = [
+      ['personal', () => { ensureModule('tarot'); ensureCharacters(); }],
+      ['settings', () => {
+        ensureModule('atlas').then(() => {
+          if (window.WorldAtlas && !isSlowNetwork()) window.WorldAtlas.preloadWorld();
+        });
         ensureAtlasCustom();
-        if (window.WorldAtlas) {
-          window.WorldAtlas.preloadWorld();
-          window.WorldAtlas.preloadRegions();
-        }
-      };
-      navSettings.addEventListener('pointerenter', warmAtlas, { once: true, passive: true });
-      navSettings.addEventListener('touchstart', warmAtlas, { once: true, passive: true });
-    }
+      }],
+      ['board', () => { ensureModule('board'); ensureBoard(); }],
+      ['games', () => { ensureModule('games'); }],
+    ];
+    hoverPreloads.forEach(([navId, fn]) => {
+      const el = document.querySelector(`.jp-nav [data-nav="${navId}"]`);
+      if (!el) return;
+      el.addEventListener('pointerenter', () => {
+        if (!isSlowNetwork()) fn();
+      }, { once: true, passive: true });
+    });
   }
 
   boot();

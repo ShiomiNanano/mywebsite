@@ -57,7 +57,7 @@ function makeScene(canvas){
   [[3],1013,636,1.58],[[19],1050,829,1.34],[[26],1549,1031,1.86],[[2,5,7,11,15],1577,620,2.04],
   [[29],449,1119,.9,1],[[4,8,16],1226,669,1.29,1],[[20],1346,786,1.53,1],[[21],1777,790,1.79,1]
  ];
- const art=surface(1880,1240);
+ const ART_S=.5,art=surface(940,620);
  const sx=107,sy=319;
  function warp(id,x,y,t){
   if(id===13){
@@ -93,7 +93,7 @@ function makeScene(canvas){
   return warp(id,x,y,t)
  }
  function logo(t){
-  const a=art;a.setTransform(1,0,0,1,-sx,-sy);a.clearRect(sx,sy,1880,1240);
+  const a=art;a.setTransform(ART_S,0,0,ART_S,-sx*ART_S,-sy*ART_S);a.clearRect(sx,sy,1880,1240);
   const body=blue,seaFoam=blue,pen=blue;
   const finished=new Set();
   for(let part of parts){
@@ -128,7 +128,7 @@ function makeScene(canvas){
   const scale=L/1554*(.67+.33*ascent+.012*sin((t-1.3)*2.3));
   c.translate(W/2+L*(.075*(1-ascent)+.006*cos(2*t)),H/2+L*(.236*(1-ascent)+.011*sin(2.66*t-.05)));
   c.rotate(.145*(1-ascent)+.016*sin(2*t+.57));c.scale(scale,scale);c.translate(-1047,-942);
-  c.imageSmoothingQuality='high';c.drawImage(a.canvas,sx,sy);
+  c.imageSmoothingQuality='medium';c.drawImage(a.canvas,sx,sy,1880,1240);
   c.restore()
  }
  function draw(t){
@@ -420,8 +420,12 @@ const AVATARS={
  surprise:'./avatar/nanano-surprise.webp'
 };
 const AVATAR_KEYS=['calm','smile','surprise'];
-// 预加载三张表情差分，切换零闪烁
-Object.values(AVATARS).forEach(src=>{const i=new Image();i.src=src});
+let avatarsWarmed=false;
+function warmAvatarsOnce(){
+ if(avatarsWarmed)return;
+ avatarsWarmed=true;
+ Object.values(AVATARS).forEach(src=>{const i=new Image();i.src=src})
+}
 function setPortraitExpr(el,key,bounce=true){
  if(!el)return;
  const k=AVATARS[key]?key:'calm';
@@ -929,10 +933,11 @@ function drawWorld(){
 function worldClock(){
  clearTimeout(worldTick);
  const now=performance.now();
- if(!reduced.matches&&!document.hidden)elapsed+=Math.min(.4,(now-lastWorld)/1000);
+ const introBusy=document.body.classList.contains('loading');
+ if(!reduced.matches&&!document.hidden&&!introBusy)elapsed+=Math.min(.4,(now-lastWorld)/1000);
  lastWorld=now;
- if(!document.hidden)drawWorld();
- if(!reduced.matches&&!document.hidden)worldTick=setTimeout(worldClock,125)
+ if(!document.hidden&&!introBusy)drawWorld();
+ if(!reduced.matches&&!document.hidden&&!introBusy)worldTick=setTimeout(worldClock,140)
 }
 document.addEventListener('visibilitychange',worldClock);
 reduced.addEventListener('change',worldClock);
@@ -1482,7 +1487,9 @@ async function commit(obj){
  });
  const out=await res.json().catch(()=>({}));
  if(!res.ok)throw Error(out.error||'云端保存失败，请确认已登录店长账号。');
- data=obj;update();toast('已同步保存到云端 ✓')
+ data=obj;
+ try{localStorage.setItem('pixel-room-cloud-v1',JSON.stringify(obj))}catch{}
+ update();toast('已同步保存到云端 ✓')
 }
 function download(text,name,type){
  const url=URL.createObjectURL(new Blob([text],{type}));
@@ -1739,18 +1746,26 @@ async function quickMutateItem(key,i,mode){
 }
 async function hydrateCloud(){
  const wantedHash=location.hash;
+ const prevSig=JSON.stringify(data);
  try{
   const res=await fetch('/api/room/content',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});
   if(res.ok){
    const payload=await res.json();
+   const ownerChanged=owner!==!!payload.owner;
    owner=!!payload.owner;
    $('#studio').hidden=!owner;
-   if(payload.content)data=sanitizeRoomContent(payload.content);
-   update();
+   let contentChanged=false;
+   if(payload.content){
+    const next=sanitizeRoomContent(payload.content);
+    const nextSig=JSON.stringify(next);
+    if(nextSig!==prevSig){data=next;contentChanged=true}
+    try{localStorage.setItem('pixel-room-cloud-v1',nextSig)}catch{}
+   }
+   if(contentChanged||ownerChanged)update();
    if(!$('form')){
     if(wantedHash==='#studio'&&owner){renderRoute(false);return}
-    if(!home.hidden)return;
-    renderRoute(false)
+    if((contentChanged||ownerChanged)&&!home.hidden)renderRoute(false);
+    else if((contentChanged||ownerChanged)&&home.hidden)renderRoute(false)
    }
    return
   }
@@ -1913,6 +1928,7 @@ function tileChoice(list){return list[Math.floor(Math.random()*list.length)]}
 const views={
  bio(){
   let exprIdx=0;
+  warmAvatarsOnce();
   page.innerHTML='<div class="profile"><aside class="pass pass-photo-only"><button type="button" class="porthole id-portrait" id="bioPortrait" aria-label="戳一戳柒乃切换表情" title="戳一戳柒乃，换个表情"><img src="'+AVATARS.calm+'" alt="柒乃"></button></aside><article class="profileText"><div class="inline-head"><h2>'+ico('bio')+'关于</h2>'+(owner?'<button type="button" class="owner-chip" id="editBioBtn">✎ 编辑资料</button>':'')+'</div>'+letterBody(data.bio)+recentMarkup()+'<div class="actions"><a class="btn" href="#daily">最近的碎碎念</a><a href="#site" class="btn alt">关于本站</a></div></article></div>';
   const portrait=$('#bioPortrait');
   if(portrait){
@@ -2198,10 +2214,10 @@ function dismiss(){
  token++;cancelAnimationFrame(introFrame);clearTimeout(timeout);
  document.body.classList.remove('loading');$('.site').inert=false;intro.hidden=true;
  $('.site').style.opacity='';ctx.clearRect(0,0,stage.width,stage.height);scene=particles=grid=null;
- nameplate(0);cycleNames()
+ nameplate(0);cycleNames();worldClock()
 }
 function prepare(){
- const factor=Math.min(devicePixelRatio||1,2,Math.sqrt(2100000/(innerWidth*innerHeight)));
+ const factor=Math.min(devicePixelRatio||1,1.75,Math.sqrt(1200000/(innerWidth*innerHeight)));
  const w=stage.width=Math.round(innerWidth*factor),h=stage.height=Math.round(innerHeight*factor);
  const source=document.createElement('canvas');
  scene=makeSignature(source);scene.source=source;scene.resize(w,h);
@@ -2287,6 +2303,11 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!intro.hidden)dismiss()});
 reduced.addEventListener('change',()=>{if(reduced.matches)dismiss();else cycleNames()});
+// 0ms 瞬读上次缓存的云端内容，消除首屏闪烁与等待感，随后后台静默校准
+try{
+ const cached=JSON.parse(localStorage.getItem('pixel-room-cloud-v1')||'null');
+ if(cached)data=sanitizeRoomContent(cached)
+}catch{}
 initSky();nameplate(0);update();renderRoute(false);hydrateCloud();
 if(reduced.matches||(location.hash&&location.hash!=='#home'))dismiss();else play();
 if(location.hash==='#rest')openCove(true);
