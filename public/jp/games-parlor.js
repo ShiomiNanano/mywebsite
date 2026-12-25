@@ -50,40 +50,86 @@
     return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   }
 
-  async function apiReq(method, url, body) {
+  const BOARD_TTL = 60000;
+  const boardCache = new Map();
+
+  function getCachedBoard(key) {
+    const hit = boardCache.get(key);
+    if (!hit) return null;
+    return { data: hit.data, fresh: (Date.now() - hit.at) < BOARD_TTL };
+  }
+
+  function setCachedBoard(key, data) {
+    boardCache.set(key, { data: Array.isArray(data) ? data : [], at: Date.now() });
+  }
+
+  function invalidateBoard(key) {
+    boardCache.delete(key);
+  }
+
+  async function apiReq(method, url, body, timeoutMs) {
     const opts = { method, credentials: 'same-origin', headers: {} };
     if (body !== undefined) {
       opts.headers['content-type'] = 'application/json';
       opts.body = JSON.stringify(body);
     }
-    const res = await fetch(url, opts);
-    let data = null;
-    try { data = await res.json(); } catch (e) {}
-    if (!res.ok) {
-      const err = new Error((data && data.error) || ('请求失败 (' + res.status + ')'));
-      err.status = res.status;
-      throw err;
+    const ms = timeoutMs || (method === 'GET' ? 6000 : 12000);
+    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), ms) : null;
+    if (ctrl) opts.signal = ctrl.signal;
+    try {
+      const res = await fetch(url, opts);
+      let data = null;
+      try { data = await res.json(); } catch (e) {}
+      if (!res.ok) {
+        const err = new Error((data && data.error) || ('请求失败 (' + res.status + ')'));
+        err.status = res.status;
+        throw err;
+      }
+      return data;
+    } catch (e) {
+      if (e && e.name === 'AbortError') {
+        const err = new Error('网络较慢，请求已超时');
+        err.status = 408;
+        throw err;
+      }
+      throw e;
+    } finally {
+      if (timer) clearTimeout(timer);
     }
-    return data;
   }
 
-  async function fetchTops(game) {
+  async function fetchTops(game, force) {
+    const key = 'scores:' + game;
+    const cached = getCachedBoard(key);
+    if (!force && cached && cached.fresh) return cached.data;
     try {
-      const r = await apiReq('GET', '/api/games/scores?game=' + encodeURIComponent(game));
-      return (r && Array.isArray(r.tops)) ? r.tops : [];
-    } catch (e) { return []; }
+      const r = await apiReq('GET', '/api/games/scores?game=' + encodeURIComponent(game), undefined, 6000);
+      const list = (r && Array.isArray(r.tops)) ? r.tops : [];
+      setCachedBoard(key, list);
+      return list;
+    } catch (e) {
+      return cached ? cached.data : [];
+    }
   }
 
-  async function fetchRankTops() {
+  async function fetchRankTops(force) {
+    const key = 'rank:tops';
+    const cached = getCachedBoard(key);
+    if (!force && cached && cached.fresh) return cached.data;
     try {
-      const r = await apiReq('GET', '/api/games/rank/tops');
-      return (r && Array.isArray(r.tops)) ? r.tops : [];
-    } catch (e) { return []; }
+      const r = await apiReq('GET', '/api/games/rank/tops', undefined, 6000);
+      const list = (r && Array.isArray(r.tops)) ? r.tops : [];
+      setCachedBoard(key, list);
+      return list;
+    } catch (e) {
+      return cached ? cached.data : [];
+    }
   }
 
   async function requestGameToken(game, holder) {
     try {
-      const r = await apiReq('POST', '/api/games/start', { game });
+      const r = await apiReq('POST', '/api/games/start', { game }, 8000);
       const tk = (r && r.token) || null;
       if (tk && holder) holder.token = tk;
       return tk;
@@ -100,7 +146,10 @@
     return (u.display_name && String(u.display_name).trim()) || u.username || '';
   }
 
-  function miniBoardHtml(tops, esc) {
+  function miniBoardHtml(tops, esc, loading) {
+    if (loading) {
+      return '<div class="gp-mini-empty">榜单同步中…</div>';
+    }
     if (!tops || !tops.length) {
       return '<div class="gp-mini-empty">虚位以待 · 快来留名</div>';
     }
@@ -113,32 +162,33 @@
     `).join('') + '</ol>';
   }
 
-  function tierBoardHtml(tops, esc) {
+  function tierBoardInnerHtml(tops, esc, loading) {
+    if (loading) {
+      return '<div class="gp-mini-empty">段位风云榜同步中…</div>';
+    }
     if (!tops || !tops.length) {
-      return `
-        <div class="dc-rank-tray" id="dcRankTray" hidden>
-          <div class="gp-mini-empty">段位风云榜虚位以待 · 打一局经典段位即可留名</div>
-        </div>
-      `;
+      return '<div class="gp-mini-empty">段位风云榜虚位以待 · 打一局经典段位即可留名</div>';
     }
     return `
-      <div class="dc-rank-tray" id="dcRankTray" hidden>
-        <div class="gp-mini-rank-title">
-          <span>段位风云榜 · TOP ${Math.min(6, tops.length)}</span>
-          <span>七段位冲榜制</span>
-        </div>
-        <ol class="gp-tier-grid">
-          ${tops.slice(0, 6).map((x, i) => `
-            <li>
-              <span class="gp-medal">${MEDALS[i] || (i + 1)}</span>
-              <span class="gp-who">${esc(x.username || '无名')}</span>
-              ${x.tier ? `<span class="gp-tier-badge">${esc(x.tier)}</span>` : ''}
-              <span class="gp-pts">${Number(x.rating) || 0}</span>
-            </li>
-          `).join('')}
-        </ol>
+      <div class="gp-mini-rank-title">
+        <span>段位风云榜 · TOP ${Math.min(6, tops.length)}</span>
+        <span>七段位冲榜制</span>
       </div>
+      <ol class="gp-tier-grid">
+        ${tops.slice(0, 6).map((x, i) => `
+          <li>
+            <span class="gp-medal">${MEDALS[i] || (i + 1)}</span>
+            <span class="gp-who">${esc(x.username || '无名')}</span>
+            ${x.tier ? `<span class="gp-tier-badge">${esc(x.tier)}</span>` : ''}
+            <span class="gp-pts">${Number(x.rating) || 0}</span>
+          </li>
+        `).join('')}
+      </ol>
     `;
+  }
+
+  function tierBoardHtml(tops, esc, loading) {
+    return `<div class="dc-rank-tray" id="dcRankTray" hidden>${tierBoardInnerHtml(tops, esc, loading)}</div>`;
   }
 
   function rankListHtml(tops, game, ctx) {
@@ -172,7 +222,8 @@
         try {
           const r = await apiReq('DELETE', '/api/admin/games/scores?game=' + encodeURIComponent(game) + '&name=' + encodeURIComponent(name));
           ctx.toast(r && r.removed ? `已删除 ${r.removed} 条成绩` : '未找到该成绩');
-          const next = await fetchTops(game);
+          invalidateBoard('scores:' + game);
+          const next = await fetchTops(game, true);
           onRefresh(next);
         } catch (err) {
           ctx.toast('删除失败：' + (err.message || '稍后再试'));
@@ -186,6 +237,7 @@
         try {
           const r = await apiReq('DELETE', '/api/admin/games/scores?game=' + encodeURIComponent(game));
           ctx.toast(r && r.removed ? `已清空 ${r.removed} 条成绩` : '榜单本来就是空的');
+          setCachedBoard('scores:' + game, []);
           onRefresh([]);
         } catch (err) {
           ctx.toast('清榜失败：' + (err.message || '稍后再试'));
@@ -195,15 +247,16 @@
   }
 
   /* ==========================================================================
-     1. 游艺角主页 (#/games)
+     1. 游艺角主页 (#/games) — 0ms 秒开框架 + 后台异步水合榜单
      ========================================================================== */
-  async function renderHub(ctx) {
+  function renderHub(ctx) {
     const esc = ctx.esc;
-    const [rankTops, memTops, numTops] = await Promise.all([
-      fetchRankTops(),
-      fetchTops('memory'),
-      fetchTops('number'),
-    ]);
+    const rankHit = getCachedBoard('rank:tops');
+    const memHit = getCachedBoard('scores:memory');
+    const numHit = getCachedBoard('scores:number');
+    const rankTops = rankHit ? rankHit.data : [];
+    const memTops = memHit ? memHit.data : [];
+    const numTops = numHit ? numHit.data : [];
 
     const isPrev = (location.pathname || '').indexOf('/.preview/') >= 0;
     const qualityBase = isPrev ? '/.preview/quality-redesign/' : '/games/quality/';
@@ -232,12 +285,12 @@
               <button type="button" class="dc-rank-btn" id="dcRankToggle" aria-expanded="false" aria-controls="dcRankTray">
                 <span class="dcr-ico" aria-hidden="true">👑</span>
                 <span>段位榜</span>
-                ${rankTops.length ? `<span class="dcr-count">TOP ${Math.min(6, rankTops.length)}</span>` : ''}
+                <span class="dcr-count" id="dcRankCount"${rankTops.length ? '' : ' hidden'}>${rankTops.length ? ('TOP ' + Math.min(6, rankTops.length)) : ''}</span>
                 <span class="dcr-caret" aria-hidden="true">▾</span>
               </button>
             </header>
 
-            ${tierBoardHtml(rankTops, esc)}
+            ${tierBoardHtml(rankTops, esc, !rankHit)}
 
             <div class="dc-tarot-trio" id="dcTarotTrio">
               <!-- I · 经典段位 -->
@@ -329,7 +382,7 @@
                   <p>8 对咖啡馆意象和纸卡牌，步数越少、用时越短，分数越高</p>
                 </div>
               </div>
-              ${miniBoardHtml(memTops, esc)}
+              <div id="gpMemMiniWrap">${miniBoardHtml(memTops, esc, !memHit)}</div>
               <div class="gp-sub-foot">
                 <span>游客可直接试玩 · 登录计入前五榜</span>
                 <span class="gp-sub-go">开始翻牌 →</span>
@@ -344,7 +397,7 @@
                   <p>连续猜中三个 1~100 的数字，压掉运气成分，比拼二分与直觉</p>
                 </div>
               </div>
-              ${miniBoardHtml(numTops, esc)}
+              <div id="gpNumMiniWrap">${miniBoardHtml(numTops, esc, !numHit)}</div>
               <div class="gp-sub-foot">
                 <span>游客可直接试玩 · 登录计入前五榜</span>
                 <span class="gp-sub-go">开始推理 →</span>
@@ -361,6 +414,31 @@
       bind() {
         const rankBtn = document.getElementById('dcRankToggle');
         const rankTray = document.getElementById('dcRankTray');
+        const rankCount = document.getElementById('dcRankCount');
+        const memWrap = document.getElementById('gpMemMiniWrap');
+        const numWrap = document.getElementById('gpNumMiniWrap');
+
+        // 后台异步静默刷新榜单（不阻塞 0ms 首屏秒开，单条超时互不拖累）
+        fetchRankTops(!rankHit || !rankHit.fresh).then(list => {
+          if (rankTray && rankTray.isConnected) {
+            rankTray.innerHTML = tierBoardInnerHtml(list, esc, false);
+          }
+          if (rankCount && rankCount.isConnected) {
+            if (list.length) {
+              rankCount.textContent = 'TOP ' + Math.min(6, list.length);
+              rankCount.hidden = false;
+            } else {
+              rankCount.hidden = true;
+            }
+          }
+        });
+        fetchTops('memory', !memHit || !memHit.fresh).then(list => {
+          if (memWrap && memWrap.isConnected) memWrap.innerHTML = miniBoardHtml(list, esc, false);
+        });
+        fetchTops('number', !numHit || !numHit.fresh).then(list => {
+          if (numWrap && numWrap.isConnected) numWrap.innerHTML = miniBoardHtml(list, esc, false);
+        });
+
         if (rankBtn && rankTray) {
           rankBtn.addEventListener('click', () => {
             const open = rankTray.hidden;
@@ -401,10 +479,11 @@
   }
 
   /* ==========================================================================
-     2. 站内原生「记忆翻牌」(#/games/memory)
+     2. 站内原生「记忆翻牌」(#/games/memory) — 0ms 秒开棋盘 + 异步榜单
      ========================================================================== */
-  async function renderMemory(ctx) {
-    let tops = await fetchTops('memory');
+  function renderMemory(ctx) {
+    const memHit = getCachedBoard('scores:memory');
+    let tops = memHit ? memHit.data : [];
     const localBest = readLocalBest('memory');
 
     const html = `
@@ -498,8 +577,13 @@
 
         function refreshRanks(next) {
           tops = next || [];
+          setCachedBoard('scores:memory', tops);
           if (ranksEl) ranksEl.innerHTML = rankListHtml(tops, 'memory', ctx);
         }
+
+        fetchTops('memory', !memHit || !memHit.fresh).then(list => {
+          if (!disposed && ranksEl && ranksEl.isConnected) refreshRanks(list);
+        });
 
         function syncBoard() {
           if (!grid || !game) return;
@@ -684,10 +768,11 @@
   }
 
   /* ==========================================================================
-     3. 站内原生「猜数字」(#/games/number)
+     3. 站内原生「猜数字」(#/games/number) — 0ms 秒开面板 + 异步榜单
      ========================================================================== */
-  async function renderNumber(ctx) {
-    let tops = await fetchTops('number');
+  function renderNumber(ctx) {
+    const numHit = getCachedBoard('scores:number');
+    let tops = numHit ? numHit.data : [];
     const localBest = readLocalBest('number');
 
     const html = `
@@ -815,8 +900,13 @@
 
         function refreshRanks(next) {
           tops = next || [];
+          setCachedBoard('scores:number', tops);
           if (ranksEl) ranksEl.innerHTML = rankListHtml(tops, 'number', ctx);
         }
+
+        fetchTops('number', !numHit || !numHit.fresh).then(list => {
+          if (!disposed && ranksEl && ranksEl.isConnected) refreshRanks(list);
+        });
 
         function paint(lastGuess) {
           const g = game;

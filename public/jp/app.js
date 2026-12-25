@@ -6396,7 +6396,7 @@
       (rootRoute === 'personal' && (!state.menu || !state.characters)) ||
       (rootRoute === 'board' && !state.board) ||
       (rootRoute === 'links' && !state.links) ||
-      rootRoute === 'games' || rootRoute === 'admin' || rootRoute === 'profile'
+      rootRoute === 'admin' || rootRoute === 'profile'
     );
     if (isColdPage && !document.body.classList.contains('is-intro-active')) {
       setRouteLoading(true);
