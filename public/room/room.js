@@ -1491,10 +1491,15 @@ function download(text,name,type){
 }
 const sections=['daily','photos','ask'];
 const specs={
- daily:[['text','今天想说什么？',4000,7]],
+ daily:[['title','日志标题（留空则自动取首句）',54,0,true],['text','正文',4000,9]],
  photos:[['title','照片标题',75],['description','照片背后的故事（可留空）',2400,6,true]],
  ask:[['question','问题',240,2],['answer','回答',2600,5]]
 };
+function dailyTitle(post){
+ if(post&&typeof post.title==='string'&&post.title.trim())return post.title.trim();
+ const first=String(post?.text||'').trim().split(/\r?\n/)[0].trim();
+ return first.length>26?first.slice(0,26)+'…':(first||'无题日志')
+}
 function validPhotoUrl(u){
  return typeof u==='string'&&(/^\/api\/media\/\d+$/.test(u)||/^https:\/\/[^\s]+$/i.test(u)||/^data:image\/(png|webp|jpeg);base64,[a-zA-Z0-9+/=]+$/.test(u))
 }
@@ -1541,6 +1546,7 @@ function sanitizeRoomContent(raw){
    if(clean.mood&&!moods.includes(clean.mood))clean.mood='';
    if(clean.weather&&!weatherTypes.includes(clean.weather))clean.weather='';
    if(clean.date)clean.date=String(clean.date).slice(0,24);
+   if(key==='daily'&&typeof clean.title==='string')clean.title=clean.title.trim().slice(0,54);
    if(key==='photos'){
     if(clean.url&&!validPhotoUrl(clean.url)&&!/^blob:/.test(clean.url))delete clean.url;
     if(!clean.url&&![0,1,2].includes(clean.sky))clean.sky=0
@@ -1816,7 +1822,7 @@ function readRoute(){
  const [key,id]=location.hash.slice(1).split('/');
  const section=Object.prototype.hasOwnProperty.call(labels,key)||owner&&key==='studio'?key:'home';
  let index=-1;
- if(id&&section==='photos')index=data[section].findIndex(item=>itemID(item)===id);
+ if(id&&(section==='photos'||section==='daily'))index=data[section].findIndex(item=>itemID(item)===id);
  return {section,detail:index!==-1,index}
 }
 function renderRoute(animate=true){
@@ -1835,7 +1841,7 @@ function renderRoute(animate=true){
   if(key==='studio')panels.studio();
   else views[key](index)
  }
- document.title=(index>=0?data[key][index].title:labels[key]||(front?'生活存档':'布置主页'))+' · NanaNo';
+ document.title=(index>=0?(key==='daily'?dailyTitle(data.daily[index]):data[key][index].title):labels[key]||(front?'生活存档':'布置主页'))+' · NanaNo';
  if(animate){
   (front?home:page).focus({preventScroll:true});
   if(key!=='studio')enterPage(front?home:page)
@@ -1921,10 +1927,14 @@ const views={
   page.innerHTML='<div class="aboutSite">'+head('site','NanaNo 的生活存档',owner?'<button type="button" class="btn alt" id="editSiteBtn">✎ 编辑说明</button>':'')+letterBody(data.site)+'<div class="actions"><a class="btn" href="#bio">回到关于</a><a href="#home" class="minor">去主页</a></div></div>';
   if($('#editSiteBtn'))$('#editSiteBtn').onclick=()=>down(()=>renderRoute(false),profileEditor)
  },
- daily(){
+ daily(i){
+  if(i>=0)return readDaily(i);
   const picks=data.daily.length>1?'<button class="btn alt" id="pick">随机翻一条</button>':'';
-  page.innerHTML=head('daily','想说的小事，随手记在这里。',picks+newBtn('daily'))+
-   '<div class="trail">'+(data.daily.map((post,i)=>'<article class="thought"><div class="dayPin">'+ico(['seed','star','heart'][i%3])+'</div><div class="dayText"><time>'+dateOf(post)+'</time>'+badges(post)+letterBody(post.text)+'<div class="dayFoot"><button class="like" data-like="'+itemID(post)+'"></button>'+(owner?'<span class="owner-inline"><button type="button" class="minor" data-d-edit="'+i+'">编辑</button>'+(i>0?'<button type="button" class="minor" data-d-pin="'+i+'">置顶</button>':'')+'<button type="button" class="minor is-del" data-d-del="'+i+'">删除</button></span>':'')+'</div></div></article>').join('')||empty('今天还没有写下什么。'))+'</div>';
+  page.innerHTML=head('daily','想说的小事，像日志一样记在这里。',picks+newBtn('daily'))+
+   '<div class="trail">'+(data.daily.map((post,idx)=>{
+    const pid=itemID(post),t=dailyTitle(post);
+    return '<article class="thought"><div class="dayPin">'+ico(['seed','star','heart'][idx%3])+'</div><div class="dayText is-log-card"><a class="day-link" href="#daily/'+pid+'"><div class="day-meta-row"><time>'+dateOf(post)+'</time>'+badges(post)+'</div><h3 class="day-title">'+esc(t)+'</h3></a><div class="dayFoot"><a class="day-open" href="#daily/'+pid+'">翻阅正文 →</a><div class="dayFoot-r"><button class="like" data-like="'+pid+'"></button>'+(owner?'<span class="owner-inline"><button type="button" class="minor" data-d-edit="'+idx+'">编辑</button>'+(idx>0?'<button type="button" class="minor" data-d-pin="'+idx+'">置顶</button>':'')+'<button type="button" class="minor is-del" data-d-del="'+idx+'">删除</button></span>':'')+'</div></div></div></article>'
+   }).join('')||empty('今天还没有写下什么。'))+'</div>';
   likeButtons();bindNew('daily');
   if(owner){
    all('[data-d-edit]').forEach(b=>b.onclick=()=>down(()=>renderRoute(false),()=>editItem('daily',Number(b.dataset.dEdit))));
@@ -1951,6 +1961,20 @@ const views={
  },
  ask(){questionPanel()}
 };
+
+function readDaily(i){
+ const row=data.daily[i];
+ page.innerHTML='<div class="reading"><div class="readbar"><a href="#daily">◀　全部碎碎念</a>'+(owner?'<div class="readbar-ops"><button type="button" id="editThisDaily">✎ 编辑本篇</button><button type="button" id="delThisDaily">删除</button></div>':'')+'</div><article class="paper daily-paper"><h2>'+esc(dailyTitle(row))+'</h2><div class="paper-meta"><time>'+dateOf(row)+'</time>'+badges(row)+'</div>'+letterBody(row.text)+'<div class="actions"><button class="like" data-like="'+itemID(row)+'"></button><a href="#daily">返回列表</a></div></article></div>';
+ likeButtons();
+ if(owner){
+  $('#editThisDaily').onclick=()=>down(()=>renderRoute(false),()=>editItem('daily',i));
+  $('#delThisDaily').onclick=async()=>{
+   if(!confirm('确定删除这篇碎碎念吗？'))return;
+   const list=data.daily.slice();list.splice(i,1);
+   try{await commit({...data,daily:list});go('daily')}catch(e){toast(e.message)}
+  }
+ }
+}
 
 function photograph(i){
  const n=data.photos.length;

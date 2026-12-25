@@ -744,3 +744,39 @@ body[data-sky="2"] #stars{opacity:.22}
   }
   .pass.pass-photo-only:after{left:50%;transform:translateX(-50%)}
 }
+
+/* ============================================================================
+   碎碎念日志目录卡 & 信纸正文详情页
+   ============================================================================ */
+.dayText.is-log-card{padding:18px 26px 16px;transition:transform .2s,box-shadow .2s}
+.dayText.is-log-card:hover{transform:translateY(-2px);box-shadow:0 0 0 3px var(--light),0 0 0 6px #171931,0 8px 0 4px #171931}
+.day-link{display:block;color:inherit}
+.day-meta-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px}
+.day-meta-row .badges{margin-left:0}
+#page .day-title{
+  margin:10px 0 6px;
+  font-size:clamp(18px,1.5vw,23px);
+  line-height:1.5;
+  letter-spacing:.05em;
+  color:#fff8e8;
+  overflow-wrap:anywhere;
+}
+.day-link:hover .day-title{color:var(--light)}
+.day-open{
+  font-size:13.5px;letter-spacing:.08em;color:var(--light);
+  border-bottom:1px dashed #ffd9a888;padding-bottom:1px;
+  transition:color .16s,border-color .16s;
+}
+.day-open:hover{color:#fff;border-color:#fff}
+.dayFoot-r{display:inline-flex;align-items:center;gap:14px;flex-wrap:wrap}
+
+.daily-paper h2{margin:0;font-size:clamp(22px,2vw,30px);line-height:1.45;color:#2b233d;padding-right:34px}
+.paper-meta{display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px;margin:12px 0 24px}
+.paper-meta time{margin:0!important;padding:0!important}
+.paper-meta .badges{color:#75526d;font-size:13.5px}
+.paper-meta .badges svg{filter:drop-shadow(1px 1px #a67c8a)}
+.paper-nav{display:inline-flex;align-items:center;gap:16px;flex-wrap:wrap}
+.daily-paper .actions{margin-top:28px;padding-top:18px;border-top:1px dashed #b997a280}
+@media(max-width:740px){
+  .dayText.is-log-card{padding:15px 18px 14px}
+}
