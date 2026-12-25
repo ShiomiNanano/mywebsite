@@ -32,6 +32,13 @@ const MAX_CONTENT = 200000;        // 单篇正文上限
 const CHAT_PER_MINUTE = 15;        // 每个用户每分钟的对话条数
 const LOGIN_MAX_FAILS = 10;        // 同一用户名在窗口内的最大失败次数
 const LOGIN_WINDOW_MIN = 15;       // 登录失败统计窗口（分钟）
+const MAX_PASSWORD_LEN = 128;      // 密码长度上限（防超长口令拖垮 PBKDF2 CPU）
+const DUMMY_PW_SALT = '00112233445566778899aabbccddeeff';
+const WEAK_PASSWORDS = new Set([
+  '12345678', '123456789', '1234567890', '87654321', '00000000',
+  'password', 'password1', 'password123', 'qwertyui', 'qwerty123',
+  'abcd1234', 'abc12345', 'a1234567', '11111111', '88888888',
+]);
 const CHAT_PAGE_SIZE = 50;         // 留言默认每页条数
 const CHAT_PAGE_MAX = 100;
 
@@ -147,6 +154,68 @@ async function makePasswordHash(password) {
   const salt = toHex(crypto.getRandomValues(new Uint8Array(16)));
   return salt + '$' + await hashPassword(password, salt);
 }
+function validatePasswordPolicy(pw, username) {
+  const s = String(pw || '');
+  if (s.length < 8) return '密码至少 8 位';
+  if (s.length > MAX_PASSWORD_LEN) return '密码长度不能超过 128 位';
+  const low = s.toLowerCase();
+  if (username && low === String(username).trim().toLowerCase()) return '密码不能与用户名完全相同';
+  if (/^(.)\1+$/.test(s)) return '密码过于简单，请换一组更安全的密码';
+  if (WEAK_PASSWORDS.has(low)) return '密码过于常见，请换一组更安全的密码';
+  return '';
+}
+
+function clientIp(request) {
+  const cf = request.headers.get('cf-connecting-ip');
+  if (cf && cf.trim()) return cf.trim().slice(0, 64);
+  const xff = request.headers.get('x-forwarded-for');
+  if (xff && xff.trim()) return xff.split(',')[0].trim().slice(0, 64);
+  return '';
+}
+
+function checkSameOrigin(request, url) {
+  const m = request.method;
+  if (m === 'GET' || m === 'HEAD' || m === 'OPTIONS') return null;
+  const sfs = (request.headers.get('sec-fetch-site') || '').toLowerCase().trim();
+  if (sfs === 'cross-site') return json({ error: '请求来源异常，已拦截' }, 403);
+  const orig = (request.headers.get('origin') || '').trim();
+  if (orig) {
+    try {
+      if (new URL(orig).origin !== url.origin) return json({ error: '请求来源异常，已拦截' }, 403);
+    } catch (e) {
+      return json({ error: '请求来源异常，已拦截' }, 403);
+    }
+  }
+  return null;
+}
+
+async function hitRateLimit(env, scope, key, limit, windowSec) {
+  if (!key) return { ok: true };
+  const bucket = `${scope}:${key}`;
+  const nowSec = Math.floor(Date.now() / 1000);
+  try {
+    const row = await env.DB.prepare('SELECT window_start, cnt FROM rate_limits WHERE bucket=?').bind(bucket).first();
+    if (!row || nowSec - Number(row.window_start) >= windowSec) {
+      await env.DB.prepare(
+        'INSERT INTO rate_limits (bucket, window_start, cnt) VALUES (?,?,1) ON CONFLICT(bucket) DO UPDATE SET window_start=excluded.window_start, cnt=1'
+      ).bind(bucket, nowSec).run();
+      return { ok: true };
+    }
+    if (Number(row.cnt) >= limit) {
+      return { ok: false, retryAfter: Math.max(1, windowSec - (nowSec - Number(row.window_start))) };
+    }
+    await env.DB.prepare('UPDATE rate_limits SET cnt=cnt+1 WHERE bucket=?').bind(bucket).run();
+    return { ok: true };
+  } catch (e) {
+    return { ok: true };
+  }
+}
+
+async function issueSessionToken(u, secret) {
+  const tv = Number(u && u.token_version) || 1;
+  return sign(encB64({ uid: u.id, tv, exp: Math.floor(Date.now() / 1000) + ONE_DAY * 7 }), secret);
+}
+
 // 定长比较，避免用 === 泄露前缀信息
 function safeEqual(a, b) {
   a = String(a); b = String(b);
@@ -507,6 +576,7 @@ async function ensureSchema(env) {
   try { await env.DB.prepare('ALTER TABLE users ADD COLUMN login_days INTEGER NOT NULL DEFAULT 1').run(); } catch (e) {}
   try { await env.DB.prepare('ALTER TABLE users ADD COLUMN streak_days INTEGER NOT NULL DEFAULT 1').run(); } catch (e) {}
   try { await env.DB.prepare('ALTER TABLE users ADD COLUMN last_login_date TEXT').run(); } catch (e) {}
+  try { await env.DB.prepare('ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 1').run(); } catch (e) {}
 
   /* 小游戏的分数表：一款游戏一个榜，取每个用户的最高分排前五 */
   try {
@@ -549,6 +619,7 @@ async function ensureSchema(env) {
       src TEXT NOT NULL,
       sort INTEGER NOT NULL DEFAULT 0,
       album_id INTEGER,
+      lyrics TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL DEFAULT ''
     )`),
     /* 八音盒专辑：歌可以分到不同专辑里 */
@@ -617,9 +688,15 @@ async function ensureSchema(env) {
       question_id INTEGER PRIMARY KEY
     )`),
     env.DB.prepare(`CREATE INDEX IF NOT EXISTS idx_room_questions_time ON room_questions (created)`),
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS rate_limits (
+      bucket TEXT PRIMARY KEY,
+      window_start INTEGER NOT NULL,
+      cnt INTEGER NOT NULL
+    )`),
   ]);
   // 老库补列
   try { await env.DB.prepare('ALTER TABLE music ADD COLUMN album_id INTEGER').run(); } catch (e) {}
+  try { await env.DB.prepare("ALTER TABLE music ADD COLUMN lyrics TEXT NOT NULL DEFAULT ''").run(); } catch (e) {}
   try { await env.DB.prepare('ALTER TABLE links ADD COLUMN desc TEXT').run(); } catch (e) {}
   try { await env.DB.prepare('ALTER TABLE links ADD COLUMN icon TEXT').run(); } catch (e) {}
   for (const col of ['locked INTEGER NOT NULL DEFAULT 0', 'edge TEXT', 'cover TEXT', 'texture TEXT']) {
@@ -772,11 +849,17 @@ async function currentUser(env, request) {
   const cookies = parseCookies(request);
   const payload = await verifyToken(cookies[COOKIE], secret);
   if (!payload) return null;
-  const u = await env.DB.prepare('SELECT id, username, display_name, bio, avatar, role, created_at, last_login, login_days, streak_days, last_login_date FROM users WHERE id=?').bind(payload.uid).first();
-  if (u) {
-    await touchUserVisit(env, u, false);
+  const u = await env.DB.prepare('SELECT id, username, display_name, bio, avatar, role, created_at, last_login, login_days, streak_days, last_login_date, token_version FROM users WHERE id=?').bind(payload.uid).first();
+  if (!u) return null;
+  const dbTv = Number(u.token_version) || 1;
+  // 兼容本次上线前签发的老会话（payload.tv 未定义时仅当 dbTv === 1 放行；一旦改密/全端下线/重置密码，dbTv >= 2 立即全部作废）
+  if (payload.tv !== undefined) {
+    if (Number(payload.tv) !== dbTv) return null;
+  } else if (dbTv > 1) {
+    return null;
   }
-  return u ? publicUser(u) : null;
+  await touchUserVisit(env, u, false);
+  return publicUser(u);
 }
 
 async function readBody(request) { try { return await request.json(); } catch (e) { return {}; } }
@@ -964,6 +1047,9 @@ export async function onRequest(context) {
   const method = request.method;
 
   try {
+    const originErr = checkSameOrigin(request, url);
+    if (originErr) return originErr;
+
     /* 上传音频要走二进制、单首可到 20MB，不吃全局 1MB 的 JSON 上限 */
     const isMusicUpload = method === 'POST' && path === '/music/upload';
     if (!isMusicUpload && Number(request.headers.get('content-length') || 0) > MAX_BODY) {
@@ -1027,17 +1113,35 @@ export async function onRequest(context) {
       const body = await readBody(request);
       await verifyTurnstile(env, request, body);
       const name = (body.username || '').trim();
+      const pw = String(body.password || '');
+      if (pw.length > MAX_PASSWORD_LEN) return json({ error: '用户名或密码错误' }, 401);
+      const ip = clientIp(request);
+      if (ip) {
+        const row = await env.DB.prepare('SELECT window_start, cnt FROM rate_limits WHERE bucket=?').bind('login_ip:' + ip).first().catch(() => null);
+        const nowSec = Math.floor(Date.now() / 1000);
+        if (row && nowSec - Number(row.window_start) < LOGIN_WINDOW_MIN * 60 && Number(row.cnt) >= 30) {
+          return json({ error: '当前网络登录尝试过于频繁，请稍后再试' }, 429);
+        }
+      }
       if (name && (await loginFails(env, name)) >= LOGIN_MAX_FAILS) {
         return json({ error: '尝试次数过多，请 ' + LOGIN_WINDOW_MIN + ' 分钟后再试' }, 429);
       }
       const u = await env.DB.prepare('SELECT * FROM users WHERE username=?').bind(name).first();
-      if (!u || !(await verifyPassword(body.password || '', u.password_hash))) {
+      let okPw = false;
+      if (u) {
+        okPw = await verifyPassword(pw, u.password_hash);
+      } else {
+        // 均衡耗时：用户名不存在时也执行一次虚拟 PBKDF2，避免通过响应时差枚举账号
+        await hashPassword(pw || 'dummy', DUMMY_PW_SALT);
+      }
+      if (!u || !okPw) {
         if (name) await loginFail(env, name);
+        if (ip) await hitRateLimit(env, 'login_ip', ip, 30, LOGIN_WINDOW_MIN * 60);
         return json({ error: '用户名或密码错误' }, 401);
       }
       await loginClear(env, name);
       await touchUserVisit(env, u, true);
-      const token = await sign(encB64({ uid: u.id, exp: Math.floor(Date.now() / 1000) + ONE_DAY * 7 }), authSecret(env));
+      const token = await issueSessionToken(u, authSecret(env));
       return json({ ok: true, user: publicUser(u) }, 200, { 'Set-Cookie': setCookie(token) });
     }
     if (method === 'POST' && path === '/register') {
@@ -1045,25 +1149,57 @@ export async function onRequest(context) {
       authSecret(env);
       const body = await readBody(request);
       await verifyTurnstile(env, request, body);
+      const ip = clientIp(request);
+      const rl = await hitRateLimit(env, 'reg_ip', ip, 5, 3600);
+      if (!rl.ok) return json({ error: '当前网络注册过于频繁，请稍后再试' }, 429);
       const name = (body.username || '').trim();
       const pw = String(body.password || '');
       if (!/^[\w\u4e00-\u9fff]{2,20}$/.test(name)) return json({ error: '用户名需为2-20位的中文、字母、数字或下划线' }, 400);
-      if (pw.length < 8) return json({ error: '密码至少8位' }, 400);
+      const pwErr = validatePasswordPolicy(pw, name);
+      if (pwErr) return json({ error: pwErr }, 400);
       if (await env.DB.prepare('SELECT id FROM users WHERE username=?').bind(name).first()) return json({ error: '用户名已存在' }, 400);
       let r;
       try {
-        r = await env.DB.prepare('INSERT INTO users (username, password_hash, role, created_at, last_login, display_name, login_days, streak_days, last_login_date) VALUES (?,?,?,?,?,?,?,?,?)')
+        r = await env.DB.prepare('INSERT INTO users (username, password_hash, role, created_at, last_login, display_name, login_days, streak_days, last_login_date, token_version) VALUES (?,?,?,?,?,?,?,?,?,1)')
           .bind(name, await makePasswordHash(pw), 'user', nowStr(), nowStr(), name, 1, 1, todayDateStr()).run();
       } catch (e) {
         // 并发注册同名会被唯一索引拦下
         if (/UNIQUE|constraint/i.test(String(e && e.message))) return json({ error: '用户名已存在' }, 400);
         throw e;
       }
-      const u = await env.DB.prepare('SELECT id, username, display_name, bio, avatar, role, created_at, last_login, login_days, streak_days, last_login_date FROM users WHERE id=?').bind(r.meta.last_row_id).first();
-      const token = await sign(encB64({ uid: u.id, exp: Math.floor(Date.now() / 1000) + ONE_DAY * 7 }), authSecret(env));
+      const u = await env.DB.prepare('SELECT id, username, display_name, bio, avatar, role, created_at, last_login, login_days, streak_days, last_login_date, token_version FROM users WHERE id=?').bind(r.meta.last_row_id).first();
+      const token = await issueSessionToken(u, authSecret(env));
       return json({ ok: true, user: publicUser(u) }, 201, { 'Set-Cookie': setCookie(token) });
     }
     if (method === 'POST' && path === '/logout') return json({ ok: true }, 200, { 'Set-Cookie': clearCookie() });
+    if (method === 'POST' && path === '/logout-all') {
+      if (!user) return json({ error: '请先登录' }, 401);
+      await env.DB.prepare('UPDATE users SET token_version = COALESCE(token_version, 1) + 1 WHERE id=?').bind(user.id).run();
+      return json({ ok: true }, 200, { 'Set-Cookie': clearCookie() });
+    }
+    if (method === 'PUT' && path === '/me/password') {
+      if (!user) return json({ error: '请先登录' }, 401);
+      authSecret(env);
+      const rl = await hitRateLimit(env, 'pw_chg', String(user.id), 6, 900);
+      if (!rl.ok) return json({ error: '修改密码操作过于频繁，请 15 分钟后再试' }, 429);
+      const body = await readBody(request);
+      const oldPw = String(body.old_password || '');
+      const newPw = String(body.new_password || '');
+      if (!oldPw || oldPw.length > MAX_PASSWORD_LEN) return json({ error: '请输入当前密码' }, 400);
+      const row = await env.DB.prepare('SELECT id, username, password_hash, token_version FROM users WHERE id=?').bind(user.id).first();
+      if (!row || !(await verifyPassword(oldPw, row.password_hash))) {
+        return json({ error: '当前密码不正确' }, 400);
+      }
+      const pwErr = validatePasswordPolicy(newPw, row.username);
+      if (pwErr) return json({ error: pwErr }, 400);
+      if (newPw === oldPw) return json({ error: '新密码不能与当前密码相同' }, 400);
+      const nextTv = (Number(row.token_version) || 1) + 1;
+      await env.DB.prepare('UPDATE users SET password_hash=?, token_version=? WHERE id=?')
+        .bind(await makePasswordHash(newPw), nextTv, user.id).run();
+      await loginClear(env, row.username);
+      const token = await issueSessionToken({ id: user.id, token_version: nextTv }, authSecret(env));
+      return json({ ok: true }, 200, { 'Set-Cookie': setCookie(token) });
+    }
     if (method === 'GET' && path === '/me') return json({ user });
 
     if (method === 'PUT' && path === '/me/avatar') {
@@ -1239,6 +1375,10 @@ export async function onRequest(context) {
     }
     if (method === 'POST' && m) {
       if (!user) return json({ error: '请先登录' }, 401);
+      if (user.role !== 'admin') {
+        const rl = await hitRateLimit(env, 'cmt_u', String(user.id), 6, 300);
+        if (!rl.ok) return json({ error: '留言太快啦，请稍等片刻再发' }, 429);
+      }
       const body = await readBody(request);
       const content = String(body.content || '').trim();
       if (!content) return json({ error: '留言不能为空' }, 400);
@@ -1890,6 +2030,10 @@ export async function onRequest(context) {
 
     if (method === 'POST' && path === '/board/comments') {
       if (!user) return json({ error: '登录后就可以留言了' }, 401);
+      if (user.role !== 'admin') {
+        const rl = await hitRateLimit(env, 'board_u', String(user.id), 6, 300);
+        if (!rl.ok) return json({ error: '贴明信片太快啦，请稍等片刻再发' }, 429);
+      }
       const body = await readBody(request);
       let content = String(body.content || '').trim();
       if (!content) return json({ error: '留言不能为空' }, 400);
@@ -2532,7 +2676,7 @@ export async function onRequest(context) {
 
     if (method === 'GET' && path === '/music') {
       const rows = await env.DB.prepare(
-        'SELECT id, title, artist, src, sort, album_id, created_at FROM music ORDER BY sort, id'
+        "SELECT id, title, artist, src, sort, album_id, COALESCE(lyrics, '') AS lyrics, created_at FROM music ORDER BY sort, id"
       ).all();
       return json(rows.results || []);
     }
@@ -2542,14 +2686,15 @@ export async function onRequest(context) {
       const title = String(body.title || '').trim().slice(0, 120);
       const artist = String(body.artist || '').trim().slice(0, 80);
       const src = String(body.src || '').trim().slice(0, 500);
+      const lyrics = String(body.lyrics || '').replace(/\r\n?/g, '\n').trim().slice(0, 20000);
       if (!title) return json({ error: '请填写曲名' }, 400);
       if (!musicSrcOk(src)) return json({ error: '音频地址要站内 /api/music/file/… 或 https:// 直链' }, 400);
       const top = await env.DB.prepare('SELECT COALESCE(MAX(sort), 0) AS s FROM music').first();
       const sort = (Number(top && top.s) || 0) + 10;
       const albumId = body.album_id != null && body.album_id !== '' ? (parseInt(body.album_id, 10) || null) : null;
       const r = await env.DB.prepare(
-        'INSERT INTO music (title, artist, src, sort, album_id, created_at) VALUES (?,?,?,?,?,?)'
-      ).bind(title, artist, src, sort, albumId, nowStr()).run();
+        'INSERT INTO music (title, artist, src, sort, album_id, lyrics, created_at) VALUES (?,?,?,?,?,?,?)'
+      ).bind(title, artist, src, sort, albumId, lyrics, nowStr()).run();
       return json({ id: r.meta.last_row_id }, 201);
     }
     m = path.match(/^\/music\/(\d+)$/);
@@ -2582,10 +2727,13 @@ export async function onRequest(context) {
       const albumId = body.album_id !== undefined
         ? (body.album_id == null || body.album_id === '' ? null : (parseInt(body.album_id, 10) || null))
         : row.album_id;
+      const lyrics = body.lyrics !== undefined
+        ? String(body.lyrics || '').replace(/\r\n?/g, '\n').trim().slice(0, 20000)
+        : (row.lyrics || '');
       if (!title) return json({ error: '请填写曲名' }, 400);
       if (!musicSrcOk(src)) return json({ error: '音频地址要站内 /api/music/file/… 或 https:// 直链' }, 400);
-      await env.DB.prepare('UPDATE music SET title=?, artist=?, src=?, sort=?, album_id=? WHERE id=?')
-        .bind(title, artist || '', src, sort, albumId, id).run();
+      await env.DB.prepare('UPDATE music SET title=?, artist=?, src=?, sort=?, album_id=?, lyrics=? WHERE id=?')
+        .bind(title, artist || '', src, sort, albumId, lyrics, id).run();
       return json({ ok: true });
     }
 
@@ -2937,6 +3085,11 @@ export async function onRequest(context) {
         return json({ items: rows.slice(0, 25), more: rows.length > 25, manager: isAdmin, adminEnabled: false });
       }
       if (method === 'POST') {
+        const ip = clientIp(request);
+        if (!isAdmin && ip) {
+          const rl = await hitRateLimit(env, 'room_q_ip', ip, 4, 600);
+          if (!rl.ok) return json({ error: '提问过于频繁，请 10 分钟后再试。' }, 429);
+        }
         const body = await readBody(request);
         const q = typeof body.question === 'string' ? body.question.trim() : '';
         if (!q || q.length > 240 || q.includes('\0')) return json({ error: '请填写 1 至 240 字的问题。' }, 400);
@@ -3177,6 +3330,22 @@ export async function onRequest(context) {
       const e = needAdmin(); if (e) return e;
       const rows = await env.DB.prepare('SELECT id, username, role, created_at, last_login, display_name, login_days FROM users ORDER BY id').all();
       return json(rows.results);
+    }
+    m = path.match(/^\/admin\/users\/(\d+)\/password$/);
+    if (method === 'PUT' && m) {
+      const e = needAdmin(); if (e) return e;
+      const uid = Number(m[1]);
+      if (uid === user.id) return json({ error: '修改自己的密码请前往「我的 · 账号安全」' }, 400);
+      const target = await env.DB.prepare('SELECT id, username FROM users WHERE id=?').bind(uid).first();
+      if (!target) return json({ error: '用户不存在' }, 404);
+      const body = await readBody(request);
+      const newPw = String(body.new_password || '');
+      const pwErr = validatePasswordPolicy(newPw, target.username);
+      if (pwErr) return json({ error: pwErr }, 400);
+      await env.DB.prepare('UPDATE users SET password_hash=?, token_version=COALESCE(token_version, 1) + 1 WHERE id=?')
+        .bind(await makePasswordHash(newPw), uid).run();
+      await loginClear(env, target.username);
+      return json({ ok: true });
     }
     m = path.match(/^\/admin\/users\/(\d+)$/);
     if (method === 'PUT' && m) {

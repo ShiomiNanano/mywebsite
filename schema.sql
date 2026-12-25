@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS users (
   password_hash TEXT    NOT NULL,              -- 格式：<salt-hex>$<pbkdf2-hex>
   role          TEXT    NOT NULL DEFAULT 'user', -- 'user' | 'admin'
   avatar        TEXT    NOT NULL DEFAULT '',   -- 头像 URL；建议只存 https:// 或压缩后的 data:image/webp
+  token_version INTEGER NOT NULL DEFAULT 1,    -- 会话版本号（改密 / 全端下线 / 重置密码后 +1，旧 Cookie 立刻作废）
   created_at    TEXT    NOT NULL               -- UTC，格式 YYYY-MM-DD HH:MM:SS
 );
 
@@ -171,6 +172,8 @@ CREATE TABLE IF NOT EXISTS music (
   artist TEXT DEFAULT '',
   src TEXT NOT NULL,
   sort INTEGER DEFAULT 0,
+  album_id INTEGER,
+  lyrics TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -191,4 +194,11 @@ CREATE INDEX IF NOT EXISTS idx_room_questions_time ON room_questions(created);
 
 CREATE TABLE IF NOT EXISTS room_hidden_questions (
   question_id INTEGER PRIMARY KEY
+);
+
+/* ---------- 通用频率限制（按 IP / 用户防刷注册、撞库、灌水） ---------- */
+CREATE TABLE IF NOT EXISTS rate_limits (
+  bucket       TEXT    PRIMARY KEY,
+  window_start INTEGER NOT NULL,
+  cnt          INTEGER NOT NULL
 );

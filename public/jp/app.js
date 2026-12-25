@@ -953,6 +953,7 @@
                 <div class="vbc-brand">
                   <span class="vbc-lamp" id="hmLamp" aria-hidden="true"></span>
                   <span class="vbc-kicker" id="hmStatus">STANDBY · 音乐吧台</span>
+                  <span class="vbc-album-tag" id="hmAlbumTag" hidden></span>
                 </div>
                 <button type="button" class="vbc-all-btn" id="hmOpenDrawer">全部曲目 ↗</button>
               </div>
@@ -983,7 +984,6 @@
                     <input type="range" class="vbc-seek" id="hmSeek" min="0" max="100" value="0" aria-label="播放进度">
                     <div class="vbc-times">
                       <span id="hmCur">0:00</span>
-                      <span class="vbc-eq" id="hmEq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
                       <span id="hmDur">0:00</span>
                     </div>
                   </div>
@@ -992,13 +992,25 @@
                     <button type="button" class="vbc-btn" id="hmPrev" title="上一首" aria-label="上一首">⏮</button>
                     <button type="button" class="vbc-btn is-play" id="hmPlay" title="播放 / 暂停" aria-label="播放或暂停">▶</button>
                     <button type="button" class="vbc-btn" id="hmNext" title="下一首" aria-label="下一首">⏭</button>
-                    <button type="button" class="vbc-mode" id="hmMode" title="切换播放模式">循环</button>
+                    <button type="button" class="vbc-mode" id="hmMode" title="切换播放模式（列表循环 / 单曲循环 / 随机）">循环</button>
+                    <div class="vbc-vol-wrap">
+                      <button type="button" class="vbc-mute" id="hmMute" title="静音 / 取消静音" aria-label="音量静音切换">🔊</button>
+                      <input type="range" class="vbc-vol" id="hmVol" min="0" max="100" value="78" aria-label="音量">
+                    </div>
                   </div>
                 </div>
               </div>
 
-              <div class="vbc-picks" id="hmPicks" aria-label="快捷点歌">
-                <span class="vbc-picks-loading">正在擦拭黑胶唱片…</span>
+              <!-- 底部双态视窗：实时音频频谱 / LRC 滚动歌词 -->
+              <div class="vbc-deck-foot" id="hmDeckFoot">
+                <div class="vbc-spec-wrap" id="hmSpecWrap">
+                  <canvas class="vbc-spec-canvas" id="hmSpecCanvas" aria-hidden="true"></canvas>
+                </div>
+                <div class="vbc-lrc-wrap" id="hmLrcWrap" hidden>
+                  <button type="button" class="vbc-lrc-line is-cur" id="hmLrcCur" data-lrc-sec=""></button>
+                  <button type="button" class="vbc-lrc-line is-next" id="hmLrcNext" data-lrc-sec=""></button>
+                </div>
+                <button type="button" class="vbc-deck-switch" id="hmDeckSwitch" hidden title="切换歌词 / 实时频谱">频谱</button>
               </div>
             </section>
 
@@ -1051,29 +1063,169 @@
           });
         }
 
-        // 绑定「黑胶音乐吧台」与全局八音盒双向同步
+        // 绑定「黑胶音乐吧台」与全局八音盒双向同步（含实时 FFT 频谱 & LRC 滚动歌词）
         let unsubMusic = null;
+        let specRaf = 0;
         if (musicCtrl) {
           const barEl = document.getElementById('homeVinylBar');
           const tableEl = document.getElementById('hmTurntable');
           const lampEl = document.getElementById('hmLamp');
           const statusEl = document.getElementById('hmStatus');
+          const albumTagEl = document.getElementById('hmAlbumTag');
           const titleEl = document.getElementById('hmTitle');
           const artistEl = document.getElementById('hmArtist');
           const seekEl = document.getElementById('hmSeek');
           const curEl = document.getElementById('hmCur');
           const durEl = document.getElementById('hmDur');
-          const eqEl = document.getElementById('hmEq');
           const playBtn = document.getElementById('hmPlay');
           const prevBtn = document.getElementById('hmPrev');
           const nextBtn = document.getElementById('hmNext');
           const modeBtn = document.getElementById('hmMode');
+          const muteBtn = document.getElementById('hmMute');
+          const volEl = document.getElementById('hmVol');
           const openBtn = document.getElementById('hmOpenDrawer');
-          const picksEl = document.getElementById('hmPicks');
+          const specWrap = document.getElementById('hmSpecWrap');
+          const specCanvas = document.getElementById('hmSpecCanvas');
+          const lrcWrap = document.getElementById('hmLrcWrap');
+          const lrcCur = document.getElementById('hmLrcCur');
+          const lrcNext = document.getElementById('hmLrcNext');
+          const deckSwitch = document.getElementById('hmDeckSwitch');
 
-          let renderedPickSig = '';
+          // 若当前曲目有歌词默认显示歌词，用户点「频谱/词」可手动切
+          let preferSpectrum = false;
+          let lastTrackId = null;
+          let lastLrcSig = '';
+          let latestSnap = null;
+          const BAR_COUNT = 34;
+          const barSmooth = new Float32Array(BAR_COUNT);
+          const barPeaks = new Float32Array(BAR_COUNT);
+          const rawBars = new Float32Array(BAR_COUNT);
+
+          const paintDeckMode = (s) => {
+            if (!s) return;
+            const showLyrics = !!(s.hasLyrics && !preferSpectrum);
+            if (specWrap) specWrap.hidden = showLyrics;
+            if (lrcWrap) lrcWrap.hidden = !showLyrics;
+            if (deckSwitch) {
+              deckSwitch.hidden = !s.hasLyrics;
+              deckSwitch.textContent = showLyrics ? '频谱' : '词';
+              deckSwitch.title = showLyrics ? '切换为实时音频频谱' : '切换回同步歌词';
+            }
+            if (showLyrics && lrcCur && lrcNext) {
+              const lines = s.lrcLines || [];
+              const idx = typeof s.activeLrcIdx === 'number' ? s.activeLrcIdx : -1;
+              const curLine = idx >= 0 ? lines[idx] : (lines[0] || null);
+              const nextLine = idx >= 0 ? (lines[idx + 1] || null) : (lines[1] || null);
+              const sig = `${s.curIdx}|${idx}|${curLine ? curLine.text : ''}|${nextLine ? nextLine.text : ''}`;
+              if (sig !== lastLrcSig) {
+                lastLrcSig = sig;
+                lrcCur.textContent = curLine ? curLine.text : '♪ 间奏中…';
+                lrcCur.dataset.lrcSec = (curLine && curLine.t != null) ? String(curLine.t) : '';
+                lrcCur.classList.remove('is-pop');
+                void lrcCur.offsetWidth;
+                lrcCur.classList.add('is-pop');
+                lrcNext.textContent = nextLine ? nextLine.text : (s.playing ? '♪ …' : '轻触唱盘继续聆听');
+                lrcNext.dataset.lrcSec = (nextLine && nextLine.t != null) ? String(nextLine.t) : '';
+              }
+            }
+          };
+
+          const drawSpectrum = (ts) => {
+            specRaf = requestAnimationFrame(drawSpectrum);
+            if (!specCanvas || !specWrap || specWrap.hidden) return;
+            const rect = specCanvas.getBoundingClientRect();
+            if (rect.width < 10 || rect.height < 10) return;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const cw = Math.round(rect.width * dpr);
+            const ch = Math.round(rect.height * dpr);
+            if (specCanvas.width !== cw || specCanvas.height !== ch) {
+              specCanvas.width = cw;
+              specCanvas.height = ch;
+            }
+            const ctx = specCanvas.getContext('2d');
+            if (!ctx) return;
+            ctx.clearRect(0, 0, cw, ch);
+
+            const playing = !!(latestSnap && latestSnap.playing);
+            musicCtrl.getSpectrum(rawBars);
+            const mood = document.documentElement.getAttribute('data-mood') || 'morning';
+            const isNight = mood === 'night';
+            const isDusk = mood === 'dusk';
+
+            const baseY = ch * 0.72;
+            const maxBarH = ch * 0.62;
+            const padX = 6 * dpr;
+            const usableW = cw - padX * 2;
+            const step = usableW / BAR_COUNT;
+            const barW = Math.max(2 * dpr, step * 0.56);
+
+            // 细海平线基线
+            ctx.fillStyle = isNight ? 'rgba(224, 180, 114, 0.16)' : 'rgba(176, 120, 62, 0.16)';
+            ctx.fillRect(padX, baseY, usableW, Math.max(1, dpr * 0.8));
+
+            const grad = ctx.createLinearGradient(0, baseY - maxBarH, 0, baseY);
+            if (isNight) {
+              grad.addColorStop(0, '#ffe8b8');
+              grad.addColorStop(0.55, '#e0b472');
+              grad.addColorStop(1, 'rgba(116, 180, 216, 0.55)');
+            } else if (isDusk) {
+              grad.addColorStop(0, '#e58e52');
+              grad.addColorStop(0.6, '#c86a3a');
+              grad.addColorStop(1, 'rgba(181, 101, 59, 0.42)');
+            } else {
+              grad.addColorStop(0, '#df9a49');
+              grad.addColorStop(0.55, '#be7634');
+              grad.addColorStop(1, 'rgba(181, 40, 44, 0.35)');
+            }
+
+            const reflGrad = ctx.createLinearGradient(0, baseY, 0, ch);
+            reflGrad.addColorStop(0, isNight ? 'rgba(224, 180, 114, 0.24)' : 'rgba(192, 126, 58, 0.22)');
+            reflGrad.addColorStop(1, 'rgba(224, 180, 114, 0)');
+
+            for (let i = 0; i < BAR_COUNT; i++) {
+              let target = rawBars[i];
+              if (!playing) {
+                const wave = 0.055 + 0.035 * Math.sin(ts * 0.0022 + i * 0.36);
+                target = wave;
+              }
+              const rise = target > barSmooth[i] ? 0.38 : 0.16;
+              barSmooth[i] += (target - barSmooth[i]) * rise;
+              if (barSmooth[i] > barPeaks[i]) barPeaks[i] = barSmooth[i];
+              else barPeaks[i] = Math.max(barSmooth[i], barPeaks[i] - 0.008);
+
+              const h = Math.max(2 * dpr, barSmooth[i] * maxBarH);
+              const x = padX + i * step + (step - barW) * 0.5;
+              const r = Math.min(barW * 0.5, 2.5 * dpr);
+
+              // 主频谱柱
+              ctx.fillStyle = grad;
+              ctx.beginPath();
+              ctx.roundRect ? ctx.roundRect(x, baseY - h, barW, h, [r, r, 0, 0]) : ctx.rect(x, baseY - h, barW, h);
+              ctx.fill();
+
+              // 玻璃台面轻倒影
+              const rh = h * 0.34;
+              ctx.fillStyle = reflGrad;
+              ctx.fillRect(x, baseY + dpr, barW, rh);
+
+              // 漂浮峰点（播放中呈现）
+              if (playing && barPeaks[i] > 0.16) {
+                const py = baseY - barPeaks[i] * maxBarH - 2.5 * dpr;
+                ctx.fillStyle = isNight ? 'rgba(255, 240, 200, 0.78)' : 'rgba(202, 120, 48, 0.72)';
+                ctx.fillRect(x, py, barW, Math.max(1.5, 1.5 * dpr));
+              }
+            }
+          };
+
           const syncBar = s => {
             if (!barEl) return;
+            latestSnap = s;
+            const curTrack = s.tracks[s.curIdx];
+            const tid = curTrack ? curTrack.id : null;
+            if (tid !== lastTrackId) {
+              lastTrackId = tid;
+              preferSpectrum = false;
+            }
             barEl.classList.toggle('is-playing', s.playing);
             barEl.classList.toggle('is-buffering', s.buffering);
             if (lampEl) lampEl.classList.toggle('is-on', s.playing || s.buffering);
@@ -1082,12 +1234,18 @@
                 ? 'BUFFERING · 正在落针…'
                 : (s.playing ? 'ON AIR · 正在播放' : 'STANDBY · 音乐吧台');
             }
+            if (albumTagEl) {
+              if (s.curAlbumName) {
+                albumTagEl.textContent = s.curAlbumName;
+                albumTagEl.hidden = false;
+              } else {
+                albumTagEl.hidden = true;
+              }
+            }
             if (titleEl) {
-              const curTrack = s.tracks[s.curIdx];
               titleEl.textContent = curTrack ? curTrack.title : (s.tracks.length ? s.tracks[0].title : '等待点播一首海风旋律');
             }
             if (artistEl) {
-              const curTrack = s.tracks[s.curIdx];
               artistEl.textContent = s.buffering
                 ? '正在缓冲海风旋律…'
                 : (curTrack ? (curTrack.artist || '白日梦咖啡馆') : (s.tracks.length ? (s.tracks[0].artist || 'Daydream Café BGM') : 'Daydream Café BGM'));
@@ -1096,31 +1254,18 @@
               playBtn.classList.toggle('is-buffering', s.buffering);
               playBtn.innerHTML = s.buffering ? '<span class="md-spin" aria-label="缓冲中"></span>' : (s.playing ? '⏸' : '▶');
             }
-            if (modeBtn) modeBtn.textContent = s.shuffle ? '随机' : '循环';
+            if (modeBtn) {
+              modeBtn.textContent = s.modeLabel || (s.shuffle ? '随机' : '循环');
+              modeBtn.dataset.mode = s.playMode || 'list';
+            }
+            if (muteBtn) muteBtn.textContent = (s.muted || s.volume <= 0.01) ? '🔇' : (s.volume < 0.45 ? '🔉' : '🔊');
+            if (volEl && document.activeElement !== volEl) {
+              volEl.value = String(Math.round((s.muted ? 0 : s.volume) * 100));
+            }
             if (curEl) curEl.textContent = s.curText;
             if (durEl) durEl.textContent = s.durText;
             if (seekEl && document.activeElement !== seekEl) seekEl.value = String(s.seekVal);
-            if (eqEl) eqEl.classList.toggle('is-on', s.playing);
-
-            // 渲染底部快捷点歌小胶囊（最多 3 首）
-            if (picksEl) {
-              const sig = s.tracks.slice(0, 3).map(t => t.id).join(',') + '|' + s.curIdx + '|' + (s.loaded ? 1 : 0);
-              if (sig !== renderedPickSig) {
-                renderedPickSig = sig;
-                if (!s.loaded) {
-                  picksEl.innerHTML = '<span class="vbc-picks-loading">正在擦拭黑胶唱片…</span>';
-                } else if (!s.tracks.length) {
-                  picksEl.innerHTML = '<span class="vbc-picks-loading">店长还没有放进黑胶曲目</span>';
-                } else {
-                  picksEl.innerHTML = s.tracks.slice(0, 3).map((t, idx) => `
-                    <button type="button" class="vbc-pick${s.curIdx === idx ? ' is-cur' : ''}" data-pick-idx="${idx}" title="播放《${esc(t.title)}》">
-                      <span class="vbc-pick-dot" aria-hidden="true"></span>
-                      <span class="vbc-pick-name">${esc(t.title)}</span>
-                    </button>
-                  `).join('');
-                }
-              }
-            }
+            paintDeckMode(s);
           };
 
           const handleToggle = () => { musicCtrl.togglePlay(); };
@@ -1134,19 +1279,27 @@
           if (prevBtn) prevBtn.addEventListener('click', () => musicCtrl.prev());
           if (nextBtn) nextBtn.addEventListener('click', () => musicCtrl.next());
           if (modeBtn) modeBtn.addEventListener('click', () => musicCtrl.toggleShuffle());
+          if (muteBtn) muteBtn.addEventListener('click', () => musicCtrl.toggleMute());
+          if (volEl) volEl.addEventListener('input', () => musicCtrl.setVolume(Number(volEl.value) / 100));
           if (openBtn) openBtn.addEventListener('click', () => musicCtrl.openDrawer());
           if (seekEl) seekEl.addEventListener('input', () => musicCtrl.seekPct(Number(seekEl.value)));
-          if (picksEl) {
-            picksEl.addEventListener('click', e => {
-              const btn = e.target.closest('[data-pick-idx]');
-              if (!btn) return;
-              const idx = Number(btn.getAttribute('data-pick-idx'));
-              if (Number.isInteger(idx)) musicCtrl.playAt(idx);
+          if (deckSwitch) {
+            deckSwitch.addEventListener('click', () => {
+              preferSpectrum = !preferSpectrum;
+              paintDeckMode(latestSnap);
             });
           }
+          [lrcCur, lrcNext].forEach(btn => {
+            if (!btn) return;
+            btn.addEventListener('click', () => {
+              const sec = Number(btn.dataset.lrcSec);
+              if (btn.dataset.lrcSec !== '' && Number.isFinite(sec)) musicCtrl.seekToSec(sec);
+            });
+          });
 
           unsubMusic = musicCtrl.subscribe(syncBar);
           musicCtrl.ensureLoaded();
+          specRaf = requestAnimationFrame(drawSpectrum);
         }
 
         if (window.CafeFestival && window.CafeFestival.refreshDecor) {
@@ -1156,6 +1309,7 @@
         state._cleanup = () => {
           if (calInst && calInst.destroy) calInst.destroy();
           if (unsubMusic) unsubMusic();
+          if (specRaf) cancelAnimationFrame(specRaf);
         };
       },
     };
@@ -2747,12 +2901,13 @@
               <label for="uName">登录账号</label>
               <input id="uName" type="text" autocomplete="username" placeholder="2-20 位中文、字母、数字或下划线" required>
               <label for="uPass">密码</label>
-              <input id="uPass" type="password" autocomplete="current-password" placeholder="至少 8 位密码" required>
+              <input id="uPass" type="password" autocomplete="current-password" maxlength="128" placeholder="至少 8 位密码" required>
+              <p id="regHintNote" hidden style="margin:8px 0 0;font-size:12px;line-height:1.6;color:var(--ink-3)">温馨提示：本站为轻社区无邮箱找回，请牢记密码；若不慎遗忘可联系店长协助重置。</p>
               <div id="turnstileBox" style="margin-top:14px;display:flex;justify-content:center"></div>
               <button class="btn-bunko-primary" id="authSubmitBtn" style="width:100%;justify-content:center;margin-top:18px" type="submit">推门入座</button>
             </form>
 
-            <p style="text-align:center;margin:18px 0 0;font-size:13px"><a style="color:var(--accent)" href="#/menu">← 以访客身份继续逛书架</a></p>
+            <p style="text-align:center;margin:18px 0 0;font-size:13px"><a style="color:var(--accent)" href="#/menu">← 以访客身份继续逛主页</a></p>
           </div>
         </div>
       `,
@@ -2767,6 +2922,7 @@
         const sub = document.getElementById('authSub');
         const submitBtn = document.getElementById('authSubmitBtn');
         const passInput = document.getElementById('uPass');
+        const regHintNote = document.getElementById('regHintNote');
 
         const switchMode = (m) => {
           mode = m;
@@ -2778,6 +2934,7 @@
             : '创建你的专属登录账号，入座后可随时自定义外显 ID 与头像。';
           if (submitBtn) submitBtn.textContent = m === 'login' ? '推门入座' : '登记并入座';
           if (passInput) passInput.autocomplete = m === 'login' ? 'current-password' : 'new-password';
+          if (regHintNote) regHintNote.hidden = (m !== 'register');
         };
         if (tabL) tabL.addEventListener('click', () => switchMode('login'));
         if (tabR) tabR.addEventListener('click', () => switchMode('register'));
@@ -2938,8 +3095,28 @@
 
             <div class="pp-actions">
               ${u.role === 'admin' ? `<a class="jp-btn is-primary" href="#/admin">进入店长后台</a>` : ''}
+              <button type="button" class="jp-btn" id="securityToggleBtn">🔒 账号安全</button>
               <button type="button" class="jp-btn is-danger-ghost" id="profileLogoutBtn">离座退出</button>
             </div>
+          </div>
+
+          <!-- 可展开账号安全抽屉：修改密码 + 全设备下线 -->
+          <div class="security-drawer" id="securityDrawer" hidden>
+            <form class="sec-pw-form" id="profilePwForm">
+              <div class="sec-head">
+                <strong>修改登录密码</strong>
+                <span>改密后其他设备上的旧登录态将立即作废</span>
+              </div>
+              <div class="sec-pw-grid">
+                <input type="password" id="pwOldInput" autocomplete="current-password" maxlength="128" placeholder="当前密码" required>
+                <input type="password" id="pwNewInput" autocomplete="new-password" maxlength="128" placeholder="新密码（8~128 位）" required>
+                <input type="password" id="pwConfirmInput" autocomplete="new-password" maxlength="128" placeholder="再次输入新密码" required>
+              </div>
+              <div class="sec-pw-actions">
+                <button type="submit" class="jp-btn is-primary is-sm" id="profilePwSaveBtn">确认修改密码</button>
+                <button type="button" class="jp-btn is-danger-ghost is-sm" id="profileLogoutAllBtn" title="使所有手机与电脑上的已登录会话立即失效">退出全部设备</button>
+              </div>
+            </form>
           </div>
 
           <!-- 可展开头像工坊：本地压缩上传 / 链接 / 恢复默认 -->
@@ -3272,7 +3449,71 @@
           });
         }
 
-        // 4. 离座退出登录（真实 POST /api/logout）
+        // 4. 账号安全：修改密码 & 退出全部设备
+        const secToggle = document.getElementById('securityToggleBtn');
+        const secDrawer = document.getElementById('securityDrawer');
+        const pwForm = document.getElementById('profilePwForm');
+        const pwOld = document.getElementById('pwOldInput');
+        const pwNew = document.getElementById('pwNewInput');
+        const pwConfirm = document.getElementById('pwConfirmInput');
+        const pwSaveBtn = document.getElementById('profilePwSaveBtn');
+        const logoutAllBtn = document.getElementById('profileLogoutAllBtn');
+
+        if (secToggle && secDrawer) {
+          secToggle.addEventListener('click', () => {
+            const open = secDrawer.hidden;
+            secDrawer.hidden = !open;
+            secToggle.textContent = open ? '收起安全设置' : '🔒 账号安全';
+            if (open && pwOld) pwOld.focus();
+          });
+        }
+        if (pwForm && pwOld && pwNew && pwConfirm) {
+          pwForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const old_password = pwOld.value || '';
+            const new_password = pwNew.value || '';
+            if (new_password.length < 8 || new_password.length > 128) {
+              toast('新密码长度需为 8~128 位');
+              return;
+            }
+            if (new_password !== (pwConfirm.value || '')) {
+              toast('两次输入的新密码不一致');
+              return;
+            }
+            if (pwSaveBtn) pwSaveBtn.disabled = true;
+            try {
+              await apiSend('PUT', '/api/me/password', { old_password, new_password });
+              pwOld.value = '';
+              pwNew.value = '';
+              pwConfirm.value = '';
+              if (secDrawer) secDrawer.hidden = true;
+              if (secToggle) secToggle.textContent = '🔒 账号安全';
+              toast('密码已更新，其他设备旧会话已自动失效 ✓');
+            } catch (err) {
+              toast(err.message || '修改密码失败');
+            } finally {
+              if (pwSaveBtn) pwSaveBtn.disabled = false;
+            }
+          });
+        }
+        if (logoutAllBtn) {
+          logoutAllBtn.addEventListener('click', async () => {
+            if (!confirm('确定要退出全部已登录设备吗？当前设备也会一同退出，需要重新登录。')) return;
+            logoutAllBtn.disabled = true;
+            try {
+              await apiSend('POST', '/api/logout-all', {});
+              setCurrentUser(null);
+              invalidateCache('menu');
+              toast('已强制退出全部设备 ✓');
+              location.hash = '#/login';
+            } catch (err) {
+              toast(err.message || '操作失败');
+              logoutAllBtn.disabled = false;
+            }
+          });
+        }
+
+        // 5. 离座退出登录（真实 POST /api/logout）
         const logoutBtn = document.getElementById('profileLogoutBtn');
         if (logoutBtn) {
           logoutBtn.addEventListener('click', async () => {
@@ -3294,12 +3535,89 @@
   let musicCtrl = null;
 
   function initMusicBox() {
+    // 双声道 CORS 安全设计：站内同源音频走 audio（直连 Web Audio AnalyserNode 真频谱），
+    // 站外无 CORS 直链走 extAudio（永不因 CORS 静音，频谱优雅平滑降级为律动波）
     const audio = new Audio();
     audio.preload = 'auto';
+    const extAudio = new Audio();
+    extAudio.preload = 'auto';
+    let activeAudio = audio;
+
     const preloader = new Audio();
     preloader.preload = 'auto';
     let warmedSrc = '';
     const listeners = new Set();
+
+    // Web Audio API 实时 FFT 分析器（懒加载）
+    let audioCtx = null;
+    let analyser = null;
+    let freqBuf = null;
+    let srcNodeReady = false;
+
+    const isSameOriginSrc = (src) => {
+      if (!src) return false;
+      if (src.startsWith('/')) return true;
+      try { return new URL(src, location.href).origin === location.origin; } catch (e) { return false; }
+    };
+
+    const ensureAnalyser = () => {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return false;
+        if (!audioCtx) {
+          audioCtx = new AC();
+          analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 128;
+          analyser.smoothingTimeConstant = 0.78;
+          freqBuf = new Uint8Array(analyser.frequencyBinCount);
+        }
+        if (!srcNodeReady) {
+          const srcNode = audioCtx.createMediaElementSource(audio);
+          srcNode.connect(analyser);
+          analyser.connect(audioCtx.destination);
+          srcNodeReady = true;
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        return true;
+      } catch (e) {
+        return false;
+      }
+    };
+
+    // 标准 LRC 时间轴解析（支持 [mm:ss.xx] / [mm:ss.xxx] / 多时间标签 / 纯文本兜底）
+    const parseLrc = (raw) => {
+      const txt = String(raw || '').trim();
+      if (!txt) return [];
+      const timed = [];
+      const plain = [];
+      const tagRe = /\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]/g;
+      const metaRe = /^\[(ti|ar|al|by|offset):/i;
+      for (const lineRaw of txt.split(/\r?\n/)) {
+        const line = lineRaw.trim();
+        if (!line || metaRe.test(line)) continue;
+        const times = [];
+        let m;
+        tagRe.lastIndex = 0;
+        while ((m = tagRe.exec(line)) !== null) {
+          const min = Number(m[1]) || 0;
+          const sec = Number(m[2]) || 0;
+          const fracStr = m[3] || '0';
+          const frac = Number(fracStr) / Math.pow(10, fracStr.length);
+          times.push(min * 60 + sec + frac);
+        }
+        const body = line.replace(tagRe, '').trim();
+        if (times.length) {
+          if (body) times.forEach(t => timed.push({ t, text: body }));
+        } else if (body) {
+          plain.push({ t: null, text: body });
+        }
+      }
+      if (timed.length) {
+        timed.sort((a, b) => a.t - b.t);
+        return timed;
+      }
+      return plain;
+    };
 
     const drawer = document.getElementById('musicDrawer');
     const trigger = document.getElementById('musicTrigger');
@@ -3307,10 +3625,14 @@
     const vinylWrap = document.getElementById('vinylWrap');
     const songEl = document.getElementById('mdSong');
     const artistEl = document.getElementById('mdArtist');
+    const albumPillEl = document.getElementById('mdAlbumPill');
+    const miniSpecCanvas = document.getElementById('mdMiniSpec');
     const playBtn = document.getElementById('mdPlay');
     const prevBtn = document.getElementById('mdPrev');
     const nextBtn = document.getElementById('mdNext');
     const modeBtn = document.getElementById('mdMode');
+    const muteBtn = document.getElementById('mdMute');
+    const volEl = document.getElementById('mdVol');
     const seek = document.getElementById('mdSeek');
     const curEl = document.getElementById('mdCur');
     const durEl = document.getElementById('mdDur');
@@ -3321,11 +3643,47 @@
     let albums = [];
     let activeAlbum = 'all';
     let curIdx = -1;
-    let shuffle = false;
+    let playMode = 'list'; // 'list' | 'single' | 'shuffle'
     let loaded = false;
     let buffering = false;
     let curArtistLabel = 'Daydream Café BGM';
+    let curLrcLines = [];
     let nextWarmTimer = null;
+    let mdSpecRaf = 0;
+
+    // 音量持久化
+    let savedVol = Number(localStorage.getItem('cafe_bgm_vol'));
+    if (!Number.isFinite(savedVol) || savedVol < 0 || savedVol > 1) savedVol = 0.78;
+    let volume = savedVol;
+    let muted = false;
+    const applyVolume = () => {
+      const v = muted ? 0 : volume;
+      audio.volume = v;
+      extAudio.volume = v;
+      if (muteBtn) muteBtn.textContent = (muted || v <= 0.01) ? '🔇' : (v < 0.45 ? '🔉' : '🔊');
+      if (volEl && document.activeElement !== volEl) volEl.value = String(Math.round(v * 100));
+    };
+    applyVolume();
+
+    const modeMeta = () => {
+      if (playMode === 'single') return { label: '单曲', title: '单曲循环（点击切换随机）' };
+      if (playMode === 'shuffle') return { label: '随机', title: '随机播放（点击切换列表循环）' };
+      return { label: '循环', title: '列表循环（点击切换单曲循环）' };
+    };
+
+    const ALBUM_PALETTE = ['#c4773e', '#5882a6', '#9b648f', '#4e8d77', '#b95848', '#7575a8', '#b88c3a'];
+    const albumColor = (aid, fallbackIdx) => {
+      if (aid === 'all') return 'var(--warm)';
+      if (aid === 'none') return 'var(--ink-3)';
+      const n = Number(aid);
+      const idx = Number.isFinite(n) ? Math.abs(n) : (fallbackIdx || 0);
+      return ALBUM_PALETTE[idx % ALBUM_PALETTE.length];
+    };
+    const albumNameOf = (aid) => {
+      if (aid == null || aid === '') return '';
+      const hit = albums.find(a => String(a.id) === String(aid));
+      return hit ? hit.name : '';
+    };
 
     const fmtSec = sec => {
       if (!isFinite(sec) || sec < 0) return '0:00';
@@ -3334,7 +3692,7 @@
     };
 
     function warmTrack(src) {
-      if (!src || src === warmedSrc || src === audio.getAttribute('src')) return;
+      if (!src || src === warmedSrc || src === activeAudio.getAttribute('src')) return;
       warmedSrc = src;
       try {
         preloader.src = src;
@@ -3353,23 +3711,57 @@
 
     function filteredTracks() {
       if (activeAlbum === 'all') return tracks;
+      if (activeAlbum === 'none') return tracks.filter(t => t.album_id == null || t.album_id === '');
       return tracks.filter(t => String(t.album_id || '') === String(activeAlbum));
+    }
+
+    function findActiveLrcIdx() {
+      if (!curLrcLines.length) return -1;
+      if (curLrcLines[0].t == null) {
+        if (!activeAudio.duration) return 0;
+        const ratio = Math.max(0, Math.min(0.999, activeAudio.currentTime / activeAudio.duration));
+        return Math.floor(ratio * curLrcLines.length);
+      }
+      const now = activeAudio.currentTime + 0.18;
+      let hit = -1;
+      for (let i = 0; i < curLrcLines.length; i++) {
+        if (curLrcLines[i].t <= now) hit = i;
+        else break;
+      }
+      return hit;
     }
 
     function paintList() {
       if (!listEl) return;
       const list = filteredTracks();
       const curTrack = tracks[curIdx];
-      listEl.innerHTML = list.map(t => {
+      const isPlayingNow = !activeAudio.paused && !!activeAudio.src && !buffering;
+      listEl.innerHTML = list.map((t, idx) => {
         const isCur = curTrack && curTrack.id === t.id;
         const isBuf = isCur && buffering;
-        return `<button type="button" class="md-track${isCur ? ' is-cur' : ''}${isBuf ? ' is-buffering' : ''}" data-tid="${t.id}">
-          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.title)}</span>
+        const isPlayRow = isCur && isPlayingNow;
+        const aName = activeAlbum === 'all' ? albumNameOf(t.album_id) : '';
+        const hasLrc = !!(t.lyrics && String(t.lyrics).trim());
+        return `<button type="button" class="md-track${isCur ? ' is-cur' : ''}${isBuf ? ' is-buffering' : ''}${isPlayRow ? ' is-playing' : ''}" data-tid="${t.id}">
+          <span class="md-tr-idx" aria-hidden="true">${
+            isBuf
+              ? '<span class="md-tr-spin"></span>'
+              : (isPlayRow
+                ? '<span class="md-eq-bars"><i></i><i></i><i></i></span>'
+                : String(idx + 1).padStart(2, '0'))
+          }</span>
+          <span class="md-tr-main">
+            <span class="md-tr-title-row">
+              <span class="md-tr-title">${esc(t.title)}</span>
+              ${hasLrc ? '<span class="md-tr-lrc" title="附同步歌词">词</span>' : ''}
+            </span>
+            <span class="md-tr-artist">${esc(t.artist || '白日梦咖啡馆')}</span>
+          </span>
           ${isBuf
             ? '<span class="md-track-buf">缓冲中</span>'
-            : `<span style="font-size:11px;opacity:.7;flex:none">${esc(t.artist || '')}</span>`}
+            : (aName ? `<span class="md-tr-alb" style="--alb-c:${albumColor(t.album_id, idx)}">${esc(aName)}</span>` : '')}
         </button>`;
-      }).join('') || '<div style="padding:14px;text-align:center;font-size:12.5px;color:var(--ink-3)">暂无曲目</div>';
+      }).join('') || '<div class="md-empty">这张唱片柜里还没有放入曲目</div>';
 
       listEl.querySelectorAll('.md-track').forEach(btn => {
         const tid = Number(btn.getAttribute('data-tid'));
@@ -3386,10 +3778,27 @@
 
     function paintAlbums() {
       if (!albumsEl) return;
-      albumsEl.innerHTML = [
-        `<button type="button" class="${activeAlbum === 'all' ? 'is-on' : ''}" data-aid="all">全部 (${tracks.length})</button>`,
-        ...albums.map(a => `<button type="button" class="${String(activeAlbum) === String(a.id) ? 'is-on' : ''}" data-aid="${a.id}">${esc(a.name)}</button>`)
-      ].join('');
+      const curTrack = tracks[curIdx];
+      const isPlayingNow = !activeAudio.paused && !!activeAudio.src && !buffering;
+      const uncatCount = tracks.filter(t => t.album_id == null || t.album_id === '').length;
+      const items = [
+        { id: 'all', name: '全部曲目', count: tracks.length, color: 'var(--warm)', playing: isPlayingNow && curIdx >= 0 },
+        ...albums.map((a, idx) => {
+          const cnt = tracks.filter(t => String(t.album_id || '') === String(a.id)).length;
+          const playingHere = isPlayingNow && curTrack && String(curTrack.album_id || '') === String(a.id);
+          return { id: String(a.id), name: a.name, count: cnt, color: albumColor(a.id, idx), playing: playingHere };
+        }),
+      ];
+      if (albums.length && uncatCount > 0) {
+        const playingHere = isPlayingNow && curTrack && (curTrack.album_id == null || curTrack.album_id === '');
+        items.push({ id: 'none', name: '未分辑', count: uncatCount, color: '#8e8880', playing: playingHere });
+      }
+      albumsEl.innerHTML = items.map(it => `
+        <button type="button" class="md-alb-card${String(activeAlbum) === it.id ? ' is-on' : ''}${it.playing ? ' is-playing-alb' : ''}" data-aid="${esc(it.id)}" style="--alb-c:${it.color}">
+          <span class="md-alb-disc" aria-hidden="true"></span>
+          <span class="md-alb-name">${esc(it.name)}</span>
+        </button>
+      `).join('');
       albumsEl.querySelectorAll('button').forEach(b => {
         b.addEventListener('click', () => {
           activeAlbum = b.getAttribute('data-aid');
@@ -3399,8 +3808,91 @@
       });
     }
 
+    function getSpectrum(outBars) {
+      const n = outBars.length;
+      const playing = !activeAudio.paused && !!activeAudio.src && !buffering;
+      if (!playing) {
+        outBars.fill(0);
+        return false;
+      }
+      if (activeAudio === audio && analyser && freqBuf && audioCtx && audioCtx.state === 'running') {
+        analyser.getByteFrequencyData(freqBuf);
+        // 检查是否真有能量输出，防止刚唤醒的第一帧全 0
+        let sum = 0;
+        for (let k = 1; k < Math.min(44, freqBuf.length); k++) sum += freqBuf[k];
+        if (sum > 0) {
+          const usable = Math.min(46, freqBuf.length - 2);
+          for (let i = 0; i < n; i++) {
+            // 对数感分布：低频与中频多给一些空间，视觉更饱满耐看
+            const ratio = Math.pow(i / Math.max(1, n - 1), 1.32);
+            const idx = Math.min(usable, 1 + Math.floor(ratio * usable));
+            const nextIdx = Math.min(usable, idx + 1);
+            const v = (freqBuf[idx] * 0.72 + freqBuf[nextIdx] * 0.28) / 255;
+            outBars[i] = Math.min(1, Math.pow(v, 1.08) * 1.08);
+          }
+          return true;
+        }
+      }
+      // 站外无 CORS 直链或浏览器静音上下文兜底：柔和有机律动波
+      const t = performance.now() * 0.0042;
+      for (let i = 0; i < n; i++) {
+        const p = i / Math.max(1, n - 1);
+        const env = Math.sin(p * Math.PI) * 0.65 + 0.35;
+        const w1 = 0.5 + 0.5 * Math.sin(t * 1.45 + i * 0.52);
+        const w2 = 0.5 + 0.5 * Math.cos(t * 2.35 - i * 0.88);
+        const w3 = 0.5 + 0.5 * Math.sin(t * 0.82 + i * 0.23);
+        outBars[i] = Math.min(0.92, (0.14 + (w1 * 0.44 + w2 * 0.34 + w3 * 0.22) * 0.68) * env);
+      }
+      return false;
+    }
+
+    // 八音盒舞台底部的微型实时频谱（仅抽屉展开时运行）
+    const mdRaw = new Float32Array(24);
+    const mdSmooth = new Float32Array(24);
+    const runMdMiniSpec = () => {
+      if (!drawer || !drawer.classList.contains('is-open')) {
+        mdSpecRaf = 0;
+        return;
+      }
+      mdSpecRaf = requestAnimationFrame(runMdMiniSpec);
+      if (!miniSpecCanvas) return;
+      const rect = miniSpecCanvas.getBoundingClientRect();
+      if (rect.width < 10 || rect.height < 6) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cw = Math.round(rect.width * dpr);
+      const ch = Math.round(rect.height * dpr);
+      if (miniSpecCanvas.width !== cw || miniSpecCanvas.height !== ch) {
+        miniSpecCanvas.width = cw;
+        miniSpecCanvas.height = ch;
+      }
+      const ctx = miniSpecCanvas.getContext('2d');
+      if (!ctx) return;
+      ctx.clearRect(0, 0, cw, ch);
+
+      const playing = !activeAudio.paused && !!activeAudio.src && !buffering;
+      getSpectrum(mdRaw);
+      const mood = document.documentElement.getAttribute('data-mood') || 'morning';
+      const step = cw / mdRaw.length;
+      const bw = Math.max(2 * dpr, step * 0.54);
+      ctx.fillStyle = mood === 'night' ? 'rgba(224, 180, 114, 0.36)' : 'rgba(196, 126, 58, 0.28)';
+      for (let i = 0; i < mdRaw.length; i++) {
+        const tgt = playing ? mdRaw[i] : 0.06;
+        mdSmooth[i] += (tgt - mdSmooth[i]) * (tgt > mdSmooth[i] ? 0.35 : 0.14);
+        const bh = Math.max(1.5 * dpr, mdSmooth[i] * ch * 0.92);
+        const x = i * step + (step - bw) * 0.5;
+        ctx.fillRect(x, ch - bh, bw, bh);
+      }
+    };
+    const ensureMdSpecLoop = () => {
+      if (!mdSpecRaf && drawer && drawer.classList.contains('is-open')) {
+        mdSpecRaf = requestAnimationFrame(runMdMiniSpec);
+      }
+    };
+
     function syncPlayUI() {
-      const playing = !audio.paused && !!audio.src && !buffering;
+      const playing = !activeAudio.paused && !!activeAudio.src && !buffering;
+      const curTrack = tracks[curIdx];
+      const curAlb = curTrack ? albumNameOf(curTrack.album_id) : '';
       if (vinylWrap) {
         vinylWrap.classList.toggle('is-playing', playing);
         vinylWrap.classList.toggle('is-buffering', buffering);
@@ -3417,23 +3909,52 @@
         artistEl.classList.toggle('is-buffering', buffering);
         artistEl.textContent = buffering ? '正在缓冲旋律…' : curArtistLabel;
       }
+      if (albumPillEl) {
+        if (curAlb) {
+          albumPillEl.textContent = curAlb;
+          albumPillEl.hidden = false;
+        } else {
+          albumPillEl.hidden = true;
+        }
+      }
+      if (modeBtn) {
+        const mm = modeMeta();
+        modeBtn.textContent = mm.label;
+        modeBtn.title = mm.title;
+        modeBtn.dataset.mode = playMode;
+      }
+      paintAlbums();
+      paintList();
       emitMusic();
     }
 
     function snapshotMusic() {
-      const playing = !audio.paused && !!audio.src && !buffering;
+      const playing = !activeAudio.paused && !!activeAudio.src && !buffering;
+      const curTrack = tracks[curIdx] || null;
+      const mm = modeMeta();
       return {
         tracks,
         albums,
         curIdx,
+        curTrack,
+        curAlbumName: curTrack ? albumNameOf(curTrack.album_id) : '',
         playing,
         buffering,
-        shuffle,
+        shuffle: playMode === 'shuffle',
+        playMode,
+        modeLabel: mm.label,
+        volume,
+        muted,
         loaded,
         artistLabel: curArtistLabel,
-        curText: fmtSec(audio.currentTime),
-        durText: fmtSec(audio.duration),
-        seekVal: audio.duration ? Math.round((audio.currentTime / audio.duration) * 100) : 0,
+        curTime: activeAudio.currentTime || 0,
+        duration: activeAudio.duration || 0,
+        curText: fmtSec(activeAudio.currentTime),
+        durText: fmtSec(activeAudio.duration),
+        seekVal: activeAudio.duration ? Math.round((activeAudio.currentTime / activeAudio.duration) * 100) : 0,
+        hasLyrics: curLrcLines.length > 0,
+        lrcLines: curLrcLines,
+        activeLrcIdx: findActiveLrcIdx(),
       };
     }
 
@@ -3447,7 +3968,6 @@
       if (buffering === on) return;
       buffering = on;
       syncPlayUI();
-      paintList();
     }
 
     function playAt(idx) {
@@ -3455,18 +3975,27 @@
       curIdx = idx;
       const t = tracks[idx];
       curArtistLabel = t.artist || '白日梦咖啡馆';
+      curLrcLines = parseLrc(t.lyrics);
       if (songEl) songEl.textContent = t.title;
       if (curEl) curEl.textContent = '0:00';
       if (durEl) durEl.textContent = '0:00';
       if (seek) seek.value = '0';
 
+      // 停掉另一声道
+      const sameOrigin = isSameOriginSrc(t.src);
+      const nextEl = sameOrigin ? audio : extAudio;
+      const prevEl = sameOrigin ? extAudio : audio;
+      try { prevEl.pause(); prevEl.removeAttribute('src'); prevEl.load(); } catch (e) {}
+      activeAudio = nextEl;
+      applyVolume();
+      if (sameOrigin) ensureAnalyser();
+
       buffering = true;
       syncPlayUI();
-      paintList();
 
-      audio.src = t.src;
-      audio.load();
-      audio.play().catch(err => {
+      activeAudio.src = t.src;
+      activeAudio.load();
+      activeAudio.play().catch(err => {
         if (err && err.name === 'AbortError') return;
         setBuffering(false);
       });
@@ -3479,8 +4008,11 @@
         const [ms, al] = await Promise.all([apiGet('/api/music'), apiGet('/api/albums')]);
         tracks = Array.isArray(ms) ? ms : [];
         albums = Array.isArray(al) ? al : [];
-        if (activeAlbum !== 'all' && !albums.some(a => String(a.id) === String(activeAlbum))) {
+        if (activeAlbum !== 'all' && activeAlbum !== 'none' && !albums.some(a => String(a.id) === String(activeAlbum))) {
           activeAlbum = 'all';
+        }
+        if (curIdx >= 0 && tracks[curIdx]) {
+          curLrcLines = parseLrc(tracks[curIdx].lyrics);
         }
       } catch (e) {}
       paintAlbums();
@@ -3493,12 +4025,13 @@
       if (!loaded) await ensureLoaded();
       if (!tracks.length) return;
       if (curIdx < 0) playAt(0);
-      else if (audio.paused) {
-        if (audio.readyState < 3) setBuffering(true);
-        audio.play().catch(() => setBuffering(false));
+      else if (activeAudio.paused) {
+        if (activeAudio === audio) ensureAnalyser();
+        if (activeAudio.readyState < 3) setBuffering(true);
+        activeAudio.play().catch(() => setBuffering(false));
       } else {
         setBuffering(false);
-        audio.pause();
+        activeAudio.pause();
       }
     };
 
@@ -3508,16 +4041,50 @@
       playAt((curIdx - 1 + tracks.length) % tracks.length);
     };
 
-    const nextAction = async () => {
+    const nextAction = async (fromEnded) => {
       if (!loaded) await ensureLoaded();
       if (!tracks.length) return;
-      const next = shuffle ? Math.floor(Math.random() * tracks.length) : (curIdx + 1) % tracks.length;
-      playAt(next);
+      if (fromEnded && playMode === 'single' && curIdx >= 0) {
+        activeAudio.currentTime = 0;
+        activeAudio.play().catch(() => {});
+        return;
+      }
+      if (playMode === 'shuffle' && tracks.length > 1) {
+        let next = curIdx;
+        for (let guard = 0; guard < 6 && next === curIdx; guard++) {
+          next = Math.floor(Math.random() * tracks.length);
+        }
+        playAt(next);
+        return;
+      }
+      playAt((curIdx + 1) % tracks.length);
     };
 
-    const toggleShuffleAction = () => {
-      shuffle = !shuffle;
-      if (modeBtn) modeBtn.textContent = shuffle ? '随机' : '循环';
+    const toggleModeAction = () => {
+      playMode = playMode === 'list' ? 'single' : (playMode === 'single' ? 'shuffle' : 'list');
+      syncPlayUI();
+    };
+
+    const setVolumeAction = (v) => {
+      const clamped = Math.max(0, Math.min(1, Number(v)));
+      if (!Number.isFinite(clamped)) return;
+      volume = clamped;
+      muted = clamped <= 0.005;
+      if (!muted) {
+        try { localStorage.setItem('cafe_bgm_vol', String(volume)); } catch (e) {}
+      }
+      applyVolume();
+      emitMusic();
+    };
+
+    const toggleMuteAction = () => {
+      if (muted || volume <= 0.005) {
+        muted = false;
+        if (volume <= 0.05) volume = 0.72;
+      } else {
+        muted = true;
+      }
+      applyVolume();
       emitMusic();
     };
 
@@ -3529,16 +4096,25 @@
         if (tracks[idx]) playAt(idx);
       },
       prev: prevAction,
-      next: nextAction,
-      toggleShuffle: toggleShuffleAction,
+      next: () => nextAction(false),
+      toggleShuffle: toggleModeAction,
+      setVolume: setVolumeAction,
+      toggleMute: toggleMuteAction,
+      getSpectrum,
       seekPct: pct => {
-        if (audio.duration) audio.currentTime = (Math.max(0, Math.min(100, pct)) / 100) * audio.duration;
+        if (activeAudio.duration) activeAudio.currentTime = (Math.max(0, Math.min(100, pct)) / 100) * activeAudio.duration;
+      },
+      seekToSec: sec => {
+        if (activeAudio.duration && Number.isFinite(sec)) {
+          activeAudio.currentTime = Math.max(0, Math.min(activeAudio.duration, sec));
+        }
       },
       openDrawer: () => {
         if (!drawer) return;
         drawer.classList.add('is-open');
         drawer.setAttribute('aria-hidden', 'false');
         ensureLoaded();
+        ensureMdSpecLoop();
       },
       subscribe: fn => {
         listeners.add(fn);
@@ -3552,7 +4128,15 @@
       trigger.addEventListener('click', () => {
         const on = drawer.classList.toggle('is-open');
         drawer.setAttribute('aria-hidden', String(!on));
-        if (on) ensureLoaded();
+        if (on) {
+          ensureLoaded();
+          ensureMdSpecLoop();
+          // 若当前有播放曲目，轻柔滚到视野中
+          setTimeout(() => {
+            const curRow = listEl && listEl.querySelector('.md-track.is-cur');
+            if (curRow && curRow.scrollIntoView) curRow.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+          }, 120);
+        }
       });
     }
     if (closeBtn && drawer) {
@@ -3563,28 +4147,43 @@
     }
     if (playBtn) playBtn.addEventListener('click', togglePlayAction);
     if (prevBtn) prevBtn.addEventListener('click', prevAction);
-    if (nextBtn) nextBtn.addEventListener('click', nextAction);
-    if (modeBtn) modeBtn.addEventListener('click', toggleShuffleAction);
-    audio.addEventListener('waiting', () => { if (!audio.paused) setBuffering(true); });
-    audio.addEventListener('stalled', () => { if (!audio.paused && audio.readyState < 3) setBuffering(true); });
-    audio.addEventListener('playing', () => { setBuffering(false); syncPlayUI(); scheduleNextWarm(); });
-    audio.addEventListener('canplay', () => { if (buffering && !audio.paused && audio.readyState >= 3) setBuffering(false); });
-    audio.addEventListener('play', syncPlayUI);
-    audio.addEventListener('pause', () => { setBuffering(false); syncPlayUI(); });
-    audio.addEventListener('error', () => {
-      setBuffering(false);
-      if (curIdx >= 0) toast('该曲目加载失败，请重试或切换下一首');
-    });
-    audio.addEventListener('ended', () => nextBtn && nextBtn.click());
-    audio.addEventListener('timeupdate', () => {
-      if (buffering && audio.currentTime > 0) setBuffering(false);
-      if (curEl) curEl.textContent = fmtSec(audio.currentTime);
-      if (durEl) durEl.textContent = fmtSec(audio.duration);
-      if (seek && audio.duration) seek.value = String(Math.round((audio.currentTime / audio.duration) * 100));
-      emitMusic();
+    if (nextBtn) nextBtn.addEventListener('click', () => nextAction(false));
+    if (modeBtn) modeBtn.addEventListener('click', toggleModeAction);
+    if (muteBtn) muteBtn.addEventListener('click', toggleMuteAction);
+    if (volEl) volEl.addEventListener('input', () => setVolumeAction(Number(volEl.value) / 100));
+    if (albumsEl) {
+      albumsEl.addEventListener('wheel', (e) => {
+        if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && albumsEl.scrollWidth > albumsEl.clientWidth) {
+          e.preventDefault();
+          albumsEl.scrollLeft += e.deltaY;
+        }
+      }, { passive: false });
+    }
+
+    [audio, extAudio].forEach(el => {
+      el.addEventListener('waiting', () => { if (el === activeAudio && !el.paused) setBuffering(true); });
+      el.addEventListener('stalled', () => { if (el === activeAudio && !el.paused && el.readyState < 3) setBuffering(true); });
+      el.addEventListener('playing', () => { if (el !== activeAudio) return; setBuffering(false); syncPlayUI(); scheduleNextWarm(); });
+      el.addEventListener('canplay', () => { if (el === activeAudio && buffering && !el.paused && el.readyState >= 3) setBuffering(false); });
+      el.addEventListener('play', () => { if (el === activeAudio) syncPlayUI(); });
+      el.addEventListener('pause', () => { if (el === activeAudio) { setBuffering(false); syncPlayUI(); } });
+      el.addEventListener('error', () => {
+        if (el !== activeAudio) return;
+        setBuffering(false);
+        if (curIdx >= 0) toast('该曲目加载失败，请重试或切换下一首');
+      });
+      el.addEventListener('ended', () => { if (el === activeAudio) nextAction(true); });
+      el.addEventListener('timeupdate', () => {
+        if (el !== activeAudio) return;
+        if (buffering && el.currentTime > 0) setBuffering(false);
+        if (curEl) curEl.textContent = fmtSec(el.currentTime);
+        if (durEl) durEl.textContent = fmtSec(el.duration);
+        if (seek && el.duration && document.activeElement !== seek) seek.value = String(Math.round((el.currentTime / el.duration) * 100));
+        emitMusic();
+      });
     });
     if (seek) seek.addEventListener('input', () => {
-      if (audio.duration) audio.currentTime = (Number(seek.value) / 100) * audio.duration;
+      if (activeAudio.duration) activeAudio.currentTime = (Number(seek.value) / 100) * activeAudio.duration;
     });
   }
 
@@ -4443,6 +5042,7 @@
           <div class="admin-actions" style="margin-top:auto">
             ${isMe ? '<span style="font-size:12px;color:var(--ink-3)">当前账号</span>' : `
               <button type="button" class="jp-btn is-sm" data-toggle-role="${u.id}">${u.role === 'admin' ? '降为常客' : '设为店长'}</button>
+              <button type="button" class="jp-btn is-sm" data-reset-pw="${u.id}">重置密码</button>
               <button type="button" class="jp-btn is-sm is-danger" data-del-user="${u.id}">注销账号</button>
             `}
           </div>
@@ -4474,6 +5074,29 @@
                 wire();
                 toast(`已将「${u.username}」设为${nextRole === 'admin' ? '店长' : '常客'} ✓`);
               } catch (err) { toast(err.message || '修改失败'); btn.disabled = false; }
+            });
+          });
+          box.querySelectorAll('[data-reset-pw]').forEach(btn => {
+            btn.addEventListener('click', async () => {
+              const uid = Number(btn.dataset.resetPw);
+              const u = users.find(x => Number(x.id) === uid);
+              const label = u ? u.username : ('#' + uid);
+              const np = window.prompt(`为「${label}」设置临时新密码（8~128 位；设置后其旧设备登录态会立即失效）：`);
+              if (np === null) return;
+              const clean = String(np);
+              if (clean.length < 8 || clean.length > 128) {
+                toast('新密码长度需为 8~128 位');
+                return;
+              }
+              btn.disabled = true;
+              try {
+                await apiSend('PUT', '/api/admin/users/' + uid + '/password', { new_password: clean });
+                toast(`已重置「${label}」的密码并作废其旧会话 ✓`);
+              } catch (err) {
+                toast(err.message || '重置失败');
+              } finally {
+                btn.disabled = false;
+              }
             });
           });
           box.querySelectorAll('[data-del-user]').forEach(btn => {
@@ -4558,6 +5181,10 @@
                 <label>音频直链 / R2 路径</label>
                 <input name="src" id="msSrc" type="text" placeholder="/api/music/file/... 或 https://..." required>
               </div>
+              <div class="form-field is-full">
+                <label>LRC 同步歌词（选填 · 纯音乐留空即可）</label>
+                <textarea name="lyrics" id="msLyrics" rows="4" placeholder="[00:12.50] 窗外海风轻拂过汐凪岛…&#10;[00:18.20] 留空时主页音乐吧台自动展示实时音频频谱" style="font-family:var(--font-mono,monospace);font-size:12px;line-height:1.6"></textarea>
+              </div>
             </div>
             <div style="display:flex;gap:8px">
               <button type="submit" class="jp-btn is-primary" id="msSubmitBtn" style="flex:1">添加到八音盒</button>
@@ -4591,7 +5218,7 @@
             ${music.map(t => `
               <div class="admin-row" style="grid-template-columns:minmax(0,1fr) auto auto">
                 <div class="ar-main">
-                  <div class="ar-title">${esc(t.title)}</div>
+                  <div class="ar-title">${esc(t.title)}${t.lyrics && String(t.lyrics).trim() ? ' <span class="md-tr-lrc" title="已录入歌词">词</span>' : ''}</div>
                   <div class="ar-meta">${esc(t.artist || '未知作者')} · ${esc(t.src)}</div>
                 </div>
                 <select class="ms-alb-select" data-song-album="${t.id}" aria-label="切换《${esc(t.title)}》的归属专辑">
@@ -4640,6 +5267,7 @@
         const artistIn = document.getElementById('msArtist');
         const albumIn = document.getElementById('msAlbum');
         const srcIn = document.getElementById('msSrc');
+        const lyricsIn = document.getElementById('msLyrics');
         const submitBtn = document.getElementById('msSubmitBtn');
         const cancelEditBtn = document.getElementById('msCancelEditBtn');
 
@@ -4649,6 +5277,7 @@
           if (artistIn) artistIn.value = '';
           if (albumIn) albumIn.value = '';
           if (srcIn) srcIn.value = '';
+          if (lyricsIn) lyricsIn.value = '';
           if (headingEl) headingEl.innerHTML = '上传音频与新增曲目 <span class="ch-jp">R2 STORAGE</span>';
           if (submitBtn) submitBtn.textContent = '添加到八音盒';
           if (cancelEditBtn) cancelEditBtn.hidden = true;
@@ -4687,6 +5316,7 @@
             artist: artistIn.value.trim(),
             album_id: albumIn.value || null,
             src: srcIn.value.trim(),
+            lyrics: lyricsIn ? lyricsIn.value : '',
           };
           try {
             if (editId) {
@@ -4763,6 +5393,7 @@
             if (artistIn) artistIn.value = t.artist || '';
             if (albumIn) albumIn.value = t.album_id != null ? String(t.album_id) : '';
             if (srcIn) srcIn.value = t.src || '';
+            if (lyricsIn) lyricsIn.value = t.lyrics || '';
             if (headingEl) headingEl.textContent = `编辑曲目 · ${t.title}`;
             if (submitBtn) submitBtn.textContent = '保存曲目修改';
             if (cancelEditBtn) cancelEditBtn.hidden = false;
@@ -6018,6 +6649,7 @@
           <button class="md-close" id="musicClose" type="button" aria-label="收起八音盒">✕</button>
         </div>
         <div class="md-stage">
+          <canvas class="md-mini-spec" id="mdMiniSpec" aria-hidden="true"></canvas>
           <div class="vinyl-wrap" id="vinylWrap">
             <div class="vinyl-disc">
               <div class="vinyl-label"><span class="logo-mark-icon vinyl-cat" aria-hidden="true"></span></div>
@@ -6026,7 +6658,10 @@
           </div>
           <div class="md-now">
             <div class="md-song" id="mdSong">等待点播一首海风旋律</div>
-            <div class="md-artist" id="mdArtist">Daydream Café BGM</div>
+            <div class="md-sub-row">
+              <span class="md-artist" id="mdArtist">Daydream Café BGM</span>
+              <span class="md-album-pill" id="mdAlbumPill" hidden></span>
+            </div>
             <div class="md-progress-wrap">
               <input type="range" id="mdSeek" min="0" max="100" value="0" aria-label="播放进度">
               <div class="md-times"><span id="mdCur">0:00</span><span id="mdDur">0:00</span></div>
@@ -6035,12 +6670,16 @@
               <button type="button" id="mdPrev" title="上一首">⏮</button>
               <button type="button" id="mdPlay" class="is-main" title="播放/暂停">▶</button>
               <button type="button" id="mdNext" title="下一首">⏭</button>
-              <button type="button" id="mdMode" class="md-mode-btn" title="切换模式">循环</button>
+              <button type="button" id="mdMode" class="md-mode-btn" title="切换模式（循环 / 单曲 / 随机）">循环</button>
+              <div class="md-vol-wrap">
+                <button type="button" id="mdMute" class="md-mute-btn" title="静音 / 取消静音" aria-label="静音切换">🔊</button>
+                <input type="range" id="mdVol" class="md-vol-range" min="0" max="100" value="78" aria-label="音量">
+              </div>
             </div>
           </div>
         </div>
-        <div class="md-albums" id="mdAlbums"></div>
-        <div class="md-list" id="mdList"></div>
+        <div class="md-albums" id="mdAlbums" aria-label="专辑分类"></div>
+        <div class="md-list" id="mdList" aria-label="曲目列表"></div>
       </aside>
     `;
   }
