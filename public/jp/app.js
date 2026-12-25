@@ -250,9 +250,82 @@
   }
 
   /* -------------------- 时光配色（朝 / 夕 / 夜）与阅读偏好 -------------------- */
+  function resolveSeaKey(mood) {
+    if (mood === 'dusk' || mood === 'night') return mood;
+    const hr = new Date().getHours();
+    return (hr >= 10 && hr < 16) ? 'noon' : 'morning';
+  }
+
+  let currentSeaKey = '';
+  function syncSeaBackdrop(mood, instant = false) {
+    const targetKey = resolveSeaKey(mood);
+    if (targetKey === 'noon') document.documentElement.setAttribute('data-sea', 'noon');
+    else document.documentElement.removeAttribute('data-sea');
+
+    const host = document.getElementById('bgSeaLayers');
+    if (!host) return;
+    const pics = host.querySelectorAll('picture[data-sea-key]');
+    if (!pics.length) return;
+
+    const ensureSrc = pic => {
+      const src = pic.querySelector('source[data-srcset]');
+      if (src) {
+        src.setAttribute('srcset', src.getAttribute('data-srcset'));
+        src.removeAttribute('data-srcset');
+      }
+      const img = pic.querySelector('img[data-src]');
+      if (img) {
+        img.setAttribute('src', img.getAttribute('data-src'));
+        img.removeAttribute('data-src');
+      }
+    };
+
+    const nextPic = host.querySelector(`picture[data-sea-key="${targetKey}"]`);
+    if (!nextPic) return;
+    ensureSrc(nextPic);
+
+    if (instant || !currentSeaKey || currentSeaKey === targetKey) {
+      pics.forEach(p => {
+        p.classList.remove('is-last');
+        p.classList.toggle('is-active', p === nextPic);
+      });
+      currentSeaKey = targetKey;
+      return;
+    }
+
+    const prevPic = host.querySelector(`picture[data-sea-key="${currentSeaKey}"]`);
+    pics.forEach(p => {
+      if (p !== prevPic && p !== nextPic) p.classList.remove('is-active', 'is-last');
+    });
+    if (prevPic) {
+      prevPic.classList.add('is-last');
+      prevPic.classList.remove('is-active');
+    }
+    const nextImg = nextPic.querySelector('img');
+    let activated = false;
+    const activate = () => {
+      if (activated) return;
+      activated = true;
+      nextPic.classList.remove('is-last');
+      nextPic.classList.add('is-active');
+      currentSeaKey = targetKey;
+      setTimeout(() => {
+        if (prevPic && !prevPic.classList.contains('is-active')) prevPic.classList.remove('is-last');
+      }, 1150);
+    };
+    if (nextImg && !(nextImg.complete && nextImg.naturalWidth > 0)) {
+      nextImg.addEventListener('load', activate, { once: true });
+      nextImg.addEventListener('error', activate, { once: true });
+      setTimeout(activate, 480);
+    } else {
+      requestAnimationFrame(activate);
+    }
+  }
+
   function applyMood(mood, save = true) {
     const valid = ['morning', 'dusk', 'night'].includes(mood) ? mood : 'morning';
     document.documentElement.setAttribute('data-mood', valid);
+    syncSeaBackdrop(valid, !save);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
       meta.setAttribute('content', valid === 'night' ? '#101724' : (valid === 'dusk' ? '#f4e6d8' : '#f6f1e7'));
@@ -657,7 +730,7 @@
       <div class="li-drape is-left" aria-hidden="true"></div>
       <div class="li-drape is-right" aria-hidden="true"></div>
       <div class="li-emblem" aria-hidden="true">
-        <span class="li-seal"><span class="logo-mark-icon"></span></span>
+        <span class="li-cafe-motion"></span>
         <div class="li-vert">
           <span class="li-vtitle">絵空事</span>
           <span class="li-rule"></span>
@@ -736,14 +809,14 @@
     beatTimer = setTimeout(() => {
       beatDone = true;
       tryPart();
-    }, 1520);
+    }, 1820);
 
-    // 弱网安全兜底：最长 2.4 秒必掀幕，绝不卡屏
+    // 弱网安全兜底：最长 2.7 秒必掀幕，绝不卡屏
     capTimer = setTimeout(() => {
       beatDone = true;
       homeReady = true;
       tryPart();
-    }, 2400);
+    }, 2700);
 
     siteIntroCtrl = {
       el: intro,
@@ -5436,6 +5509,24 @@
     shell.innerHTML = `
       <div class="bg-stage" aria-hidden="true">
         <div class="bg-photo" id="bgPhoto"></div>
+        <div class="bg-sea-layers" id="bgSeaLayers">
+          <picture class="sea-layer" data-sea-key="morning">
+            <source media="(max-aspect-ratio: 1/1)" data-srcset="/media/shore/morning-phone.webp">
+            <img data-src="/media/shore/morning.webp" alt="" decoding="async">
+          </picture>
+          <picture class="sea-layer" data-sea-key="noon">
+            <source media="(max-aspect-ratio: 1/1)" data-srcset="/media/shore/noon-phone.webp">
+            <img data-src="/media/shore/noon.webp" alt="" decoding="async">
+          </picture>
+          <picture class="sea-layer" data-sea-key="dusk">
+            <source media="(max-aspect-ratio: 1/1)" data-srcset="/media/shore/dusk-phone.webp">
+            <img data-src="/media/shore/dusk.webp" alt="" decoding="async">
+          </picture>
+          <picture class="sea-layer" data-sea-key="night">
+            <source media="(max-aspect-ratio: 1/1)" data-srcset="/media/shore/night-phone.webp">
+            <img data-src="/media/shore/night.webp" alt="" decoding="async">
+          </picture>
+        </div>
         <div class="bg-wash"></div>
         <div class="bg-komorebi">
           <span class="sun-shaft s1"></span>

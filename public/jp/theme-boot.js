@@ -6,6 +6,9 @@
     var mood = localStorage.getItem('daydream-jp-mood') || 'morning';
     if (mood !== 'morning' && mood !== 'dusk' && mood !== 'night') mood = 'morning';
     html.setAttribute('data-mood', mood);
+    var hr = new Date().getHours();
+    if (mood === 'morning' && hr >= 10 && hr < 16) html.setAttribute('data-sea', 'noon');
+    else html.removeAttribute('data-sea');
     html.setAttribute('data-font', localStorage.getItem('daydream-jp-font') || '2');
     html.setAttribute('data-lead', localStorage.getItem('daydream-jp-lead') || 'normal');
     var tc = mood === 'night' ? '#0b101b' : (mood === 'dusk' ? '#f4e6d8' : '#f7f3eb');

@@ -143,6 +143,8 @@ body {
   margin: 0;
   min-height: 100vh;
   overflow-x: clip;
+  isolation: isolate;
+  background: transparent;
   font-family: var(--font-sans);
   font-size: 15px;
   line-height: 1.7;
@@ -154,8 +156,13 @@ button, input, textarea { font: inherit; color: inherit; }
 img { max-width: 100%; display: block; }
 
 /* ============================================================================
-   1. 背景氛围舞台：定制壁纸 + 木漏れ日日光柱 + 微尘粒子 + 和纸肌理
+   1. 背景氛围舞台：汐凪岛四时海景（横竖屏自适应 + 1s 平滑淡入淡出）+ 居中护眼和纸遮罩
    ============================================================================ */
+:root { --sea-paper: 246, 241, 231; }
+html[data-mood="dusk"] { --sea-paper: 244, 230, 216; }
+html[data-mood="night"] { --sea-paper: 16, 23, 36; }
+html[data-mood="morning"][data-sea="noon"] { --sea-paper: 239, 246, 245; }
+
 .bg-stage {
   position: fixed;
   inset: 0;
@@ -165,57 +172,77 @@ img { max-width: 100%; display: block; }
   background: var(--bg);
 }
 .bg-photo {
+  display: none;
+}
+.bg-sea-layers {
   position: absolute;
-  inset: -4%;
-  background: url("/media/wallpaper-jp.jpg") center / cover no-repeat;
-  opacity: var(--photo-opacity);
-  filter: var(--photo-filter);
-  transform: scale(1.04);
-  transition: filter 640ms var(--ease-silk), opacity 640ms var(--ease-silk), transform 1200ms var(--ease-silk);
+  inset: 0;
+  z-index: 0;
 }
-body.is-landing .bg-photo {
+.bg-sea-layers .sea-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity 1050ms ease-in-out;
+}
+.bg-sea-layers .sea-layer.is-last {
   opacity: 1;
-  filter: brightness(1.01) saturate(1.06) contrast(1.02);
-  transform: translate3d(var(--lx, 0px), var(--ly, 0px), 0) scale(1.045);
-  transition: filter 640ms var(--ease-silk), opacity 640ms var(--ease-silk), transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 1;
 }
-html[data-mood="dusk"] body.is-landing .bg-photo {
-  filter: sepia(0.22) saturate(1.22) brightness(0.92) hue-rotate(-9deg) contrast(1.03);
+.bg-sea-layers .sea-layer.is-active {
+  opacity: 1;
+  z-index: 2;
 }
-html[data-mood="night"] body.is-landing .bg-photo {
-  opacity: 0.92;
-  filter: brightness(0.46) saturate(0.88) hue-rotate(16deg) contrast(1.12);
+.bg-sea-layers img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: 89% 50%;
+}
+@media (max-aspect-ratio: 1/1) {
+  .bg-sea-layers img { object-position: center; }
 }
 .bg-wash {
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(120% 85% at 12% 8%, var(--bg-wash-2) 0%, transparent 56%),
-    linear-gradient(180deg, var(--bg-wash-1) 0%, var(--bg-wash-1) 100%);
-  transition: opacity 560ms var(--ease-silk), background 560ms var(--ease-silk);
+  z-index: 3;
+  /* 两侧透出海面光影与波浪，纸色集中在中央内容后方保证舒适阅读 */
+  background: linear-gradient(
+    90deg,
+    rgba(var(--sea-paper), 0.29),
+    rgba(var(--sea-paper), 0.49) 14%,
+    rgba(var(--sea-paper), 0.78) 37%,
+    rgba(var(--sea-paper), 0.78) 63%,
+    rgba(var(--sea-paper), 0.49) 86%,
+    rgba(var(--sea-paper), 0.29)
+  );
+  transition: opacity 560ms var(--ease-silk), background 640ms var(--ease-silk);
 }
-body.is-landing .bg-wash {
-  background:
-    radial-gradient(58% 68% at 24% 48%, rgba(252, 248, 240, 0.44) 0%, rgba(252, 248, 240, 0.14) 54%, rgba(24, 52, 74, 0.06) 100%);
-}
-html[data-mood="dusk"] body.is-landing .bg-wash {
-  background:
-    radial-gradient(58% 68% at 24% 48%, rgba(250, 232, 212, 0.38) 0%, rgba(235, 180, 140, 0.12) 56%, rgba(44, 24, 18, 0.16) 100%);
-}
-html[data-mood="night"] body.is-landing .bg-wash {
-  background:
-    radial-gradient(62% 72% at 24% 48%, rgba(12, 20, 36, 0.56) 0%, rgba(12, 20, 36, 0.24) 58%, rgba(8, 13, 24, 0.46) 100%);
+@media (max-aspect-ratio: 1/1) {
+  .bg-wash {
+    background: linear-gradient(
+      180deg,
+      rgba(var(--sea-paper), 0.48),
+      rgba(var(--sea-paper), 0.65) 40%,
+      rgba(var(--sea-paper), 0.40) 90%
+    );
+  }
 }
 
-/* 木漏れ日（改用纯渐变软边替代大面积 filter: blur(28px)，视觉同等柔和且零 GPU 模糊开销） */
+/* 木漏れ日（轻度点缀，把视觉主角让给汐凪岛四时海景） */
 .bg-komorebi {
   position: absolute;
   inset: 0;
+  z-index: 4;
   overflow: hidden;
-  opacity: 0.48;
+  opacity: 0.08;
   contain: strict;
 }
-html[data-mood="night"] .bg-komorebi { opacity: 0.14; }
+html[data-mood="night"] .bg-komorebi { opacity: 0.05; }
 .sun-shaft {
   position: absolute;
   top: -18%;
@@ -238,15 +265,22 @@ html[data-mood="night"] .bg-komorebi { opacity: 0.14; }
 .bg-particles {
   position: absolute;
   inset: 0;
+  z-index: 5;
   width: 100%;
   height: 100%;
+  opacity: 0.18;
 }
 .bg-paper-grain {
   position: absolute;
   inset: 0;
-  opacity: 0.035;
+  z-index: 6;
+  opacity: 0.018;
   background-image: radial-gradient(var(--ink) 0.6px, transparent 0.6px);
   background-size: 6px 6px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bg-sea-layers .sea-layer { transition: none; }
+  .bg-komorebi, .bg-particles { display: none; }
 }
 
 /* 顶部阅读进度条 */
@@ -314,16 +348,16 @@ html[data-mood="night"] .bg-komorebi { opacity: 0.14; }
 }
 .logo-mask-full {
   display: inline-block;
-  width: 148px;
-  height: 122px;
-  background-color: var(--logo-ink);
-  -webkit-mask: url("/media/logo-mask.png") center / contain no-repeat;
-  mask: url("/media/logo-mask.png") center / contain no-repeat;
-  transition: background-color 360ms var(--ease-silk);
+  width: 182px;
+  height: 156px;
+  background: transparent url("/media/cafe/cafe-red.svg") center / contain no-repeat;
+}
+html[data-mood="night"] .logo-mask-full {
+  background-image: url("/media/cafe/cafe-gold.svg");
 }
 .curtain-logo {
-  width: 132px;
-  height: 108px;
+  width: 182px;
+  height: 156px;
 }
 .curtain-jp {
   writing-mode: horizontal-tb;
@@ -888,6 +922,20 @@ html[data-mood="night"] .li-drape.is-right { box-shadow: inset 18px 0 36px rgba(
 .landing-intro.is-parting .li-emblem {
   opacity: 0;
   transform: translateY(-14px) scale(1.03);
+}
+.li-cafe-motion {
+  display: block;
+  width: clamp(164px, 40vw, 224px);
+  aspect-ratio: 7 / 6;
+  background: transparent url("/media/cafe/cafe-red.svg") center / contain no-repeat;
+  opacity: 0;
+  transform: scale(0.92);
+}
+html[data-mood="night"] .li-cafe-motion {
+  background-image: url("/media/cafe/cafe-gold.svg");
+}
+.landing-intro.is-playing .li-cafe-motion {
+  animation: liSealIn 680ms var(--ease-silk) 60ms forwards;
 }
 .li-seal {
   width: 54px;
@@ -3129,15 +3177,17 @@ html[data-mood="night"] .qcl-item.is-prologue {
 .vinyl-wrap.is-playing .vinyl-disc { animation: spinDisc 6s linear infinite; }
 .vinyl-wrap.is-buffering .vinyl-disc { animation: spinDisc 14s linear infinite; opacity: 0.92; }
 .vinyl-label {
-  width: 30px; height: 30px; border-radius: 50%;
+  width: 34px; height: 34px; border-radius: 50%;
   background: linear-gradient(135deg, #fffdf8, #f2e8d6);
   border: 1.5px solid var(--warm);
   display: grid; place-items: center;
 }
 .vinyl-cat {
-  width: 21px;
-  height: 21px;
-  background-color: #b5282c;
+  width: 26px;
+  height: 26px;
+  -webkit-mask: none;
+  mask: none;
+  background: transparent url("/media/cafe/cat-red.svg") center / contain no-repeat;
 }
 .hero-greeting .greet-cat {
   width: 20px;

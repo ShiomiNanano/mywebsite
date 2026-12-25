@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="235 12 293 376" width="293" height="376" fill="#b5282c" role="img" aria-label="Daydream Café · 睡在咖啡杯里的小猫">
+<title>Daydream Café · 一杯好梦</title>
+<style>
+.dd-head{transform-origin:385px 219px;animation:ddBreathe 8s ease-in-out infinite}
+.dd-ear{transform-origin:405px 188px;animation:ddEar 8s ease-in-out infinite}
+.dd-curl{transform-origin:378px 219px;animation:ddCurl 8s ease-in-out infinite}
+.dd-tag{transform-origin:382.5px 232px;animation:ddSwing 8s ease-in-out infinite}
+.dd-z{animation:ddDream 4s infinite;transform-box:fill-box;transform-origin:center}
+.dd-z1{animation-delay:-.94s}
+.dd-z2{animation-delay:-.42s}
+.dd-z3{animation-delay:-3.89s}
+@keyframes ddBreathe{
+ 0%,48%,100%{transform:scale(1)}
+ 20%{transform:translate(-.8px,-2.3px) rotate(-2.2deg) scale(1.022,1.046)}
+ 71%{transform:translate(.4px,-2.8px) rotate(1.85deg) scale(1.025,1.05)}
+ 88%{transform:translate(0,.4px) rotate(-.65deg) scale(.999,.99)}
+}
+@keyframes ddEar{
+ 0%,29%,37%,75%,83%,100%{transform:rotate(0)}
+ 31%,77%{transform:rotate(16deg)}
+ 33%,79%{transform:rotate(-5deg)}
+ 35%,81%{transform:rotate(6deg)}
+}
+@keyframes ddCurl{
+ 0%,48%,100%{transform:rotate(0)}
+ 20%,70%{transform:rotate(4.8deg) scale(1.025,1.035)}
+ 84%{transform:rotate(-2deg)}
+}
+@keyframes ddSwing{
+ 0%,100%{transform:rotate(0)}
+ 12%{transform:rotate(-8deg)}
+ 25%{transform:rotate(6deg)}
+ 38%{transform:rotate(-3deg)}
+ 50%{transform:rotate(1deg)}
+ 66%{transform:rotate(-4deg)}
+ 78%{transform:rotate(12deg)}
+ 87%{transform:rotate(-7deg)}
+ 95%{transform:rotate(2.5deg)}
+}
+@keyframes ddDream{
+ 0%,100%{opacity:1;transform:translate(0,0) rotate(0) scale(1);animation-timing-function:ease-in-out}
+ 27%{opacity:.98;transform:translate(2px,-4px) rotate(2deg) scale(1.035);animation-timing-function:ease-in}
+ 54%{opacity:0;transform:translate(-3px,-18px) rotate(-6deg) scale(1.11)}
+ 55%{opacity:0;transform:translate(1px,7px) rotate(4deg) scale(.64);animation-timing-function:ease-out}
+ 78%{opacity:.96;transform:translate(0,1px) rotate(-2deg) scale(.97);animation-timing-function:ease-out}
+}
+@media(max-width:280px){
+ .dd-label{transform-origin:382.5px 253px;transform:scale(1.19)}
+ .dd-tag path:first-child{stroke-width:2.65px}
+ .dd-head path[stroke-width], .dd-curl path{stroke-width:2.6px}
+}
+@media(prefers-reduced-motion:reduce){.dd-head,.dd-ear,.dd-tag,.dd-z,.dd-curl{animation:none}}
+</style>
+<defs>
+ <mask id="dd-coffee" maskUnits="userSpaceOnUse" x="268" y="151" width="220" height="96">
+  <rect x="268" y="151" width="220" height="96" fill="white"/>
+  <g fill="black">
+   <path fill-rule="evenodd" d="M286 202a90.5 26.8 0 1 0 181 0a90.5 26.8 0 1 0 -181 0M293.1 202a83.4 24.4 0 1 0 166.8 0a83.4 24.4 0 1 0 -166.8 0"/>
+   <g class="dd-curl" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke="black">
+    <path stroke-width="1.85" d="M337.2 197.6C341 214.3 356.4 220.7 377.8 220.6Q381.7 220.3 381.6 218.4C381.4 213.2 371.3 215.4 363.8 213.8Q360.1 213.2 356.3 212.3Q359.2 207.6 354.5 202.6"/>
+   </g>
+   <g class="dd-head">
+    <path d="M376.1 187.2Q382.2 175 384.3 175.1Q387.1 175 389.6 185.8L404 188.9L413.7 183L416 199 405 212 376 211Z" fill="white"/>
+    <g stroke="black" stroke-linecap="round" stroke-linejoin="round" fill="none">
+     <path stroke-width="2.19" d="M370.8 213.1C361.7 205.3 367.1 194.6 376.1 187.2C379.3 181.4 382.2 175.1 384.3 175.1Q387.3 175.3 389.6 185.8Q397 186 404.1 188.9"/>
+     <g class="dd-ear">
+      <path fill="white" stroke="white" stroke-width="3.7" d="M405.1 189L413.9 183.8 415.7 197.4Z"/>
+      <path stroke-width="2.05" d="M404 188.9Q411.2 181.7 413.7 182.9Q416.6 184.3 416.2 198.5"/>
+     </g>
+     <path stroke-width="1.97" d="M371.6 201.25Q374 205.8 379.6 204.1M393.9 206.4Q398.2 211.4 404.2 207.6"/>
+     <path stroke-width="1.62" d="M365.3 206.8Q361.6 205.4 360.1 206.5M366.2 209.5Q362.1 208.2 359.1 209.7M397.1 216Q402 215.6 406.4 217.9M396.8 218.1Q401.2 219 403.3 221.9"/>
+    </g>
+    <path d="M382.3 209.6C381.2 207.4 383.8 207.3 385.7 208.5Q389.4 211.1 385 211.4Q383 211.6 382.3 209.6Z"/>
+   </g>
+   <path stroke="white" stroke-width="4" fill="white" d="M379.7 226.6L386.3 221.6L394.7 221.8L399.4 225.4L397.1 230.6L380.6 232Z"/>
+   <path fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M382.8 219.9Q393.2 214.7 395.6 225Q378.2 221.6 382.45 232.1"/>
+  </g>
+ </mask>
+</defs>
+<g fill="none" stroke="#b5282c" stroke-linecap="round" stroke-linejoin="round" stroke-width="10">
+ <path d="M309.5 297.1C277 302.9 255.6 315.1 255.6 330.5C255.6 352.6 309.9 369.5 376.7 369.5S497.6 352.6 497.6 330.5C497.6 315.1 475.6 302.6 443.9 297.4"/>
+ <path d="M473.3 213.7C492.4 213.6 507 224.2 506 241.6C504.5 264.6 483.8 276.8 458.6 274"/>
+ <path d="M280 202.1C279.6 257.4 310.5 326.9 376.8 326.9C443 326.9 473.8 257 473.1 202.1"/>
+</g>
+<ellipse mask="url(#dd-coffee)" cx="376.55" cy="202.1" rx="101.55" ry="36.4"/>
+<g class="dd-tag">
+ <path d="M382.5 231.8V256" stroke="#b5282c" stroke-width="1.8"/>
+ <path class="dd-label" fill-rule="evenodd" d="M375.35 259Q375.35 257.5 376.8 256.6L381.1 253.4Q382.5 252.5 384 253.4L388.7 256.6Q389.8 257.5 389.8 259V273.8Q389.8 276 387.6 276H377.5Q375.35 276 375.35 273.8Z M378.7 260.65H386.7V262.55L382.55 272.1H380.05L384.35 262.85H378.7Z"/>
+</g>
+<g transform="translate(350 135)"><g class="dd-z dd-z1"><path fill-rule="evenodd" d="M 11.57 1.89 C 10.87 3.02, 12.59 4.32, 17 5.99 C 18.93 6.72, 20.87 7.64, 21.33 8.04 C 21.79 8.44, 19.36 9.25, 15.94 9.85 C 12.53 10.46, 8.66 11.64, 7.36 12.5 C 4.83 14.16, 4.29 16.44, 6.16 17.6 C 8.13 18.82, 29.1 22.65, 29.58 21.87 C 29.83 21.47, 29.68 20.92, 29.26 20.66 C 28.55 20.22, 20.71 18.16, 13.75 16.59 C 12.24 16.24, 11 15.56, 11 15.07 C 11 14.59, 13.36 13.87, 16.25 13.48 C 19.14 13.1, 22.96 12.18, 24.75 11.44 C 26.54 10.7, 28 9.41, 28 8.57 C 28 7.73, 26.99 6.4, 25.75 5.61 C 24.51 4.82, 21.06 3.46, 18.07 2.58 C 15.08 1.71, 12.52 1, 12.38 1 C 12.23 1, 11.87 1.4, 11.57 1.89"/></g></g>
+<g transform="translate(381 91)"><g class="dd-z dd-z2"><path fill-rule="evenodd" d="M 21.5 3.7 C 16.33 4.9, 6.76 8.07, 3.97 9.52 C 1.71 10.69, 0.96 11.7, 1.19 13.31 C 1.6 16.2, 4.99 16.63, 10.32 14.46 C 12.62 13.53, 15.79 12.38, 17.37 11.92 C 20.03 11.13, 20.13 11.2, 18.77 12.78 C 12.48 20.09, 7.38 27.14, 5.79 30.75 C 4.16 34.42, 4.08 35.39, 5.2 37.72 C 5.99 39.36, 7.75 40.79, 9.68 41.34 C 12.33 42.1, 13.93 41.74, 19.18 39.2 C 26.05 35.89, 48.09 20.27, 48.76 18.25 C 49.91 14.74, 44.93 16.59, 30.78 24.93 C 22.32 29.92, 14.84 34, 14.17 34 C 11.96 34, 15.72 28.35, 24.54 18.43 C 29.19 13.19, 33 8.12, 33 7.15 C 33 6.19, 32.46 4.86, 31.8 4.2 C 30.63 3.02, 25.48 2.77, 21.5 3.7"/></g></g>
+<g transform="translate(324 36)"><g class="dd-z dd-z3"><path fill-rule="evenodd" d="M 22.32 10.98 C 7.09 13.39, 6.09 13.7, 4.82 16.49 C 3.94 18.42, 4.06 19.44, 5.38 21.46 C 7.5 24.7, 11.84 24.8, 24.13 21.92 C 29.01 20.77, 33.47 19.99, 34.05 20.18 C 34.63 20.38, 32.17 22.69, 28.59 25.32 C 20.86 31, 7.42 44.29, 5.34 48.32 C 2.17 54.44, 3.94 60.79, 9.55 63.45 C 16.43 66.72, 24.84 64.64, 48.01 53.95 C 55.43 50.53, 65.1 46.26, 69.5 44.46 C 75.37 42.07, 77.58 40.66, 77.81 39.19 C 78.52 34.55, 71.94 35.68, 49.38 44.07 C 23.13 53.84, 17 55.56, 17 53.16 C 17 51.7, 30.1 39.7, 42.7 29.62 C 49.42 24.25, 55.19 18.99, 55.52 17.93 C 58.22 9.42, 46.98 7.07, 22.32 10.98"/></g></g>
+
+</svg>

@@ -4,62 +4,363 @@
    严格使用站内 CSS 变量，完美适配「朝 / 夕 / 夜」三套主题。
    ============================================================================ */
 
-/* ---------- 游艺角主页：主推卡双入口按钮 + 段位榜 + 轻游戏杯垫卡 ---------- */
-.game-hero-card.is-dual:hover .gh-cta {
-  transform: none;
-  filter: none;
-}
-.gh-actions {
+/* ---------- 游艺角主页：幻梦牌 方案 B「三联塔罗牌门 · 沉浸展柜」 ---------- */
+.dc-showcase {
   display: flex;
   flex-direction: column;
-  gap: 9px;
-  min-width: 162px;
+  gap: 16px;
+  padding: 20px 22px 22px;
+  border-radius: var(--r-lg, 24px);
+  background: var(--surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-md);
 }
-.gh-actions .gh-cta {
+
+.dc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.dc-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dc-diamond {
+  font-size: 13px;
+  color: var(--warm);
+}
+
+.dc-brand h2 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.1;
+}
+
+.dc-brand h2 a {
+  color: var(--ink);
+  text-decoration: none;
+  transition: color 200ms ease;
+}
+
+.dc-brand h2 a:hover { color: var(--accent); }
+
+.dc-divider {
+  width: 1px;
+  height: 14px;
+  background: var(--line-strong);
+}
+
+.dc-en {
+  font-family: var(--font-serif);
+  font-size: 11px;
+  letter-spacing: 0.24em;
+  color: var(--ink-3);
+}
+
+.dc-rank-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-solid);
+  color: var(--ink-2);
+  font-family: var(--font-serif);
+  font-size: 12.5px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: transform 220ms var(--ease-spring), border-color 200ms ease, color 200ms ease, background 200ms ease;
+}
+
+.dc-rank-btn:hover,
+.dc-rank-btn.is-open {
+  border-color: var(--warm);
+  color: var(--ink);
+  background: var(--surface-hover);
+  transform: translateY(-1px);
+}
+
+.dc-rank-btn .dcr-ico { font-size: 12px; }
+
+.dc-rank-btn .dcr-count {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--warm-soft);
+  color: var(--warm);
+  letter-spacing: 0.04em;
+}
+
+.dc-rank-btn .dcr-caret {
+  font-size: 11px;
+  opacity: 0.7;
+  transition: transform 240ms var(--ease-spring);
+}
+
+.dc-rank-btn.is-open .dcr-caret { transform: rotate(180deg); }
+
+.dc-rank-tray {
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--surface-soft);
+  border: 1px dashed var(--line-strong);
+  animation: gpPopIn 240ms var(--ease-spring) both;
+}
+
+.dc-tarot-trio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  perspective: 1200px;
+}
+
+.dc-door {
+  position: relative;
+  display: block;
+  min-height: 296px;
+  border-radius: 18px;
+  overflow: hidden;
+  text-decoration: none;
+  color: #f8efd9;
+  isolation: isolate;
+  border: 1px solid rgba(235, 206, 146, 0.36);
+  box-shadow: 0 18px 36px -18px rgba(14, 18, 32, 0.56), inset 0 1px 0 rgba(255, 245, 222, 0.22);
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(0);
+  transform-style: preserve-3d;
+  transition: transform 260ms var(--ease-silk), box-shadow 300ms ease, border-color 260ms ease;
+}
+
+.dc-door:hover {
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-6px);
+  border-color: rgba(248, 222, 166, 0.78);
+  box-shadow: 0 26px 46px -16px rgba(10, 14, 28, 0.68), 0 0 22px -6px var(--door-glow, rgba(235, 202, 138, 0.4));
+}
+
+.dc-door-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  transition: transform 520ms var(--ease-silk), opacity 320ms ease;
+}
+
+.dc-door:hover .dc-door-bg { transform: scale(1.05); }
+
+/* 门 I · 经典段位：深海蓝金 + 卡背暗纹 */
+.dc-door.is-classic {
+  --door-glow: rgba(116, 180, 216, 0.48);
+  background: linear-gradient(155deg, #16243a 0%, #1d3352 52%, #131f33 100%);
+}
+.dc-door.is-classic .dc-door-bg {
+  background:
+    radial-gradient(85% 65% at 50% 34%, rgba(116, 180, 216, 0.24), transparent 68%),
+    radial-gradient(60% 50% at 50% 88%, rgba(232, 198, 132, 0.16), transparent 72%),
+    url("/media/card-back.webp") center / cover no-repeat;
+  opacity: 0.26;
+  mix-blend-mode: screen;
+}
+
+/* 门 II · 星愿茶话厅：烘焙焦糖暖灯 + 星月金茶 */
+.dc-door.is-tea {
+  --door-glow: rgba(234, 174, 108, 0.52);
+  background: linear-gradient(155deg, #34211c 0%, #4d3027 52%, #291916 100%);
+}
+.dc-door.is-tea .dc-door-bg {
+  background:
+    radial-gradient(78% 60% at 50% 30%, rgba(248, 198, 132, 0.28), transparent 66%),
+    radial-gradient(65% 50% at 50% 92%, rgba(204, 98, 76, 0.22), transparent 72%);
+}
+
+/* 门 III · 梦境远征：星海深紫 + 神龛水彩微光 + 彩卡虹晕 */
+.dc-door.is-rogue {
+  --door-glow: rgba(198, 148, 255, 0.52);
+  background: linear-gradient(155deg, #1c1532 0%, #301f49 52%, #161128 100%);
+}
+.dc-door.is-rogue .dc-door-bg {
+  background:
+    radial-gradient(75% 58% at 50% 34%, rgba(210, 152, 255, 0.26), transparent 66%),
+    radial-gradient(60% 48% at 24% 84%, rgba(102, 212, 232, 0.18), transparent 70%),
+    radial-gradient(56% 46% at 82% 82%, rgba(244, 132, 146, 0.2), transparent 70%),
+    url("/games/quality/img/rogue-shrine-banner.webp") center / cover no-repeat;
+  opacity: 0.34;
+}
+
+/* 悬停动态斜向箔光（随光标位置反射） */
+.dc-door-foil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle 150px at var(--mx, 50%) var(--my, 35%),
+    rgba(255, 245, 214, 0.24) 0%,
+    rgba(255, 232, 182, 0.06) 48%,
+    transparent 74%
+  );
+  transition: opacity 280ms ease;
+}
+
+.dc-door.is-rogue .dc-door-foil {
+  background: radial-gradient(
+    circle 170px at var(--mx, 50%) var(--my, 35%),
+    rgba(246, 206, 255, 0.28) 0%,
+    rgba(136, 224, 255, 0.12) 45%,
+    transparent 74%
+  );
+}
+
+.dc-door:hover .dc-door-foil { opacity: 1; }
+
+/* 内部古典塔罗双细金框 */
+.dc-door-frame {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  min-height: 296px;
+  padding: 18px 18px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  text-align: center;
+}
+
+.dc-door-frame::before {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  border-radius: 11px;
+  border: 1px solid rgba(240, 214, 158, 0.28);
+  pointer-events: none;
+  transition: border-color 260ms ease;
+}
+
+.dc-door:hover .dc-door-frame::before {
+  border-color: rgba(250, 226, 174, 0.56);
+}
+
+.dc-door-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.dc-roman {
+  font-family: var(--font-serif);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  padding-left: 0.2em;
+  color: #f2d598;
+}
+
+.dc-mode-en {
+  font-size: 9.5px;
+  letter-spacing: 0.28em;
+  padding-left: 0.28em;
+  color: rgba(248, 239, 217, 0.56);
+}
+
+.dc-emblem {
+  width: 116px;
+  height: 116px;
+  display: grid;
+  place-items: center;
+  color: #f3d79e;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.34));
+  transition: transform 360ms var(--ease-spring), filter 300ms ease;
+}
+
+.dc-door.is-classic .dc-emblem { color: #d9e8f8; }
+.dc-door.is-tea .dc-emblem { color: #f6d5a4; }
+.dc-door.is-rogue .dc-emblem { color: #e8ccff; }
+
+.dc-door:hover .dc-emblem {
+  transform: translateY(-4px) scale(1.06);
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.44)) drop-shadow(0 0 12px var(--door-glow));
+}
+
+.dc-emblem svg { width: 100%; height: 100%; display: block; }
+
+.dc-door-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.dc-door-name {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  padding-left: 0.14em;
+  color: #fff9eb;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.36);
+}
+
+.dc-door-sub {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  text-decoration: none;
-  padding: 11px 20px;
-  font-size: 14px;
+  min-width: 46px;
+  padding: 2px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: rgba(255, 246, 224, 0.84);
+  background: rgba(255, 250, 236, 0.08);
+  border: 1px solid rgba(244, 218, 166, 0.24);
+  transition: background 240ms ease, border-color 240ms ease, color 240ms ease;
 }
-.gh-actions .gh-cta:hover {
-  transform: translateY(-2px) scale(1.02);
-  filter: brightness(1.05);
+
+.dc-door-sub i {
+  font-style: normal;
+  transition: transform 240ms var(--ease-spring);
 }
-.gh-actions .gh-cta.is-tea {
-  background: var(--surface-solid);
-  color: var(--accent);
-  border: 1.4px solid var(--accent);
-  box-shadow: var(--shadow-sm);
+
+.dc-door:hover .dc-door-sub {
+  background: rgba(255, 248, 228, 0.18);
+  border-color: rgba(250, 226, 174, 0.56);
+  color: #fffdf6;
 }
-.gh-actions .gh-cta.is-tea:hover {
-  background: var(--accent);
-  color: #fffdf8;
-  filter: none;
-}
-.gh-actions .gh-cta.is-rogue {
-  background: var(--surface-solid);
-  color: var(--hanko, #c64b3e);
-  border: 1.4px solid var(--hanko, #c64b3e);
-  box-shadow: var(--shadow-sm);
-}
-.gh-actions .gh-cta.is-rogue:hover {
-  background: var(--hanko, #c64b3e);
-  color: #fffdf8;
-  filter: none;
-}
+
+.dc-door:hover .dc-door-sub i { transform: translateX(3px); }
+
 @media (max-width: 780px) {
-  .gh-actions {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-    width: 100%;
+  .dc-showcase { padding: 16px 14px 18px; }
+  .dc-tarot-trio {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(218px, 72vw);
+    gap: 12px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 4px;
+    scrollbar-width: none;
   }
-  .gh-actions .gh-cta {
-    padding: 10px 6px;
-    font-size: 12.5px;
-  }
+  .dc-tarot-trio::-webkit-scrollbar { display: none; }
+  .dc-door, .dc-door-frame { min-height: 266px; }
+  .dc-door { scroll-snap-align: center; }
+  .dc-emblem { width: 98px; height: 98px; }
+  .dc-door-name { font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dc-door, .dc-door-bg, .dc-emblem { transition: none; }
 }
 
 .gp-hero-wrap {

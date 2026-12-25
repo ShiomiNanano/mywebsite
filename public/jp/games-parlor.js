@@ -114,9 +114,15 @@
   }
 
   function tierBoardHtml(tops, esc) {
-    if (!tops || !tops.length) return '';
+    if (!tops || !tops.length) {
+      return `
+        <div class="dc-rank-tray" id="dcRankTray" hidden>
+          <div class="gp-mini-empty">段位风云榜虚位以待 · 打一局经典段位即可留名</div>
+        </div>
+      `;
+    }
     return `
-      <div class="gp-hero-ranks">
+      <div class="dc-rank-tray" id="dcRankTray" hidden>
         <div class="gp-mini-rank-title">
           <span>段位风云榜 · TOP ${Math.min(6, tops.length)}</span>
           <span>七段位冲榜制</span>
@@ -214,30 +220,104 @@
         </div>
 
         <div class="games-layout">
-          <!-- 主推游戏：幻梦牌 · Dream Card（双入口直达：经典段位 / 星愿茶话厅） -->
-          <article class="game-hero-card is-dual stagger" style="--i:0">
-            <a class="gh-deck" href="${qualityBase}" aria-label="进入幻梦牌经典段位">
-              <span class="gh-card-back c1"></span>
-              <span class="gh-card-back c2"></span>
-            </a>
-            <div class="gh-body">
-              <div class="gh-badges">
-                <span class="gh-featured-tag">★ 咖啡馆主推</span>
-                <span class="gh-sub-tag">和纸塔罗牌桌</span>
-                <span class="gh-sub-tag">经典 · 茶话厅 · 远征</span>
+          <!-- 主推游戏：幻梦牌 · 方案 B「三联塔罗牌门 · 沉浸展柜」 -->
+          <section class="dc-showcase stagger" style="--i:0" aria-label="幻梦牌入口展柜">
+            <header class="dc-head">
+              <div class="dc-brand">
+                <span class="dc-diamond" aria-hidden="true">✦</span>
+                <h2><a href="${qualityBase}">幻梦牌</a></h2>
+                <span class="dc-divider" aria-hidden="true"></span>
+                <span class="dc-en">DREAM CARD</span>
               </div>
-              <h2 class="gh-title"><a href="${qualityBase}">幻梦牌 <span class="gh-en">Dream Card</span></a></h2>
-              <p class="gh-desc">
-                专属于白日梦咖啡馆的原创双人心理博弈卡牌。支持七段位 AI 冲榜、与 8 位小说茶客对坐「星愿茶话厅」，以及全新 64 张牌池肉鸽「梦境远征」。
-              </p>
-            </div>
-            <div class="gh-actions">
-              <a class="gh-cta is-classic" href="${qualityBase}">经典段位 →</a>
-              <a class="gh-cta is-tea" href="${qualityBase}?mode=tea">✦ 星愿茶话厅 →</a>
-              <a class="gh-cta is-rogue" href="${qualityBase}?mode=rogue">✦ 梦境远征 →</a>
-            </div>
+              <button type="button" class="dc-rank-btn" id="dcRankToggle" aria-expanded="false" aria-controls="dcRankTray">
+                <span class="dcr-ico" aria-hidden="true">👑</span>
+                <span>段位榜</span>
+                ${rankTops.length ? `<span class="dcr-count">TOP ${Math.min(6, rankTops.length)}</span>` : ''}
+                <span class="dcr-caret" aria-hidden="true">▾</span>
+              </button>
+            </header>
+
             ${tierBoardHtml(rankTops, esc)}
-          </article>
+
+            <div class="dc-tarot-trio" id="dcTarotTrio">
+              <!-- I · 经典段位 -->
+              <a class="dc-door is-classic" href="${qualityBase}" aria-label="进入幻梦牌 · 经典段位">
+                <span class="dc-door-bg" aria-hidden="true"></span>
+                <span class="dc-door-foil" aria-hidden="true"></span>
+                <div class="dc-door-frame">
+                  <div class="dc-door-top">
+                    <span class="dc-roman">I</span>
+                    <span class="dc-mode-en">CLASSIC</span>
+                  </div>
+                  <div class="dc-emblem" aria-hidden="true">
+                    <svg viewBox="0 0 120 120" fill="none">
+                      <circle cx="60" cy="60" r="44" stroke="currentColor" stroke-width="0.9" stroke-dasharray="2.5 4" opacity="0.48"/>
+                      <circle cx="60" cy="60" r="34" stroke="currentColor" stroke-width="1" opacity="0.32"/>
+                      <rect x="36" y="34" width="32" height="46" rx="4.5" transform="rotate(-13 52 57)" stroke="currentColor" stroke-width="1.45" fill="rgba(232,202,138,0.08)"/>
+                      <rect x="52" y="38" width="32" height="46" rx="4.5" transform="rotate(11 68 61)" stroke="currentColor" stroke-width="1.5" fill="rgba(116,180,216,0.14)"/>
+                      <path d="M68 50l2.8 6.2 6.4 2.4-6.4 2.4-2.8 6.2-2.8-6.2-6.4-2.4 6.4-2.4z" fill="currentColor" opacity="0.92"/>
+                      <path d="M60 15l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="currentColor" opacity="0.72"/>
+                    </svg>
+                  </div>
+                  <div class="dc-door-foot">
+                    <span class="dc-door-name">经典段位</span>
+                    <span class="dc-door-sub" aria-hidden="true"><i>→</i></span>
+                  </div>
+                </div>
+              </a>
+
+              <!-- II · 星愿茶话厅 -->
+              <a class="dc-door is-tea" href="${qualityBase}?mode=tea" aria-label="进入幻梦牌 · 星愿茶话厅">
+                <span class="dc-door-bg" aria-hidden="true"></span>
+                <span class="dc-door-foil" aria-hidden="true"></span>
+                <div class="dc-door-frame">
+                  <div class="dc-door-top">
+                    <span class="dc-roman">II</span>
+                    <span class="dc-mode-en">SALON</span>
+                  </div>
+                  <div class="dc-emblem" aria-hidden="true">
+                    <svg viewBox="0 0 120 120" fill="none">
+                      <circle cx="60" cy="60" r="44" stroke="currentColor" stroke-width="0.9" stroke-dasharray="2.5 4" opacity="0.45"/>
+                      <path d="M47 44c0-5 4-6 4-11M59 42c0-5 4-6 4-11M71 45c0-4 3-5 3-9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity="0.78"/>
+                      <path d="M35 53h44v10a22 22 0 0 1-22 22h0a22 22 0 0 1-22-22V53Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" fill="rgba(255,214,158,0.16)"/>
+                      <path d="M79 56.5h7.5a7 7 0 0 1 0 14H77.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                      <path d="M29 90.5h56" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                      <path d="M39 95h36" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" opacity="0.52"/>
+                    </svg>
+                  </div>
+                  <div class="dc-door-foot">
+                    <span class="dc-door-name">星愿茶话厅</span>
+                    <span class="dc-door-sub" aria-hidden="true"><i>→</i></span>
+                  </div>
+                </div>
+              </a>
+
+              <!-- III · 梦境远征 -->
+              <a class="dc-door is-rogue" href="${qualityBase}?mode=rogue" aria-label="进入幻梦牌 · 梦境远征">
+                <span class="dc-door-bg" aria-hidden="true"></span>
+                <span class="dc-door-foil" aria-hidden="true"></span>
+                <div class="dc-door-frame">
+                  <div class="dc-door-top">
+                    <span class="dc-roman">III</span>
+                    <span class="dc-mode-en">EXPEDITION</span>
+                  </div>
+                  <div class="dc-emblem" aria-hidden="true">
+                    <svg viewBox="0 0 120 120" fill="none">
+                      <circle cx="60" cy="60" r="44" stroke="currentColor" stroke-width="0.9" stroke-dasharray="2.5 4" opacity="0.46"/>
+                      <path d="M60 22C62.4 43.2 76.8 57.6 98 60C76.8 62.4 62.4 76.8 60 98C57.6 76.8 43.2 62.4 22 60C43.2 57.6 57.6 43.2 60 22Z" fill="rgba(226,188,255,0.22)" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/>
+                      <path d="M60 40C61.3 51.2 68.8 58.7 80 60C68.8 61.3 61.3 68.8 60 80C58.7 68.8 51.2 61.3 40 60C51.2 58.7 58.7 51.2 60 40Z" fill="currentColor" opacity="0.88"/>
+                      <path d="M84 31c.7 3.6 2.9 5.8 6.5 6.5-3.6.7-5.8 2.9-6.5 6.5-.7-3.6-2.9-5.8-6.5-6.5 3.6-.7 5.8-2.9 6.5-6.5Z" fill="currentColor" opacity="0.78"/>
+                      <circle cx="35" cy="83" r="1.8" fill="currentColor" opacity="0.65"/>
+                    </svg>
+                  </div>
+                  <div class="dc-door-foot">
+                    <span class="dc-door-name">梦境远征</span>
+                    <span class="dc-door-sub" aria-hidden="true"><i>→</i></span>
+                  </div>
+                </div>
+              </a>
+            </div>
+          </section>
 
           <!-- 下方两列轻休闲小游戏：直接站内平滑进出 -->
           <div class="games-sub-grid">
@@ -275,7 +355,49 @@
       </div>
     `;
 
-    return { html, navKey: 'games' };
+    return {
+      html,
+      navKey: 'games',
+      bind() {
+        const rankBtn = document.getElementById('dcRankToggle');
+        const rankTray = document.getElementById('dcRankTray');
+        if (rankBtn && rankTray) {
+          rankBtn.addEventListener('click', () => {
+            const open = rankTray.hidden;
+            rankTray.hidden = !open;
+            rankBtn.setAttribute('aria-expanded', String(open));
+            rankBtn.classList.toggle('is-open', open);
+            if (window.CafeSFX) window.CafeSFX.play('paperPeek');
+          });
+        }
+
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const fine = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
+        document.querySelectorAll('#dcTarotTrio .dc-door').forEach(door => {
+          door.addEventListener('click', () => {
+            if (window.CafeSFX) window.CafeSFX.play('cardPick');
+          });
+          if (reduced || !fine) return;
+          door.addEventListener('pointermove', e => {
+            const r = door.getBoundingClientRect();
+            const px = (e.clientX - r.left) / Math.max(1, r.width);
+            const py = (e.clientY - r.top) / Math.max(1, r.height);
+            const rx = (0.5 - py) * 9;
+            const ry = (px - 0.5) * 11;
+            door.style.setProperty('--rx', rx.toFixed(2) + 'deg');
+            door.style.setProperty('--ry', ry.toFixed(2) + 'deg');
+            door.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
+            door.style.setProperty('--my', (py * 100).toFixed(1) + '%');
+          });
+          door.addEventListener('pointerleave', () => {
+            door.style.removeProperty('--rx');
+            door.style.removeProperty('--ry');
+            door.style.removeProperty('--mx');
+            door.style.removeProperty('--my');
+          });
+        });
+      },
+    };
   }
 
   /* ==========================================================================

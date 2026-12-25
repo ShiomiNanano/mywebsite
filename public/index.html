@@ -22,14 +22,15 @@
   <meta property="og:url" content="https://daydream7.pages.dev/">
   <meta name="twitter:card" content="summary">
 
-  <script src="/jp/theme-boot.js?v=20261209"></script>
+  <script src="/jp/theme-boot.js?v=20261225a"></script>
 
   <style>
     /* 首屏即时纸面开屏：完整版咖啡猫 + Daydream Café 徽章与丝带流光细线，HTML 到达即刻呈现 */
     html, body { margin: 0; padding: 0; min-height: 100%; }
-    html[data-mood="morning"] body { background: #f6f1e7; color: #24303c; }
-    html[data-mood="dusk"] body { background: #f4e6d8; color: #362721; }
-    html[data-mood="night"] body { background: #0c121e; color: #e6ecf5; }
+    html[data-mood="morning"] { background: #f6f1e7; color: #24303c; }
+    html[data-mood="dusk"] { background: #f4e6d8; color: #362721; }
+    html[data-mood="night"] { background: #0c121e; color: #e6ecf5; }
+    body { background: transparent; }
     #jpBoot {
       min-height: 100vh;
       display: flex;
@@ -68,20 +69,16 @@
     #jpBootEmblem {
       position: relative;
       display: block;
-      width: clamp(148px, 36vw, 188px);
-      height: clamp(122px, 30vw, 155px);
-      background-image: linear-gradient(112deg, #b5282c 0%, #b5282c 38%, #eb8f84 50%, #b5282c 62%, #b5282c 100%);
-      background-size: 260% 100%;
-      background-position: 100% 0;
-      -webkit-mask: url("/media/logo-mask.png") center / contain no-repeat;
-      mask: url("/media/logo-mask.png") center / contain no-repeat;
-      animation: jpBootFloat 3.4s ease-in-out infinite, jpBootSheen 2.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+      width: clamp(192px, 48vw, 256px);
+      height: auto;
+      aspect-ratio: 7 / 6;
+      background: transparent url("/media/cafe/cafe-red.svg") center / contain no-repeat;
     }
     html[data-mood="dusk"] #jpBootEmblem {
-      background-image: linear-gradient(112deg, #aa2e28 0%, #aa2e28 38%, #f0a476 50%, #aa2e28 62%, #aa2e28 100%);
+      background-image: url("/media/cafe/cafe-red.svg");
     }
     html[data-mood="night"] #jpBootEmblem {
-      background-image: linear-gradient(112deg, #cba358 0%, #d9b670 38%, #fff1c6 50%, #d9b670 62%, #cba358 100%);
+      background-image: url("/media/cafe/cafe-gold.svg");
     }
     #jpBootTrack {
       position: relative;
@@ -124,12 +121,11 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preload" as="image" href="/media/logo-mask.png" fetchpriority="high">
-  <link rel="preload" as="image" href="/media/wallpaper-jp.jpg" fetchpriority="high">
-  <link rel="stylesheet" href="/jp/style.css?v=20261225f">
+  <link rel="preload" as="image" href="/media/cafe/cafe-red.svg" fetchpriority="high">
+  <link rel="stylesheet" href="/jp/style.css?v=20261225h">
   <link rel="stylesheet" href="/jp/tarot.css?v=20261207e">
   <link rel="stylesheet" href="/jp/board-studio.css?v=20261207">
-  <link rel="stylesheet" href="/jp/games-parlor.css?v=20261216a">
+  <link rel="stylesheet" href="/jp/games-parlor.css?v=20261225b">
   <link rel="stylesheet" href="/jp/festival.css?v=20261225b">
   <link rel="stylesheet" href="/jp/world-atlas.css?v=20261212c">
   <link rel="stylesheet" href="/jp/star-calendar.css?v=20261215">
@@ -158,13 +154,13 @@
   <script defer src="/js/rich.js?v=20261207"></script>
   <script defer src="/jp/tarot-art.js?v=20261207e"></script>
   <script defer src="/jp/board-studio.js?v=20261211"></script>
-  <script defer src="/jp/games-parlor.js?v=20261216a"></script>
+  <script defer src="/jp/games-parlor.js?v=20261225c"></script></script>
   <script defer src="/jp/cafe-sfx.js?v=20261225a"></script>
   <script defer src="/jp/festival.js?v=20261225b"></script></script>
   <script defer src="/jp/world-atlas-data.js?v=20261212c"></script>
   <script defer src="/jp/world-atlas.js?v=20261212c"></script>
   <script defer src="/jp/star-calendar.js?v=20261215"></script>
   <script defer src="/jp/tea-admin.js?v=20261215b"></script>
-  <script defer src="/jp/app.js?v=20261225g"></script></script></script>
+  <script defer src="/jp/app.js?v=20261225h"></script></script></script>
 </body>
 </html>
