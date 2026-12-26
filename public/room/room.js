@@ -1502,10 +1502,167 @@ const specs={
  photos:[['title','照片标题',75],['description','照片背后的故事（可留空）',2400,6,true]],
  ask:[['question','问题',240,2],['answer','回答',2600,5]]
 };
+function stripRichMarks(s){
+ return String(s||'')
+  .replace(/^\s*(?:#{1,3}\s+|>\s*)/gm,'')
+  .replace(/(\*\*|__|~~|==)(.+?)\1/g,'$2')
+  .replace(/(^|[^\w\\])\*([^*\n]+?)\*(?!\w)/g,'$1$2')
+  .replace(/`([^`\n]+?)`/g,'$1')
+}
 function dailyTitle(post){
  if(post&&typeof post.title==='string'&&post.title.trim())return post.title.trim();
- const first=String(post?.text||'').trim().split(/\r?\n/)[0].trim();
+ const first=stripRichMarks(post?.text||'').trim().split(/\r?\n/).find(l=>l.trim()&&!/^-{3,}$/.test(l.trim()))||'';
  return first.length>26?first.slice(0,26)+'…':(first||'无题日志')
+}
+function renderRichInline(escapedLine){
+ return escapedLine
+  .replace(/`([^`\n]+?)`/g,'<code class="rich-code">$1</code>')
+  .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+  .replace(/__(.+?)__/g,'<u class="rich-u">$1</u>')
+  .replace(/~~(.+?)~~/g,'<del class="rich-del">$1</del>')
+  .replace(/==(.+?)==/g,'<mark class="rich-mark">$1</mark>')
+  .replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g,'$1<em>$2</em>')
+}
+function renderDailyRich(raw){
+ const src=String(raw||'').replace(/\r\n?/g,'\n');
+ const lines=src.split('\n');
+ const out=[];
+ let para=[],quote=[];
+ const flushPara=()=>{
+  if(!para.length)return;
+  out.push('<p class="copy rich-p">'+para.map(l=>renderRichInline(esc(l))).join('<br>')+'</p>');
+  para=[]
+ };
+ const flushQuote=()=>{
+  if(!quote.length)return;
+  out.push('<blockquote class="rich-quote">'+quote.map(l=>renderRichInline(esc(l))).join('<br>')+'</blockquote>');
+  quote=[]
+ };
+ for(const line of lines){
+  const t=line.trim();
+  if(!t){flushPara();flushQuote();continue}
+  if(/^-{3,}$/.test(t)){flushPara();flushQuote();out.push('<hr class="rich-hr">');continue}
+  const hm=line.match(/^\s*#{2,3}\s+(.+)$/);
+  if(hm){flushPara();flushQuote();out.push('<h3 class="rich-h">'+renderRichInline(esc(hm[1].trim()))+'</h3>');continue}
+  const qm=line.match(/^\s*>\s?(.*)$/);
+  if(qm){flushPara();quote.push(qm[1]);continue}
+  flushQuote();
+  para.push(line)
+ }
+ flushPara();flushQuote();
+ return '<div class="rich-body">'+(out.join('')||'<p class="copy"></p>')+'</div>'
+}
+function attachRichToolbar(ta){
+ if(!ta)return;
+ const bar=document.createElement('div');
+ bar.className='rich-bar';
+ bar.setAttribute('role','toolbar');
+ bar.setAttribute('aria-label','文字格式工具栏');
+ bar.innerHTML=`
+  <div class="rich-tools">
+   <button type="button" class="rt-btn" data-act="bold" title="加粗 (Ctrl+B)"><b>B</b></button>
+   <button type="button" class="rt-btn" data-act="italic" title="斜体 (Ctrl+I)"><i>I</i></button>
+   <button type="button" class="rt-btn" data-act="underline" title="下划线"><u>U</u></button>
+   <button type="button" class="rt-btn" data-act="strike" title="删除线"><s>S</s></button>
+   <button type="button" class="rt-btn" data-act="mark" title="荧光笔高亮">高亮</button>
+   <button type="button" class="rt-btn" data-act="heading" title="小标题">标题</button>
+   <button type="button" class="rt-btn" data-act="quote" title="引用块">❝</button>
+   <button type="button" class="rt-btn" data-act="hr" title="分割线">―</button>
+  </div>
+  <button type="button" class="rt-btn is-preview-toggle" id="richPreviewToggle" aria-pressed="false">预览</button>
+ `;
+ const preview=document.createElement('div');
+ preview.className='rich-preview paper daily-paper';
+ preview.hidden=true;
+ ta.before(bar);
+ ta.after(preview);
+
+ const fireInput=()=>{
+  ta.dispatchEvent(new Event('input',{bubbles:true}));
+  if(!preview.hidden)preview.innerHTML=renderDailyRich(ta.value)
+ };
+ const wrapInline=(open,close,placeholder)=>{
+  const s=ta.selectionStart,e=ta.selectionEnd,val=ta.value;
+  const sel=val.slice(s,e);
+  // 若已包裹同类符号，再次点击自动取消包裹
+  if(sel&&val.slice(Math.max(0,s-open.length),s)===open&&val.slice(e,e+close.length)===close){
+   ta.value=val.slice(0,s-open.length)+sel+val.slice(e+close.length);
+   ta.setSelectionRange(s-open.length,e-open.length);
+   ta.focus();fireInput();return
+  }
+  const inner=sel||placeholder;
+  const ins=open+inner+close;
+  ta.value=val.slice(0,s)+ins+val.slice(e);
+  ta.setSelectionRange(s+open.length,s+open.length+inner.length);
+  ta.focus();fireInput()
+ };
+ const toggleLinePrefix=(prefix,placeholder)=>{
+  const s=ta.selectionStart,e=ta.selectionEnd,val=ta.value;
+  const lineStart=val.lastIndexOf('\n',Math.max(0,s-1))+1;
+  const lineEndIdx=val.indexOf('\n',e);
+  const lineEnd=lineEndIdx<0?val.length:lineEndIdx;
+  const chunk=val.slice(lineStart,lineEnd);
+  if(!chunk.trim()){
+   const ins=prefix+placeholder;
+   ta.value=val.slice(0,lineStart)+ins+val.slice(lineEnd);
+   ta.setSelectionRange(lineStart+prefix.length,lineStart+ins.length);
+   ta.focus();fireInput();return
+  }
+  const lines=chunk.split('\n');
+  const allHave=lines.every(l=>l.startsWith(prefix));
+  const nextChunk=lines.map(l=>allHave?l.slice(prefix.length):(prefix+l)).join('\n');
+  ta.value=val.slice(0,lineStart)+nextChunk+val.slice(lineEnd);
+  ta.setSelectionRange(lineStart,lineStart+nextChunk.length);
+  ta.focus();fireInput()
+ };
+ const insertHr=()=>{
+  const s=ta.selectionStart,e=ta.selectionEnd,val=ta.value;
+  const before=val.slice(0,s),after=val.slice(e);
+  const lead=before&&!before.endsWith('\n\n')?(before.endsWith('\n')?'\n':'\n\n'):'';
+  const tail=after&&!after.startsWith('\n\n')?(after.startsWith('\n')?'\n':'\n\n'):'\n\n';
+  const ins=lead+'---'+tail;
+  ta.value=before+ins+after;
+  const pos=s+ins.length;
+  ta.setSelectionRange(pos,pos);
+  ta.focus();fireInput()
+ };
+
+ const runAction=act=>{
+  if(!preview.hidden)togglePreview(false);
+  if(act==='bold')wrapInline('**','**','加粗文字');
+  else if(act==='italic')wrapInline('*','*','斜体文字');
+  else if(act==='underline')wrapInline('__','__','下划线文字');
+  else if(act==='strike')wrapInline('~~','~~','删除线文字');
+  else if(act==='mark')wrapInline('==','==','重点高亮');
+  else if(act==='heading')toggleLinePrefix('## ','小标题');
+  else if(act==='quote')toggleLinePrefix('> ','引用一句话…');
+  else if(act==='hr')insertHr()
+ };
+ const toggleBtn=bar.querySelector('#richPreviewToggle');
+ const togglePreview=on=>{
+  const showPrev=typeof on==='boolean'?on:preview.hidden;
+  preview.hidden=!showPrev;
+  ta.hidden=showPrev;
+  toggleBtn.setAttribute('aria-pressed',String(showPrev));
+  toggleBtn.textContent=showPrev?'继续编辑':'预览';
+  if(showPrev){
+   preview.innerHTML=ta.value.trim()?renderDailyRich(ta.value):'<p class="hint" style="color:#7c6374;margin:0">还没有输入正文…</p>'
+  }else{
+   ta.focus()
+  }
+ };
+ bar.querySelectorAll('[data-act]').forEach(b=>{
+  b.addEventListener('mousedown',e=>e.preventDefault());
+  b.addEventListener('click',()=>runAction(b.dataset.act))
+ });
+ toggleBtn.addEventListener('click',()=>togglePreview());
+ ta.addEventListener('keydown',e=>{
+  if(!(e.ctrlKey||e.metaKey)||e.altKey)return;
+  const k=e.key.toLowerCase();
+  if(k==='b'){e.preventDefault();runAction('bold')}
+  else if(k==='i'){e.preventDefault();runAction('italic')}
+  else if(k==='u'){e.preventDefault();runAction('underline')}
+ })
 }
 function validPhotoUrl(u){
  return typeof u==='string'&&(/^\/api\/media\/\d+$/.test(u)||/^https:\/\/[^\s]+$/i.test(u)||/^data:image\/(png|webp|jpeg);base64,[a-zA-Z0-9+/=]+$/.test(u))
@@ -1715,7 +1872,8 @@ function editItem(key,i){
   if(i<0)list.unshift(next);else list[i]=next;
   await commit({...data,[key]:list});
   if($('form'))back()
- },'保存',isPhoto?'照片会自动压缩并上传至站内云图库，保存后即对所有访客可见。':'',{draftKey});
+ },'保存',isPhoto?'照片会自动压缩并上传至站内云图库，保存后即对所有访客可见。':(key==='daily'?'支持顶部工具栏或快捷键（Ctrl+B 加粗 / Ctrl+I 斜体 / Ctrl+U 下划线），也可随时点「预览」查看信纸效果。':''),{draftKey});
+ if(key==='daily')attachRichToolbar($('form textarea'));
  if(isPhoto){
   const fi=$('form input[type=file]');
   if(fi)fi.onchange=e=>{
@@ -1980,7 +2138,7 @@ const views={
 
 function readDaily(i){
  const row=data.daily[i];
- page.innerHTML='<div class="reading"><div class="readbar"><a href="#daily">◀　全部碎碎念</a>'+(owner?'<div class="readbar-ops"><button type="button" id="editThisDaily">✎ 编辑本篇</button><button type="button" id="delThisDaily">删除</button></div>':'')+'</div><article class="paper daily-paper"><h2>'+esc(dailyTitle(row))+'</h2><div class="paper-meta"><time>'+dateOf(row)+'</time>'+badges(row)+'</div>'+letterBody(row.text)+'<div class="actions"><button class="like" data-like="'+itemID(row)+'"></button><a href="#daily">返回列表</a></div></article></div>';
+ page.innerHTML='<div class="reading"><div class="readbar"><a href="#daily">◀　全部碎碎念</a>'+(owner?'<div class="readbar-ops"><button type="button" id="editThisDaily">✎ 编辑本篇</button><button type="button" id="delThisDaily">删除</button></div>':'')+'</div><article class="paper daily-paper"><h2>'+esc(dailyTitle(row))+'</h2><div class="paper-meta"><time>'+dateOf(row)+'</time>'+badges(row)+'</div>'+renderDailyRich(row.text)+'<div class="actions"><button class="like" data-like="'+itemID(row)+'"></button><a href="#daily">返回列表</a></div></article></div>';
  likeButtons();
  if(owner){
   $('#editThisDaily').onclick=()=>down(()=>renderRoute(false),()=>editItem('daily',i));
