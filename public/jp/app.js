@@ -557,9 +557,9 @@
 
   const LAZY_MODULES = {
     tarot: {
-      css: ['/jp/tarot.css?v=20261207e'],
-      js: ['/jp/tarot-art.js?v=20261207e'],
-      ready: () => !!window.TarotArt,
+      css: ['/jp/tarot.css?v=20261227b'],
+      js: ['/jp/tarot-art.js?v=20261227d', '/jp/world-seed.js?v=20261227c'],
+      ready: () => !!(window.TarotArt && window.TarotArt.emblemSvg && window.WorldSeed),
     },
     board: {
       css: ['/jp/board-studio.css?v=20261207'],
@@ -2196,22 +2196,26 @@
       return { html, navKey: 'personal' };
     }
 
-    /* ---------- 全幅星轨塔罗仪：7 张手绘 SVG 塔罗牌环绕中央多环秘境星球「？ ？ ？ ？」公转 ---------- */
+    /* ---------- 圣物星仪 · 世界之种：纯净黑白星仪 + 外环七段圆弧角色徽记 ---------- */
     const allChars = (chars || []).slice();
-    const planetChar = allChars.find(c => /？|\?/.test(String(c.name || '')) || String(c.slug) === 'NanaNo') || allChars[7] || {
-      slug: 'NanaNo', name: '？ ？ ？ ？', initial: '？', mark: '？', accent: '#14181c', locked: 1,
-      intro: '别盯着看了，这里可没什么好透露给你的。不如去好好睡一觉吧。做个好梦。',
+    const orbitChars = allChars
+      .filter(c => !(/？|\?/.test(String(c.name || '')) || String(c.slug) === 'NanaNo'))
+      .slice(0, 7);
+
+    const resolveCharAccent = (c, idx) => {
+      if (c && c.accent) return c.accent;
+      const mInfo = window.TarotArt ? window.TarotArt.meta(c && c.slug, idx, c && c.name, c && c.mark) : null;
+      return (mInfo && mInfo.accent) || '#9380cd';
     };
-    const orbitChars = allChars.filter(c => c !== planetChar).slice(0, 7);
 
     const buildTarotInner = (c, idx, unlocked) => {
-      const mInfo = window.TarotArt ? window.TarotArt.meta(c.slug, idx) : { roman: String(idx + 1), en: 'ARCANA' };
-      const artSvg = window.TarotArt ? window.TarotArt.cardSvg(c.slug, c.accent || '#9380cd') : '';
+      const mInfo = window.TarotArt ? window.TarotArt.meta(c.slug, idx, c.name, c.mark) : { roman: String(idx + 1), en: 'ARCANA' };
+      const artSvg = window.TarotArt ? window.TarotArt.cardSvg(c.slug, resolveCharAccent(c, idx), c.name, c.mark) : '';
       return `
         <div class="tarot-inner">
           <div class="tarot-top-bar">
             <span>${esc(mInfo.roman)}</span>
-            <span class="tarot-lock-dot">${unlocked ? '✦' : '🔒'}</span>
+            <span class="tarot-lock-dot">${unlocked ? '✦' : '·'}</span>
           </div>
           <div class="tarot-art-wrap">${artSvg}</div>
           <div class="tarot-cartouche">
@@ -2222,48 +2226,40 @@
       `;
     };
 
-    const buildModalHtml = (item, isPlanet) => {
+    const buildModalHtml = (item) => {
       const matched = matchArticles(item);
       const unlocked = !item.locked && matched.length > 0;
-      const accent = isPlanet ? '#4f627a' : (item.accent || '#9380cd');
       const idx = orbitChars.indexOf(item);
-      const mInfo = isPlanet
-        ? { roman: '00', en: 'CORE PLANET', title: '中心星体' }
-        : (window.TarotArt ? window.TarotArt.meta(item.slug, idx) : { roman: String(idx + 1), en: 'ARCANA', title: '星辰' });
+      const accent = resolveCharAccent(item, idx);
+      const mInfo = window.TarotArt ? window.TarotArt.meta(item.slug, idx, item.name, item.mark) : { roman: String(idx + 1), en: 'ARCANA', title: '星辰' };
 
       return `
         <div class="tarot-modal-backdrop is-open" id="tarotModalBackdrop" role="dialog" aria-modal="true" aria-label="${esc(item.name)}">
-          <div class="tarot-modal" style="--tc:${esc(accent)}">
+          <div class="tarot-modal${unlocked ? ' is-unlocked' : ' is-locked'}" style="--tc:${esc(accent)}">
             <button type="button" class="tm-close" id="tmCloseBtn" aria-label="关闭详情">✕</button>
 
             <div class="tm-visual">
-              ${isPlanet ? `
-                <div style="width:210px;height:210px;display:grid;place-items:center">
-                  ${window.TarotArt ? window.TarotArt.planetSvg('modal') : ''}
-                </div>
-              ` : `
-                <div class="tm-big-tarot" id="tmBigTarot">
-                  ${buildTarotInner(item, idx, unlocked)}
-                </div>
-              `}
+              <div class="tm-big-tarot" id="tmBigTarot">
+                ${buildTarotInner(item, idx, unlocked)}
+              </div>
             </div>
 
             <div class="tm-info">
-              <span class="tm-kicker">${isPlanet ? 'CORE · 00 · MYSTERY PLANET' : `ARCANA ${esc(mInfo.roman)} · ${esc(mInfo.en)}`}</span>
+              <span class="tm-kicker">ARCANA ${esc(mInfo.roman)} · ${esc(mInfo.en)}</span>
               <h2 class="tm-name">${esc(item.name)}</h2>
               <div class="tm-status-row">
                 ${unlocked
-                  ? `<span class="tm-badge">✦ 已启封 · 收录 ${matched.length} 篇个人章</span>`
-                  : `<span class="tm-badge is-locked">🔒 尚未解锁 · 命运封印中</span>`}
-                <span class="tm-badge" style="opacity:.82">${esc(mInfo.title)}</span>
+                  ? `<span class="tm-badge is-lit">✦ 已启封 · 收录 ${matched.length} 篇个人章</span>`
+                  : `<span class="tm-badge is-locked">尚未启封 · 封存中</span>`}
+                <span class="tm-badge is-mono">${esc(mInfo.title)}</span>
               </div>
 
               <blockquote class="tm-quote">「${esc(item.intro || '这个角色的故事正在酝酿中。')}」</blockquote>
 
               ${unlocked && matched.length ? `
                 <div class="tm-chapter-preview">
-                  <div style="font-weight:700;color:var(--ink);margin-bottom:4px">收录个人篇目：</div>
-                  ${matched.map((a, i) => `<div>0${i + 1}. 《${esc(a.title)}》 · 约 ${Number(a.chars || 0).toLocaleString()} 字</div>`).join('')}
+                  <div class="tm-cp-head">收录个人篇目</div>
+                  ${matched.map((a, i) => `<div class="tm-cp-row"><span>0${i + 1}. 《${esc(a.title)}》</span><span>约 ${Number(a.chars || 0).toLocaleString()} 字</span></div>`).join('')}
                 </div>
               ` : ''}
 
@@ -2274,7 +2270,7 @@
                 </a>
               ` : `
                 <div class="tm-locked-note">
-                  🔒 ${isPlanet ? '这颗星体尚未到揭晓的时刻，不如好好睡一觉，做个好梦。' : '该角色的个人章尚未解封，敬请期待后续更新。'}
+                  该角色的个人章尚未解封，敬请期待后续更新。
                 </div>
               `}
             </div>
@@ -2287,34 +2283,36 @@
       <div class="jp-page personal-full-page">
         <div class="orrery-topbar">
           <div class="ot-left">
-            <a href="#/menu" style="font-size:12.5px;color:var(--accent)">← 主页</a>
-            <h1>个人章 · 星轨塔罗</h1>
-            <span class="ot-jp">CELESTIAL TAROT ORRERY</span>
+            <a class="ot-back" href="#/menu">← 主页</a>
           </div>
         </div>
 
-        <!-- 充满页面的全幅 3D 深空星轨塔罗舞台（无常驻侧栏） -->
-        <section class="orrery-stage stagger" style="--i:0" id="orreryStage" aria-label="个人章全幅星轨塔罗仪">
-          ${window.TarotArt ? window.TarotArt.astrolabeBg() : ''}
+        <section class="seed-observatory stagger" style="--i:0" id="seedObservatory" aria-label="个人章星仪">
+          <div class="seed-stage" id="seedStage">
+            <canvas id="worldSeedCanvas" class="seed-canvas" role="button" tabindex="0"
+              aria-label="星仪。点击展开或收束，拖拽旋转观测。"></canvas>
 
-          <!-- 中央高精度多环悬浮星球（纯粹星体，点击弹出秘境档案） -->
-          <button type="button" class="mystery-planet" id="mysteryPlanet" data-slug="${esc(planetChar.slug)}" aria-label="${esc(planetChar.name)}">
-            ${window.TarotArt ? window.TarotArt.planetSvg('stage') : ''}
-          </button>
-
-          <!-- 7 张环绕星球的定制手绘塔罗牌 -->
-          ${orbitChars.map((c, idx) => {
-            const unlocked = !c.locked && matchArticles(c).length > 0;
-            return `
-              <button type="button" class="orbit-tarot${unlocked ? ' is-unlocked' : ' is-locked'}"
-                      data-orbit-idx="${idx}" data-slug="${esc(c.slug)}" style="--tc:${esc(c.accent || '#9380cd')}"
-                      aria-label="${esc(c.name)}${unlocked ? '（已解锁）' : '（未解锁）'}">
-                <div class="tarot-card-shell">
-                  ${buildTarotInner(c, idx, unlocked)}
-                </div>
-              </button>
-            `;
-          }).join('')}
+            <div class="seed-arc-nodes" id="seedArcNodes" aria-label="七段圆弧角色徽记">
+              ${orbitChars.map((c, idx) => {
+                const matched = matchArticles(c);
+                const unlocked = !c.locked && matched.length > 0;
+                const accent = resolveCharAccent(c, idx);
+                const emblem = window.TarotArt && window.TarotArt.emblemSvg
+                  ? window.TarotArt.emblemSvg(c.slug, idx, c.name, c.mark)
+                  : '';
+                return `
+                  <button type="button" class="seed-arc-node${unlocked ? ' is-unlocked' : ' is-locked'}"
+                          data-arc-idx="${idx}" data-slug="${esc(c.slug)}"
+                          style="--tc:${esc(accent)}"
+                          aria-label="${esc(c.name)}${unlocked ? '（已解锁）' : '（未解锁）'}">
+                    <span class="san-ring" aria-hidden="true"></span>
+                    <span class="san-icon">${emblem}</span>
+                    <span class="san-tip" aria-hidden="true">${esc(c.name)}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
         </section>
       </div>
     `;
@@ -2323,41 +2321,66 @@
       html,
       navKey: 'personal',
       bind() {
-        const stage = document.getElementById('orreryStage');
-        const planetBtn = document.getElementById('mysteryPlanet');
+        const stage = document.getElementById('seedStage');
+        const canvas = document.getElementById('worldSeedCanvas');
         const portal = document.getElementById('readerPortal');
-        const cardEls = Array.from(document.querySelectorAll('#orreryStage .orbit-tarot'));
-        if (!stage || !cardEls.length) return;
+        const nodeEls = Array.from(document.querySelectorAll('#seedArcNodes .seed-arc-node'));
+        if (!stage || !canvas) return;
 
-        const N = cardEls.length;
-        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        let theta = Math.PI / 2;
-        let targetTheta = null;
-        let spinning = !reduced;
         let modalOpen = false;
-        let hovering = false;
-        const hoveredTargets = new Set();
-        const syncHover = () => { hovering = hoveredTargets.size > 0; };
-        let dragging = false;
-        let lastX = 0;
-        let rafId = 0;
-        let lastTs = performance.now();
+        let seedInst = null;
+
+        const sectors = orbitChars.map((c, idx) => ({
+          accent: resolveCharAccent(c, idx),
+          unlocked: !c.locked && matchArticles(c).length > 0,
+        }));
+
+        const syncArcNodes = (points) => {
+          if (!points || !nodeEls.length) return;
+          for (let i = 0; i < nodeEls.length; i++) {
+            const pt = points[i];
+            if (!pt) continue;
+            const el = nodeEls[i];
+            el.style.transform = `translate3d(${pt.x.toFixed(1)}px, ${pt.y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+            el.classList.add('is-positioned');
+          }
+        };
+
+        if (window.WorldSeed && window.WorldSeed.mount) {
+          seedInst = window.WorldSeed.mount(canvas, {
+            sectors,
+            onArcLayout: syncArcNodes,
+            onToggleActivate: (isOpening) => playSfx(isOpening ? 'cosmosOpen' : 'cosmosClose'),
+          });
+        }
+
+        // Keyboard accessibility on canvas (Enter / Space toggles World Seed)
+        const onCanvasKey = (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            if (seedInst) {
+              seedInst.toggleActivate();
+              const st = seedInst.getState();
+              playSfx(st && st.goal === 1 ? 'cosmosOpen' : 'cosmosClose');
+            }
+          }
+        };
+        canvas.addEventListener('keydown', onCanvasKey);
 
         const closeModal = () => {
           modalOpen = false;
-          hoveredTargets.clear();
-          syncHover();
           if (portal) portal.innerHTML = '';
+          if (seedInst) seedInst.setPausedByHost(false);
         };
 
         const openModal = (slug) => {
-          const isP = slug === planetChar.slug;
-          const obj = isP ? planetChar : (orbitChars.find(c => c.slug === slug) || orbitChars[0]);
+          const obj = orbitChars.find(c => c.slug === slug) || orbitChars[0];
           if (!portal || !obj) return;
           modalOpen = true;
-          portal.innerHTML = buildModalHtml(obj, isP);
+          if (seedInst) seedInst.setPausedByHost(true);
+          portal.innerHTML = buildModalHtml(obj);
           const isUnlocked = !obj.locked && matchArticles(obj).length > 0;
-          playSfx(isUnlocked ? 'starlight' : 'sealLock');
+          playSfx(isUnlocked ? 'cosmosTap' : 'cosmosLocked');
 
           const bd = document.getElementById('tarotModalBackdrop');
           const closeBtn = document.getElementById('tmCloseBtn');
@@ -2375,112 +2398,31 @@
           }
         };
 
-        const focusCardByIdx = (idx) => {
-          const base = (idx / N) * Math.PI * 2;
-          const desired = Math.PI / 2 - base;
-          const diff = Math.atan2(Math.sin(desired - theta), Math.cos(desired - theta));
-          targetTheta = theta + diff;
-        };
-
-        const layoutOrbit = () => {
-          const w = stage.clientWidth || 1100;
-          const h = stage.clientHeight || 620;
-          const rx = Math.max(122, Math.min(w * 0.39, 460));
-          const ry = Math.max(88, Math.min(h * 0.27, 178));
-
-          for (let i = 0; i < N; i++) {
-            const el = cardEls[i];
-            const ang = theta + (i / N) * Math.PI * 2;
-            const cosA = Math.cos(ang);
-            const sinA = Math.sin(ang);
-            const x = cosA * rx;
-            const y = sinA * ry;
-            const norm = (sinA + 1) / 2;
-            const scale = 0.70 + norm * 0.40;
-            const opacity = 0.56 + norm * 0.44;
-            const tilt = cosA * -7.5;
-            const z = sinA < 0 ? Math.round(10 + norm * 16) : Math.round(22 + norm * 14);
-            el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${scale.toFixed(3)}) rotate(${tilt.toFixed(1)}deg)`;
-            el.style.opacity = opacity.toFixed(3);
-            el.style.zIndex = String(z);
-          }
-        };
-
-        const frame = (ts) => {
-          const dt = Math.min(0.05, (ts - lastTs) / 1000);
-          lastTs = ts;
-
-          if (targetTheta !== null) {
-            const delta = targetTheta - theta;
-            if (Math.abs(delta) < 0.004) {
-              theta = targetTheta;
-              targetTheta = null;
-            } else {
-              theta += delta * Math.min(1, dt * 8.5);
-            }
-          } else if (spinning && !hovering && !dragging && !modalOpen) {
-            theta += dt * 0.38;
-          }
-
-          layoutOrbit();
-          rafId = requestAnimationFrame(frame);
-        };
-
-        layoutOrbit();
-        rafId = requestAnimationFrame(frame);
-
-        // 点击任意塔罗牌：丝滑转至前方并弹出详情卡
-        cardEls.forEach(el => {
+        nodeEls.forEach((el) => {
+          const idx = Number(el.dataset.arcIdx || 0);
+          const onEnter = () => { if (seedInst && !modalOpen) seedInst.setHoveredSector(idx); };
+          const onLeave = () => { if (seedInst) seedInst.setHoveredSector(-1); };
+          el.addEventListener('pointerenter', onEnter);
+          el.addEventListener('pointerleave', onLeave);
+          el.addEventListener('focus', onEnter);
+          el.addEventListener('blur', onLeave);
           el.addEventListener('click', (e) => {
             e.stopPropagation();
-            focusCardByIdx(Number(el.dataset.orbitIdx));
             openModal(el.dataset.slug);
           });
         });
 
-        // 点击中央神秘星球「？ ？ ？ ？」弹出星球详情
-        if (planetBtn) {
-          planetBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            openModal(planetChar.slug);
-          });
-        }
-
         const onKey = (e) => { if (e.key === 'Escape' && modalOpen) closeModal(); };
         window.addEventListener('keydown', onKey);
 
-        // 仅当鼠标悬停于任意塔罗牌或中央星球时才暂停公转（悬停深空背景保持转动）
-        [...cardEls, planetBtn].filter(Boolean).forEach(el => {
-          el.addEventListener('pointerenter', () => { hoveredTargets.add(el); syncHover(); });
-          el.addEventListener('pointerleave', () => { hoveredTargets.delete(el); syncHover(); });
-        });
-        stage.addEventListener('mouseleave', () => {
-          hoveredTargets.clear();
-          syncHover();
-          dragging = false;
-        });
-        stage.addEventListener('pointerdown', (e) => {
-          if (e.target.closest('button, a')) return;
-          dragging = true;
-          targetTheta = null;
-          lastX = e.clientX;
-        });
-        const onMove = (e) => {
-          if (!dragging) return;
-          const dx = e.clientX - lastX;
-          lastX = e.clientX;
-          theta += dx * 0.007;
-        };
-        const onUp = () => { dragging = false; };
-        window.addEventListener('pointermove', onMove, { passive: true });
-        window.addEventListener('pointerup', onUp, { passive: true });
-
         state._cleanup = () => {
-          cancelAnimationFrame(rafId);
-          closeModal();
+          canvas.removeEventListener('keydown', onCanvasKey);
           window.removeEventListener('keydown', onKey);
-          window.removeEventListener('pointermove', onMove);
-          window.removeEventListener('pointerup', onUp);
+          closeModal();
+          if (seedInst) {
+            seedInst.destroy();
+            seedInst = null;
+          }
         };
       },
     };

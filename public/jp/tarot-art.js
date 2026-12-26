@@ -6,19 +6,50 @@ window.TarotArt = (function () {
   'use strict';
 
   const META = {
-    Lutsuki: { roman: 'I',   en: 'THE CRESCENT', title: '皎月' },
-    Inori:   { roman: 'II',  en: 'THE ZEPHYR',   title: '惠风' },
-    Aoba:    { roman: 'III', en: 'THE CLOVER',   title: '幸叶' },
-    Noah:    { roman: 'IV',  en: 'THE SUN',      title: '朝晖' },
-    Kaede:   { roman: 'V',   en: 'THE RAIN',     title: '泉雨' },
-    Akine:   { roman: 'VI',  en: 'THE IRIS',     title: '虹尾' },
-    yuu:     { roman: 'VII', en: 'THE CHALICE',  title: '温杯' },
+    Lutsuki: { roman: 'I',   en: 'THE CRESCENT', title: '皎月', accent: '#9380cd' },
+    Inori:   { roman: 'II',  en: 'THE ZEPHYR',   title: '惠风', accent: '#47a9a0' },
+    Aoba:    { roman: 'III', en: 'THE CLOVER',   title: '幸叶', accent: '#5aa867' },
+    Noah:    { roman: 'IV',  en: 'THE SUN',      title: '朝晖', accent: '#d8574f' },
+    Kaede:   { roman: 'V',   en: 'THE RAIN',     title: '泉雨', accent: '#5586d1' },
+    Akine:   { roman: 'VI',  en: 'THE IRIS',     title: '虹尾', accent: '#d4b64c' },
+    yuu:     { roman: 'VII', en: 'THE CHALICE',  title: '温杯', accent: '#dd8f3d' },
   };
 
-  function meta(slug, idx) {
-    if (META[slug]) return META[slug];
+  const EMBLEM_ORDER = ['Lutsuki', 'Inori', 'Aoba', 'Noah', 'Kaede', 'Akine', 'yuu'];
+
+  function resolveKey(slug, idx, name, mark) {
+    const s = String(slug || '').trim();
+    if (META[s]) return s;
+    const sl = s.toLowerCase();
+    for (const k of EMBLEM_ORDER) {
+      if (k.toLowerCase() === sl) return k;
+    }
+    // 优先按角色正式姓名精准匹配，避免被测试/自定义 mark 覆盖
+    const n = String(name || '');
+    if (/琉玥|月宫/.test(n)) return 'Lutsuki';
+    if (/伊祈|白波/.test(n)) return 'Inori';
+    if (/青葉|青叶|朝仓/.test(n)) return 'Aoba';
+    if (/诺艾|桐谷/.test(n) || sl === 'noelle') return 'Noah';
+    if (/朔枫|冷泉/.test(n)) return 'Kaede';
+    if (/曉音|晓音|羽生/.test(n)) return 'Akine';
+    if (/桐悠|神代/.test(n) || sl === 'kiyu') return 'yuu';
+    // 其次按角色符号匹配
+    const m = String(mark || '');
+    if (m.includes('☾')) return 'Lutsuki';
+    if (m.includes('༄')) return 'Inori';
+    if (m.includes('☘')) return 'Aoba';
+    if (m.includes('☀')) return 'Noah';
+    if (m.includes('☂')) return 'Kaede';
+    if (m.includes('🌈')) return 'Akine';
+    if (m.includes('☕')) return 'yuu';
+    return typeof idx === 'number' && idx >= 0 ? (EMBLEM_ORDER[idx % EMBLEM_ORDER.length] || 'Lutsuki') : '';
+  }
+
+  function meta(slug, idx, name, mark) {
+    const key = resolveKey(slug, -1, name, mark);
+    if (key && META[key]) return META[key];
     const romans = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
-    return { roman: romans[idx] || '★', en: 'ARCANA', title: '星辰' };
+    return { roman: romans[idx] || '★', en: 'ARCANA', title: '星辰', accent: '#9380cd' };
   }
 
   /* ---------- 深空宇宙星盘全幅背景 SVG（鲸鱼座星图、多层次闪烁繁星、偶现流星、黄道刻度环） ---------- */
@@ -442,9 +473,10 @@ window.TarotArt = (function () {
     }
   }
 
-  function cardSvg(slug, accent) {
-    const c = accent || '#9380cd';
-    const gid = 'tc-' + String(slug || 'x').replace(/[^a-z0-9]/gi, '') + '-' + Math.abs(String(c).split('').reduce((a, b) => a + b.charCodeAt(0), 0));
+  function cardSvg(slug, accent, name, mark) {
+    const key = resolveKey(slug, -1, name, mark) || slug;
+    const c = accent || (META[key] && META[key].accent) || '#9380cd';
+    const gid = 'tc-' + String(key || 'x').replace(/[^a-z0-9]/gi, '') + '-' + Math.abs(String(c).split('').reduce((a, b) => a + b.charCodeAt(0), 0));
     return `
       <svg class="tarot-art-svg" viewBox="0 0 140 190" aria-hidden="true">
         <defs>
@@ -472,10 +504,89 @@ window.TarotArt = (function () {
         <!-- 左右中腰星芒刻度 -->
         <circle cx="10" cy="120" r="1.6" fill="#d9b97a" opacity="0.75"/>
         <circle cx="130" cy="120" r="1.6" fill="#d9b97a" opacity="0.75"/>
-        ${cardArtBody(slug, c)}
+        ${cardArtBody(key, c)}
       </svg>
     `;
   }
 
-  return { meta, astrolabeBg, planetSvg, cardSvg };
+  /* ---------- 7 枚极简角色纹章 Logo（镶嵌于世界之种最外圈七段圆弧之上） ---------- */
+  function emblemSvg(slug, idx, name, mark) {
+    const key = resolveKey(slug, idx, name, mark) || 'Lutsuki';
+    let body = '';
+    switch (key) {
+      case 'Lutsuki': // 皎月：雕花新月 + 微星
+        body = `
+          <path d="M18.6 7.4 A8.6 8.6 0 1 0 21.8 19.6 A6.8 6.8 0 1 1 18.6 7.4 Z" fill="currentColor"/>
+          <path d="M19.8 11.4l1.1 2.4 2.4 1.1-2.4 1.1-1.1 2.4-1.1-2.4-2.4-1.1 2.4-1.1z" fill="currentColor"/>
+        `;
+        break;
+      case 'Inori': // 惠风：卷舒清风漩涡
+        body = `
+          <path d="M5.5 13.5 C9.5 10.5 13 11.2 16 12.6 C19.5 14.2 23 12.4 22.6 9.6 C22.2 7.4 19.6 7.2 18.8 9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+          <path d="M6.5 18 C11 16.2 15.5 19.2 20.8 17.4 C22.5 16.8 23.2 18.8 21.6 19.8" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" opacity="0.88"/>
+          <path d="M8.5 9.2 Q11.5 7 14 8.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity="0.72"/>
+          <circle cx="20.2" cy="14.2" r="1.2" fill="currentColor"/>
+        `;
+        break;
+      case 'Aoba': // 幸叶：三叶草纹章
+        body = `
+          <g transform="translate(14,13.6)">
+            <path d="M0 0 C-3.6 -2.6 -5 -7.8 -1.2 -8 C-0.2 -8 0 -6.8 0 -6.4 C0 -6.8 0.2 -8 1.2 -8 C5 -7.8 3.6 -2.6 0 0 Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round"/>
+            <path d="M0 0 C-3.6 -2.6 -5 -7.8 -1.2 -8 C-0.2 -8 0 -6.8 0 -6.4 C0 -6.8 0.2 -8 1.2 -8 C5 -7.8 3.6 -2.6 0 0 Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" transform="rotate(-118)"/>
+            <path d="M0 0 C-3.6 -2.6 -5 -7.8 -1.2 -8 C-0.2 -8 0 -6.8 0 -6.4 C0 -6.8 0.2 -8 1.2 -8 C5 -7.8 3.6 -2.6 0 0 Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" transform="rotate(118)"/>
+            <circle cx="0" cy="0" r="1.4" fill="currentColor"/>
+          </g>
+          <path d="M14 15.2 C14.1 19 13.1 21.6 11.4 23.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        `;
+        break;
+      case 'Noah': // 朝晖：八芒太阳
+        body = `
+          <circle cx="14" cy="14" r="4.2" fill="currentColor" fill-opacity="0.26" stroke="currentColor" stroke-width="1.65"/>
+          <circle cx="14" cy="14" r="1.8" fill="currentColor"/>
+          <g stroke="currentColor" stroke-width="1.55" stroke-linecap="round">
+            <line x1="14" y1="4.6" x2="14" y2="7.2"/>
+            <line x1="14" y1="20.8" x2="14" y2="23.4"/>
+            <line x1="4.6" y1="14" x2="7.2" y2="14"/>
+            <line x1="20.8" y1="14" x2="23.4" y2="14"/>
+            <line x1="7.4" y1="7.4" x2="9.2" y2="9.2"/>
+            <line x1="18.8" y1="18.8" x2="20.6" y2="20.6"/>
+            <line x1="20.6" y1="7.4" x2="18.8" y2="9.2"/>
+            <line x1="9.2" y1="18.8" x2="7.4" y2="20.6"/>
+          </g>
+        `;
+        break;
+      case 'Kaede': // 泉雨：细骨和伞 + 雨滴
+        body = `
+          <g transform="rotate(-12 14 14)">
+            <path d="M5.4 13.8 Q14 5.8 22.6 13.8 Q19.8 12.6 17 13.8 Q14 12.6 11 13.8 Q8.2 12.6 5.4 13.8 Z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+            <line x1="14" y1="8.2" x2="14" y2="20.6" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"/>
+            <path d="M14 20.6 C14 22.4 11.4 22.4 11.4 20.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </g>
+          <path d="M21 17.2 C21 17.2 22.6 19.6 21 20.7 C19.4 19.6 21 17.2 21 17.2 Z" fill="currentColor"/>
+        `;
+        break;
+      case 'Akine': // 虹尾：三重虹弧 + 棱镜星
+        body = `
+          <path d="M5.4 18.8 A8.6 8.6 0 0 1 22.6 18.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          <path d="M8 18.8 A6 6 0 0 1 20 18.8" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" opacity="0.78"/>
+          <path d="M10.6 18.8 A3.4 3.4 0 0 1 17.4 18.8" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" opacity="0.56"/>
+          <path d="M14 6.2l1.2 2.7 2.7 1.2-2.7 1.2-1.2 2.7-1.2-2.7-2.7-1.2 2.7-1.2z" fill="currentColor"/>
+        `;
+        break;
+      case 'yuu': // 温杯：星盘咖啡杯 + 蒸汽
+        body = `
+          <path d="M11.6 10.6 C10.6 8.8 12.6 7.8 11.6 6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity="0.82"/>
+          <path d="M15.4 10.4 C14.4 8.4 16.4 7.4 15.4 5.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          <path d="M7.2 12.6 L19.2 12.6 C18.8 17.8 16.6 20 13.2 20 C9.8 20 7.6 17.8 7.2 12.6 Z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round"/>
+          <path d="M19 13.8 C22.2 13.8 22.2 17.8 18.4 18" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"/>
+          <line x1="6.4" y1="21.6" x2="20" y2="21.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        `;
+        break;
+      default:
+        body = `<path d="M14 6l2.4 5.6L22 14l-5.6 2.4L14 22l-2.4-5.6L6 14l5.6-2.4z" fill="currentColor"/>`;
+    }
+    return `<svg class="arc-emblem-svg" viewBox="0 0 28 28" aria-hidden="true">${body}</svg>`;
+  }
+
+  return { meta, astrolabeBg, planetSvg, cardSvg, emblemSvg };
 })();

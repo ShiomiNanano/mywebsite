@@ -289,6 +289,42 @@
       });
       RECIPES.kaguraBell(ac, now + 0.24);
     },
+
+    // 18. 宇宙深空展开（点击世界之种展开星蚀）：隔着真空传来的沉闷极低频引力脉动与闷响回荡
+    cosmosOpen(ac, now) {
+      const k = jitter(0.015);
+      // 深空超低频基底沉鸣
+      tone(ac, { t: now, f: 68 * k, fEnd: 42 * k, dur: 1.35, attack: 0.055, gain: 0.135, type: 'sine', lp: 155 });
+      // 柔和的五度闷响泛音（低通严密截断高频，营造真空失重沉闷感）
+      tone(ac, { t: now + 0.05, f: 102 * k, fEnd: 64 * k, dur: 1.15, attack: 0.09, gain: 0.072, type: 'triangle', lp: 210 });
+      tone(ac, { t: now + 0.14, f: 136 * k, fEnd: 118 * k, dur: 0.95, attack: 0.12, gain: 0.032, type: 'sine', lp: 240 });
+      // 极低频真空压差暗涌
+      noise(ac, { t: now, f: 165, fEnd: 78, q: 0.85, dur: 0.52, attack: 0.06, gain: 0.068, filter: 'lowpass' });
+    },
+
+    // 19. 宇宙深空收束（再次点击世界之种收回）：更低沉克制的重力归位闷响
+    cosmosClose(ac, now) {
+      const k = jitter(0.015);
+      tone(ac, { t: now, f: 78 * k, fEnd: 38 * k, dur: 0.95, attack: 0.035, gain: 0.125, type: 'sine', lp: 145 });
+      tone(ac, { t: now + 0.03, f: 116 * k, fEnd: 58 * k, dur: 0.72, attack: 0.045, gain: 0.056, type: 'triangle', lp: 185 });
+      noise(ac, { t: now, f: 140, fEnd: 64, q: 0.9, dur: 0.36, attack: 0.03, gain: 0.055, filter: 'lowpass' });
+    },
+
+    // 20. 星环微叩 · 已启封（点击外圈已解锁角色纹章）：宇宙空间中沉闷而温润的低频共鸣
+    cosmosTap(ac, now) {
+      const k = jitter(0.016);
+      tone(ac, { t: now, f: 112 * k, fEnd: 96 * k, dur: 0.68, attack: 0.022, gain: 0.105, type: 'sine', lp: 210 });
+      tone(ac, { t: now + 0.028, f: 168 * k, fEnd: 158 * k, dur: 0.56, attack: 0.032, gain: 0.048, type: 'triangle', lp: 265 });
+      noise(ac, { t: now, f: 180, fEnd: 95, q: 1.0, dur: 0.16, attack: 0.018, gain: 0.04, filter: 'lowpass' });
+    },
+
+    // 21. 星环沉印 · 未启封（点击外圈未解锁角色纹章）：更暗哑厚重的深空真空轻叩
+    cosmosLocked(ac, now) {
+      const k = jitter(0.018);
+      tone(ac, { t: now, f: 84 * k, fEnd: 62 * k, dur: 0.52, attack: 0.018, gain: 0.105, type: 'sine', lp: 150 });
+      tone(ac, { t: now + 0.02, f: 124 * k, fEnd: 98 * k, dur: 0.38, attack: 0.024, gain: 0.038, type: 'triangle', lp: 180 });
+      noise(ac, { t: now, f: 135, fEnd: 72, q: 0.9, dur: 0.13, attack: 0.015, gain: 0.036, filter: 'lowpass' });
+    },
   };
 
   /* 试听台元数据（便于在特效与音效工坊里一键试听对比） */
@@ -310,6 +346,9 @@
     { id: 'cafeWelcome', name: '暖杯入座欢迎', scene: '账号登录入座成功', desc: '柔和温暖的电钢大七和弦，像吧台端上一杯热拿铁。' },
     { id: 'kaguraBell', name: '千岛神乐铃', scene: '新年彩蛋开启 · 初诣铃响', desc: '清澄轻灵的双段铜铃泛音，如海风吹过千岛神社屋檐。' },
     { id: 'omikujiDraw', name: '竹筒摇签与神乐铃', scene: '千岛神社抽取御神签', desc: '三声温润竹签轻响衔接神乐铃清音，仪式感拉满。' },
+    { id: 'cosmosOpen', name: '深空引力展开', scene: '点击个人章星仪展开星蚀', desc: '低通滤波包裹的极低频引力共振，沉闷而空旷，如置身无声宇宙。' },
+    { id: 'cosmosClose', name: '深空引力收束', scene: '再次点击个人章星仪收回', desc: '克制的深空超低频归位闷响，伴随真空压差暗涌。' },
+    { id: 'cosmosTap', name: '星环沉闷共鸣', scene: '点击个人章外环角色徽记', desc: '隔着星际介质传来的沉闷低鸣，克制静谧。' },
   ];
 
   function play(name, force) {
