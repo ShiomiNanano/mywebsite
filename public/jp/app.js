@@ -4426,7 +4426,8 @@
   async function renderAdminArticles() {
     const guard = requireAdminView();
     if (guard) return guard;
-    const [m, board] = await Promise.all([refreshMenuBg(), refreshBoardBg()]);
+    const [m, board, chars] = await Promise.all([refreshMenuBg(), refreshBoardBg(), ensureCharacters()]);
+    const charBySlug = new Map((chars || []).map(c => [String(c.slug), c]));
     let all = flattenMenuArticles(m);
     const totalChars = all.reduce((sum, x) => sum + Number(x.chars || 0), 0);
     const mainCount = all.filter(x => x.category === 'main').length;
@@ -4441,7 +4442,12 @@
         return catOk && qOk;
       });
       return rows.map(a => {
-        const catLabel = a.category === 'main' ? '主线' : (a.category === 'personal' ? '个人章' : (a.setting_type || '设定'));
+        const pChar = a.category === 'personal'
+          ? String(a.tags || '').split(/[,，]/).map(s => s.trim()).map(slug => charBySlug.get(slug)).find(Boolean)
+          : null;
+        const catLabel = a.category === 'main'
+          ? '主线'
+          : (a.category === 'personal' ? (pChar ? `个人章 · ${pChar.name}` : '个人章') : (a.setting_type || '设定'));
         const catCls = a.category === 'personal' ? ' is-personal' : (a.category === 'settings' ? ' is-settings' : '');
         return `
           <div class="admin-row" data-aid="${a.id}">
@@ -4601,28 +4607,38 @@
       source: '',
     };
 
-    if (editId) {
-      try {
-        const a = await apiGet('/api/admin/articles/' + encodeURIComponent(editId));
-        if (a) {
-          init = {
-            category: a.category || 'main',
-            chapter_no: a.chapter_no != null ? a.chapter_no : 1,
-            chapter_title: a.chapter_title || '',
-            section_no: a.section_no != null ? a.section_no : 1,
-            section_title: a.section_title || '',
-            title: a.title || '',
-            setting_type: a.chapter_title || '人物',
-            summary: a.summary || '',
-            tags: a.tags || '',
-            locked: Number(a.locked) ? 1 : 0,
-            source: a.source || a.content_text || '',
-          };
-        }
-      } catch (err) {
+    const [charsList, editArticle] = await Promise.all([
+      ensureCharacters(),
+      editId ? apiGet('/api/admin/articles/' + encodeURIComponent(editId)).catch(err => {
         toast(err.message || '载入文章失败');
-      }
+        return null;
+      }) : Promise.resolve(null),
+    ]);
+    const chars = Array.isArray(charsList) ? charsList : [];
+    const charSlugSet = new Set(chars.map(c => String(c.slug)));
+
+    if (editArticle) {
+      const a = editArticle;
+      init = {
+        category: a.category || 'main',
+        chapter_no: a.chapter_no != null ? a.chapter_no : 1,
+        chapter_title: a.chapter_title || '',
+        section_no: a.section_no != null ? a.section_no : 1,
+        section_title: a.section_title || '',
+        title: a.title || '',
+        setting_type: a.chapter_title || '人物',
+        summary: a.summary || '',
+        tags: a.tags || '',
+        locked: Number(a.locked) ? 1 : 0,
+        source: a.source || a.content_text || '',
+      };
     }
+
+    const rawTagTokens = String(init.tags || '').split(/[,，]/).map(s => s.trim()).filter(Boolean);
+    const initCharSlug = rawTagTokens.find(tok => charSlugSet.has(tok)) || '';
+    const initDisplayTags = init.category === 'personal'
+      ? rawTagTokens.filter(tok => tok !== initCharSlug).join(', ')
+      : init.tags;
 
     const body = `
       <!-- 本地 .docx / .txt 拖拽导入区（真实接入 /js/docx.js） -->
@@ -4678,13 +4694,24 @@
               <label for="edTitle">文章 / 词条标题</label>
               <input id="edTitle" type="text" value="${esc(init.title)}" placeholder="输入篇名或词条名">
             </div>
-            <div class="form-field" data-only="other">
+            <div class="form-field" data-only="personal">
+              <label for="edCharSlug">所属角色（归档至对应人物个人主页）</label>
+              <select id="edCharSlug">
+                <option value="">— 请选择对应角色 —</option>
+                ${chars.map(c => {
+                  const mark = c.mark ? `${c.mark} ` : '';
+                  const lockHint = Number(c.locked) ? '（角色卡未解锁）' : '';
+                  return `<option value="${esc(c.slug)}"${initCharSlug === String(c.slug) ? ' selected' : ''}>${esc(mark + c.name + ' · ' + c.slug + lockHint)}</option>`;
+                }).join('')}
+              </select>
+            </div>
+            <div class="form-field" data-only="settings">
               <label for="edType">设定分类 / 归属</label>
               <input id="edType" type="text" value="${esc(init.setting_type)}" placeholder="人物 / 地点 / 组织 / 其它">
             </div>
             <div class="form-field" data-only="other">
-              <label for="edTags">标签 / 别名 / 角色 slug</label>
-              <input id="edTags" type="text" value="${esc(init.tags)}" placeholder="逗号分隔">
+              <label for="edTags" id="edTagsLabel">标签 / 别名</label>
+              <input id="edTags" type="text" value="${esc(initDisplayTags)}" placeholder="逗号分隔（选填）">
             </div>
 
             <div class="form-field is-full">
@@ -4839,9 +4866,18 @@
         const wcEl = document.getElementById('edWordCount');
 
         const syncFields = () => {
-          const isMain = catEl && catEl.value === 'main';
+          const cat = catEl ? catEl.value : 'main';
+          const isMain = cat === 'main';
+          const isPersonal = cat === 'personal';
+          const isSettings = cat === 'settings';
           document.querySelectorAll('[data-only="main"]').forEach(el => { el.style.display = isMain ? '' : 'none'; });
           document.querySelectorAll('[data-only="other"]').forEach(el => { el.style.display = isMain ? 'none' : ''; });
+          document.querySelectorAll('[data-only="personal"]').forEach(el => { el.style.display = isPersonal ? '' : 'none'; });
+          document.querySelectorAll('[data-only="settings"]').forEach(el => { el.style.display = isSettings ? '' : 'none'; });
+          const tagsLabel = document.getElementById('edTagsLabel');
+          if (tagsLabel) {
+            tagsLabel.textContent = isPersonal ? '额外标签（选填，已自动关联所选角色）' : '标签 / 别名（逗号分隔）';
+          }
         };
         const syncPreview = () => {
           if (!srcEl || !prevEl) return;
@@ -5016,6 +5052,22 @@
             payload.chapter_title = (document.getElementById('edChTitle').value || '').trim();
             payload.section_no = parseInt(document.getElementById('edSecNo').value, 10);
             payload.section_title = (document.getElementById('edSecTitle').value || '').trim();
+          } else if (category === 'personal') {
+            const charSlugEl = document.getElementById('edCharSlug');
+            const charSlug = (charSlugEl ? charSlugEl.value : '').trim();
+            if (!charSlug) {
+              toast('请先选择这篇个人章对应的角色');
+              if (charSlugEl) charSlugEl.focus();
+              return;
+            }
+            const extraTags = payload.tags
+              .split(/[,，]/)
+              .map(s => s.trim())
+              .filter(tok => tok && !charSlugSet.has(tok));
+            const pickedChar = chars.find(c => String(c.slug) === charSlug);
+            payload.title = (document.getElementById('edTitle').value || '').trim();
+            payload.tags = [charSlug, ...extraTags].join(',');
+            payload.chapter_title = pickedChar ? pickedChar.name : '';
           } else {
             payload.title = (document.getElementById('edTitle').value || '').trim();
             payload.chapter_title = (document.getElementById('edType').value || '').trim();
