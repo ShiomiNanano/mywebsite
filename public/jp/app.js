@@ -557,7 +557,7 @@
 
   const LAZY_MODULES = {
     tarot: {
-      css: ['/jp/tarot.css?v=20261227b'],
+      css: ['/jp/tarot.css?v=20261229a'],
       js: ['/jp/tarot-art.js?v=20261227d', '/jp/world-seed.js?v=20261227c'],
       ready: () => !!(window.TarotArt && window.TarotArt.emblemSvg && window.WorldSeed),
     },
@@ -2147,12 +2147,16 @@
         };
       }
       const list = matchArticles(ch);
+      const chIdx = (chars || []).indexOf(ch);
+      const chEmblem = window.TarotArt && window.TarotArt.emblemSvg
+        ? window.TarotArt.emblemSvg(ch.slug, chIdx, ch.name, ch.mark)
+        : esc(ch.initial || (ch.name || '夢')[0]);
       const html = `
         <div class="jp-page">
           <div class="jp-crumb"><a href="#/menu">主页</a> / <a href="#/personal">个人章</a> / ${esc(ch.name)}</div>
 
           <section class="char-hero stagger" style="--i:0;--c-accent:${esc(ch.accent || '#32749a')}">
-            <div class="char-hero-seal">${esc(ch.initial || (ch.name || '夢')[0])}</div>
+            <div class="char-hero-seal">${chEmblem}</div>
             <div class="char-hero-info">
               <span class="jsh-jp" style="display:block;font-family:var(--font-serif);font-size:11px;letter-spacing:.22em;color:var(--accent);margin-bottom:4px">CHARACTER ANTHOLOGY · 角色个人主页</span>
               <h1>${esc(ch.name)}</h1>
@@ -2166,7 +2170,7 @@
               <div class="vh-left">
                 <span class="vh-num">个人篇章</span>
                 <div>
-                  <h2 class="vh-title">${esc(ch.name)}的物语目录</h2>
+                  <h2 class="vh-title">目录</h2>
                   <div class="vh-meta">共收录 ${list.length} 篇 · 点选章节开始阅读</div>
                 </div>
               </div>
@@ -2183,7 +2187,6 @@
                     <h3 class="sec-title">${esc(s.title)}</h3>
                     <p class="sec-excerpt">${esc(s.excerpt || '点开翻阅本篇物语…')}</p>
                     <div class="sec-foot">
-                      <span>约 ${Number(s.chars || 0).toLocaleString()} 字</span>
                       <span>${s.comment_count ? (s.comment_count + ' 条留言') : fmtTime(s.updated_at)}</span>
                     </div>
                   </a>
@@ -2248,9 +2251,7 @@
               <span class="tm-kicker">ARCANA ${esc(mInfo.roman)} · ${esc(mInfo.en)}</span>
               <h2 class="tm-name">${esc(item.name)}</h2>
               <div class="tm-status-row">
-                ${unlocked
-                  ? `<span class="tm-badge is-lit">✦ 已启封 · 收录 ${matched.length} 篇个人章</span>`
-                  : `<span class="tm-badge is-locked">尚未启封 · 封存中</span>`}
+                ${unlocked ? '' : `<span class="tm-badge is-locked">尚未启封 · 封存中</span>`}
                 <span class="tm-badge is-mono">${esc(mInfo.title)}</span>
               </div>
 
@@ -2259,13 +2260,13 @@
               ${unlocked && matched.length ? `
                 <div class="tm-chapter-preview">
                   <div class="tm-cp-head">收录个人篇目</div>
-                  ${matched.map((a, i) => `<div class="tm-cp-row"><span>0${i + 1}. 《${esc(a.title)}》</span><span>约 ${Number(a.chars || 0).toLocaleString()} 字</span></div>`).join('')}
+                  ${matched.map((a, i) => `<div class="tm-cp-row"><span>${String(i + 1).padStart(2, '0')}. 《${esc(a.title)}》</span></div>`).join('')}
                 </div>
               ` : ''}
 
               ${unlocked ? `
                 <a class="tm-enter-btn" id="tmEnterBtn" href="#/personal/${encodeURIComponent(item.slug)}">
-                  <span>进入《${esc(item.name)}》个人主页目录</span>
+                  <span>进入个人主页</span>
                   <span>→</span>
                 </a>
               ` : `
