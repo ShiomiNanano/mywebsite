@@ -2171,7 +2171,6 @@
                 <span class="vh-num">个人篇章</span>
                 <div>
                   <h2 class="vh-title">目录</h2>
-                  <div class="vh-meta">共收录 ${list.length} 篇 · 点选章节开始阅读</div>
                 </div>
               </div>
             </div>
