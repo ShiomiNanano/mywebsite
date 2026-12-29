@@ -28,6 +28,9 @@
     settingsCat: '全部',
     settingsView: 'atlas',
     settingsQuery: '',
+    settingsSubTag: '',
+    settingsHideLocked: false,
+    settingsCollapsed: {},
     atlasCustom: undefined,
     calendarCustom: undefined,
     teaTableCustom: undefined,
@@ -2429,52 +2432,145 @@
   }
 
   /* ============================================================================
-     视图 6：世界观辞典（按类别专属日系色系 + 开放/锁定强视觉区分 + 实时搜索）
+     视图 6：世界观辞典（方向 C：清爽流式词签墙 + 分组折叠 + 副标精排 + 仅看开放）
      ============================================================================ */
+  const EXTRA_CAT_COLORS = [
+    { color: '#c4833b', mark: '国' },
+    { color: '#4576a8', mark: '器' },
+    { color: '#9a5b7a', mark: '史' },
+    { color: '#3b8c80', mark: '典' },
+    { color: '#7a72b8', mark: '星' },
+  ];
+
   function settingCatMeta(cat) {
-    if (cat === '人物') return { cls: 'cat-person', color: 'var(--cat-person)', mark: '人' };
-    if (cat === '地点') return { cls: 'cat-place', color: 'var(--cat-place)', mark: '地' };
-    if (cat === '组织') return { cls: 'cat-org', color: 'var(--cat-org)', mark: '織' };
-    return { cls: 'cat-other', color: 'var(--cat-other)', mark: '記' };
+    const name = String(cat || '其它').trim() || '其它';
+    if (name === '人物') return { cls: 'cat-person', color: 'var(--cat-person)', mark: '人' };
+    if (name === '地点') return { cls: 'cat-place', color: 'var(--cat-place)', mark: '地' };
+    if (name === '组织') return { cls: 'cat-org', color: 'var(--cat-org)', mark: '織' };
+    if (name === '其它' || name === '其他') return { cls: 'cat-other', color: 'var(--cat-other)', mark: '記' };
+    if (/国家|势力|邦|政/.test(name)) return { cls: 'cat-custom', color: '#c4833b', mark: name[0] };
+    if (/器物|道具|牌|物/.test(name)) return { cls: 'cat-custom', color: '#4576a8', mark: name[0] };
+    if (/历史|事件|纪/.test(name)) return { cls: 'cat-custom', color: '#9a5b7a', mark: name[0] };
+    let h = 0;
+    for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % EXTRA_CAT_COLORS.length;
+    return { cls: 'cat-custom', color: EXTRA_CAT_COLORS[h].color, mark: name[0] };
+  }
+
+  function splitCodexTitle(raw) {
+    const s = String(raw || '').trim();
+    const m = s.match(/^(.+?)\s*[｜|]\s*(.+)$/);
+    if (m) return { main: m[1].trim(), sub: m[2].trim() };
+    return { main: s, sub: '' };
+  }
+
+  function parseSettingTags(s, catName) {
+    return String((s && s.tags) || '')
+      .split(/[,，、|｜]/)
+      .map(t => t.trim())
+      .filter(t => t && t !== catName && t !== String(s.title || '').trim());
   }
 
   async function renderSettings() {
     const [m, atlasCustom] = await Promise.all([ensureMenu(), ensureAtlasCustom(), ensureModule('atlas')]);
     const all = m.settings || [];
     const cats = ['全部', ...Array.from(new Set(all.map(x => x.setting_type || '其它')))];
+    if (!cats.includes(state.settingsCat)) state.settingsCat = '全部';
     const showAtlas = () => state.settingsCat === '全部' && state.settingsView !== 'list' && Boolean(window.WorldAtlas);
+
+    const buildSubTags = (catName) => {
+      if (!catName || catName === '全部') return [];
+      const inCat = all.filter(s => (s.setting_type || '其它') === catName);
+      if (inCat.length < 10) return [];
+      const freq = new Map();
+      inCat.forEach(s => {
+        const seen = new Set(parseSettingTags(s, catName));
+        seen.forEach(t => freq.set(t, (freq.get(t) || 0) + 1));
+      });
+      const shared = [...freq.entries()]
+        .filter(([, cnt]) => cnt >= 2)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 8)
+        .map(([tag]) => tag);
+      return shared.length >= 2 ? shared : [];
+    };
+
+    const renderTagPill = (s, meta, idx, animate) => {
+      const { main, sub } = splitCodexTitle(s.title);
+      const cls = animate ? ' stagger' : '';
+      const style = `--i:${Math.min(idx, 10)};--codex-c:${meta.color}`;
+      if (s.locked) {
+        return `<span class="codex-tag ${meta.cls} is-locked${cls}" style="${style}" aria-label="${esc(main)}（未解封）">
+          <span class="ct-lock" aria-hidden="true">🔒</span>
+          <span class="ct-name">${esc(main)}</span>
+          ${sub ? `<span class="ct-sub">${esc(sub)}</span>` : ''}
+        </span>`;
+      }
+      return `<a class="codex-tag ${meta.cls}${cls}" style="${style}" href="#/read/${s.id}">
+        <span class="ct-dot" aria-hidden="true"></span>
+        <span class="ct-name">${esc(main)}</span>
+        ${sub ? `<span class="ct-sub">${esc(sub)}</span>` : ''}
+      </a>`;
+    };
 
     const renderCards = (animate = true) => {
       const q = state.settingsQuery.trim().toLowerCase();
+      const activeSub = state.settingsCat !== '全部' ? state.settingsSubTag : '';
       const filtered = all.filter(s => {
-        const catOk = state.settingsCat === '全部' || (s.setting_type || '其它') === state.settingsCat;
-        const qOk = !q || String(s.title || '').toLowerCase().includes(q) || String(s.excerpt || '').toLowerCase().includes(q) || String(s.tags || '').toLowerCase().includes(q);
-        return catOk && qOk;
+        const catName = s.setting_type || '其它';
+        const catOk = state.settingsCat === '全部' || catName === state.settingsCat;
+        if (!catOk) return false;
+        if (state.settingsHideLocked && Number(s.locked)) return false;
+        if (activeSub && !parseSettingTags(s, catName).includes(activeSub)) return false;
+        if (!q) return true;
+        return String(s.title || '').toLowerCase().includes(q)
+          || String(s.excerpt || '').toLowerCase().includes(q)
+          || String(s.tags || '').toLowerCase().includes(q);
       }).sort((a, b) => (Number(a.locked) ? 1 : 0) - (Number(b.locked) ? 1 : 0));
 
-      const cls = animate ? ' stagger' : '';
-      return filtered.map((s, idx) => {
-        const catName = s.setting_type || '其它';
-        const meta = settingCatMeta(catName);
-        if (s.locked) {
-          return `<div class="codex-card ${meta.cls} is-locked${cls}" style="--i:${Math.min(idx, 6)}">
-             <div class="cc-head-row">
-               <span class="cc-cat-pill">${meta.mark} · ${esc(catName)}</span>
-               <span class="cc-lock-badge">🔒 未解封</span>
-             </div>
-             <h3 class="cc-title">${esc(s.title)}</h3>
-             <p class="cc-desc">该词条已由店长封印，随主线剧情推进后开放阅览。</p>
-           </div>`;
-        }
-        return `<a class="codex-card ${meta.cls}${cls}" style="--i:${Math.min(idx, 6)}" href="#/read/${s.id}">
-             <div class="cc-head-row">
-               <span class="cc-cat-pill">${meta.mark} · ${esc(catName)}</span>
-               <span class="cc-open-go">翻阅 →</span>
-             </div>
-             <h3 class="cc-title">${esc(s.title)}</h3>
-             <p class="cc-desc">${esc(s.excerpt || '点开查看详细设定…')}</p>
-           </a>`;
-      }).join('') || '<p style="color:var(--ink-3)">没有找到符合条件的词条。</p>';
+      if (!filtered.length) {
+        return '<p class="codex-empty">未找到匹配词条</p>';
+      }
+
+      // 「全部 · 列表」视图下按分类优雅分组，每组可一键折叠/展开
+      if (state.settingsCat === '全部') {
+        const orderCats = cats.filter(c => c !== '全部');
+        return orderCats.map(catName => {
+          const items = filtered.filter(s => (s.setting_type || '其它') === catName);
+          if (!items.length) return '';
+          const meta = settingCatMeta(catName);
+          const collapsed = !q && Boolean(state.settingsCollapsed[catName]);
+          return `
+            <section class="codex-group${collapsed ? ' is-collapsed' : ''}" data-cgroup="${esc(catName)}" style="--codex-c:${meta.color}">
+              <button type="button" class="cg-head" data-toggle-group="${esc(catName)}" aria-expanded="${collapsed ? 'false' : 'true'}">
+                <span class="cg-dot" aria-hidden="true"></span>
+                <span class="cg-name">${esc(catName)}</span>
+                <span class="cg-count">${items.length}</span>
+                <span class="cg-line" aria-hidden="true"></span>
+                <span class="cg-chev" aria-hidden="true">${collapsed ? '▸' : '▾'}</span>
+              </button>
+              <div class="codex-tag-flow"${collapsed ? ' hidden' : ''}>
+                ${items.map((s, idx) => renderTagPill(s, meta, idx, animate)).join('')}
+              </div>
+            </section>
+          `;
+        }).join('');
+      }
+
+      // 单分类视图：直接呈现清爽流式词签墙（必要时顶部出现极简二级标签条）
+      const meta = settingCatMeta(state.settingsCat);
+      const subTags = buildSubTags(state.settingsCat);
+      const subBar = subTags.length ? `
+        <div class="codex-subtags" id="codexSubTags">
+          <button type="button" class="cst-pill${!activeSub ? ' is-on' : ''}" data-subtag="">全部</button>
+          ${subTags.map(t => `<button type="button" class="cst-pill${activeSub === t ? ' is-on' : ''}" data-subtag="${esc(t)}">${esc(t)}</button>`).join('')}
+        </div>
+      ` : '';
+      return `
+        ${subBar}
+        <div class="codex-tag-flow">
+          ${filtered.map((s, idx) => renderTagPill(s, meta, idx, animate)).join('')}
+        </div>
+      `;
     };
 
     const html = `
@@ -2492,7 +2588,7 @@
             ${cats.map(c => {
               const cnt = c === '全部' ? all.length : all.filter(s => (s.setting_type || '其它') === c).length;
               const tabColor = c === '全部' ? 'var(--accent)' : settingCatMeta(c).color;
-              return `<button type="button" class="pill-tab${state.settingsCat === c ? ' is-on' : ''}" data-cat="${esc(c)}" style="--tab-c:${tabColor}">${c !== '全部' ? '<span class="cat-dot"></span>' : ''}${esc(c)} · ${cnt}</button>`;
+              return `<button type="button" class="pill-tab${state.settingsCat === c ? ' is-on' : ''}" data-cat="${esc(c)}" style="--tab-c:${tabColor}">${c !== '全部' ? '<span class="cat-dot"></span>' : ''}${esc(c)}<span class="pt-cnt">${cnt}</span></button>`;
             }).join('')}
           </div>
           <div class="codex-tools-right">
@@ -2500,15 +2596,16 @@
               <button type="button" data-sview="atlas" class="${state.settingsView !== 'list' ? 'is-on' : ''}">🗺 海图</button>
               <button type="button" data-sview="list" class="${state.settingsView === 'list' ? 'is-on' : ''}">📇 列表</button>
             </div>
+            <button type="button" class="codex-open-toggle${state.settingsHideLocked ? ' is-on' : ''}" id="codexOpenToggle" aria-pressed="${state.settingsHideLocked ? 'true' : 'false'}"${showAtlas() ? ' hidden' : ''}>仅看开放</button>
             <div class="quick-search-box codex-search-box">
               <span class="qs-icon">⌕</span>
-              <input type="search" id="codexSearchInput" value="${esc(state.settingsQuery)}" placeholder="搜索地标、词条或人物…">
+              <input type="search" id="codexSearchInput" value="${esc(state.settingsQuery)}" placeholder="搜索词条…">
             </div>
           </div>
         </div>
 
         <div id="worldAtlasMount"${showAtlas() ? '' : ' hidden'}></div>
-        <div class="codex-grid" id="codexGrid"${showAtlas() ? ' hidden' : ''}>${renderCards()}</div>
+        <div class="codex-wall" id="codexGrid"${showAtlas() ? ' hidden' : ''}>${renderCards()}</div>
       </div>
     `;
 
@@ -2518,6 +2615,7 @@
         const grid = document.getElementById('codexGrid');
         const atlasMount = document.getElementById('worldAtlasMount');
         const viewToggle = document.getElementById('atlasViewToggle');
+        const openToggle = document.getElementById('codexOpenToggle');
         const input = document.getElementById('codexSearchInput');
 
         let atlasInst = null;
@@ -2534,10 +2632,30 @@
           if (atlasInst && state.settingsQuery) atlasInst.applySearch(state.settingsQuery);
         };
 
+        const bindWallEvents = () => {
+          if (!grid) return;
+          grid.querySelectorAll('[data-toggle-group]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const g = btn.getAttribute('data-toggle-group');
+              state.settingsCollapsed[g] = !state.settingsCollapsed[g];
+              grid.innerHTML = renderCards(false);
+              bindWallEvents();
+            });
+          });
+          grid.querySelectorAll('[data-subtag]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              state.settingsSubTag = btn.getAttribute('data-subtag') || '';
+              grid.innerHTML = renderCards(false);
+              bindWallEvents();
+            });
+          });
+        };
+
         const syncMode = () => {
           const isAll = state.settingsCat === '全部';
           const useAtlas = showAtlas();
           if (viewToggle) viewToggle.hidden = !isAll;
+          if (openToggle) openToggle.hidden = useAtlas;
           if (atlasMount) atlasMount.hidden = !useAtlas;
           if (grid) grid.hidden = useAtlas;
           if (useAtlas) {
@@ -2545,6 +2663,7 @@
             if (atlasInst) atlasInst.applySearch(state.settingsQuery);
           } else if (grid) {
             grid.innerHTML = renderCards(false);
+            bindWallEvents();
           }
         };
 
@@ -2553,6 +2672,7 @@
         document.querySelectorAll('#codexTabs .pill-tab').forEach(btn => {
           btn.addEventListener('click', () => {
             state.settingsCat = btn.getAttribute('data-cat');
+            state.settingsSubTag = '';
             document.querySelectorAll('#codexTabs .pill-tab').forEach(x => x.classList.toggle('is-on', x === btn));
             syncMode();
           });
@@ -2569,6 +2689,18 @@
           });
         }
 
+        if (openToggle) {
+          openToggle.addEventListener('click', () => {
+            state.settingsHideLocked = !state.settingsHideLocked;
+            openToggle.classList.toggle('is-on', state.settingsHideLocked);
+            openToggle.setAttribute('aria-pressed', state.settingsHideLocked ? 'true' : 'false');
+            if (grid && !showAtlas()) {
+              grid.innerHTML = renderCards(false);
+              bindWallEvents();
+            }
+          });
+        }
+
         if (input) {
           input.addEventListener('input', () => {
             state.settingsQuery = input.value;
@@ -2576,6 +2708,7 @@
               atlasInst.applySearch(state.settingsQuery);
             } else if (grid) {
               grid.innerHTML = renderCards(false);
+              bindWallEvents();
             }
           });
         }

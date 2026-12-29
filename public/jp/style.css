@@ -6639,6 +6639,215 @@ html[data-mood="night"] {
 }
 .pill-tab.is-on .cat-dot { background: #fffdf8; }
 
+.pill-tab .pt-cnt {
+  margin-left: 5px;
+  font-size: 11px;
+  opacity: 0.62;
+  font-variant-numeric: tabular-nums;
+}
+.pill-tab.is-on .pt-cnt { opacity: 0.85; }
+
+/* 仅看开放小开关 */
+.codex-open-toggle {
+  flex: none;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line-strong);
+  background: var(--surface-soft);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 200ms ease, color 200ms ease, border-color 200ms ease;
+}
+.codex-open-toggle:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.codex-open-toggle.is-on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fffdf8;
+}
+
+/* 方向 C：世界观辞典清爽流式词签墙（无冗余引言、按分类可折叠、副标精排） */
+.codex-wall {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding-top: 4px;
+}
+.codex-empty {
+  color: var(--ink-3);
+  font-size: 13.5px;
+  padding: 12px 2px;
+}
+
+.codex-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.cg-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 4px 2px;
+  border: none;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+  font-family: var(--font-serif);
+}
+.cg-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--codex-c, var(--accent));
+  flex: none;
+}
+.cg-name {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+.cg-count {
+  font-size: 11.5px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.cg-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--line-strong), transparent);
+}
+.cg-chev {
+  font-size: 11px;
+  color: var(--ink-3);
+  transition: transform 200ms ease, color 200ms ease;
+}
+.cg-head:hover .cg-chev,
+.cg-head:hover .cg-name { color: var(--codex-c, var(--accent)); }
+
+.codex-subtags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: -8px;
+}
+.cst-pill {
+  padding: 4px 11px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line);
+  background: var(--surface-soft);
+  color: var(--ink-2);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+.cst-pill:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.cst-pill.is-on {
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface-solid));
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.codex-tag-flow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 10px;
+}
+.codex-tag-flow[hidden] { display: none; }
+
+.codex-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: 12px;
+  background: var(--surface-solid);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+  box-shadow: 0 2px 8px -4px rgba(20, 28, 38, 0.08);
+  transition:
+    transform 240ms var(--ease-spring),
+    border-color 200ms ease,
+    box-shadow 240ms ease,
+    background 200ms ease;
+}
+.codex-tag:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--codex-c, var(--accent)) 72%, var(--line));
+  background: color-mix(in srgb, var(--codex-c, var(--accent)) 5%, var(--surface-solid));
+  box-shadow:
+    0 10px 22px -12px rgba(15, 22, 34, 0.24),
+    0 0 0 1px color-mix(in srgb, var(--codex-c, var(--accent)) 22%, transparent);
+}
+.ct-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--codex-c, var(--accent));
+  opacity: 0.85;
+  flex: none;
+  transition: transform 220ms var(--ease-spring);
+}
+.codex-tag:hover .ct-dot { transform: scale(1.3); }
+.ct-name {
+  font-family: var(--font-serif);
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+}
+.ct-sub {
+  font-family: var(--font-serif);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--ink-3);
+  padding-left: 7px;
+  border-left: 1px solid var(--line);
+  line-height: 1.1;
+}
+
+.codex-tag.is-locked {
+  background: var(--surface-soft);
+  backdrop-filter: blur(6px);
+  border: 1px dashed var(--line-strong);
+  color: var(--ink-2);
+  box-shadow: none;
+  opacity: 0.72;
+  cursor: default;
+}
+.codex-tag.is-locked:hover {
+  transform: none;
+  background: var(--surface-soft);
+  border-color: var(--line-strong);
+  box-shadow: none;
+}
+.ct-lock {
+  font-size: 11px;
+  opacity: 0.78;
+}
+
+@media (max-width: 640px) {
+  .codex-wall { gap: 18px; }
+  .codex-tag-flow { gap: 8px; }
+  .codex-tag { padding: 8px 13px; border-radius: 10px; }
+  .ct-name { font-size: 13.5px; }
+  .codex-open-toggle { height: 32px; padding: 0 10px; font-size: 11.5px; }
+}
+
+/* 保留旧类兼容（不破坏其它视图引用） */
 .codex-card {
   position: relative;
   display: flex;
