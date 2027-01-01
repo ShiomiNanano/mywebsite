@@ -646,6 +646,30 @@ html[data-mood="night"] .cafe-pinboard {
   flex-direction: column;
   gap: 14px;
 }
+.bp-modal-card .tm-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 10;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-soft);
+  color: var(--ink-2);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  line-height: 1;
+  transition: transform 220ms var(--ease-spring), border-color 180ms ease, color 180ms ease;
+}
+.bp-modal-card .tm-close:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  transform: rotate(90deg);
+}
 .bp-modal-meta {
   display: flex;
   align-items: center;
@@ -671,7 +695,13 @@ html[data-mood="night"] .cafe-pinboard {
 }
 @media (max-width: 600px) {
   .cafe-pinboard { padding: 16px 14px 22px; border-radius: 18px; }
-  .bp-studio { padding: 16px 14px; }
+  .bp-studio { padding: 14px 12px; }
   .bp-paper-grid, .bp-stamp-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .bp-modal-card { padding: 18px 16px; }
+  .bp-modal-card {
+    padding: 16px 14px;
+    max-height: 86svh;
+    overflow-y: auto;
+    border-radius: 18px;
+  }
+  .bp-textarea, .bp-input { font-size: 16px; }
 }

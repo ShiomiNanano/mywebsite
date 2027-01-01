@@ -98,8 +98,13 @@ html[data-mood="night"] .egg-btn.is-on {
   .music-trigger { width: 28px; height: 28px; padding: 0; justify-content: center; gap: 0; }
   .music-trigger .mt-eq { display: none; }
   .admin-chip { padding: 4px 7px; font-size: 11px; }
-  .user-chip { padding: 2px; }
+  .user-chip { padding: 4px 9px; font-size: 11.5px; }
+  .user-chip.is-signed { padding: 2px; }
   .user-chip .uc-avatar { width: 24px; height: 24px; font-size: 11px; }
+  html[data-festival="christmas"] body[data-festival-scope="on"] .cafe-hero,
+  html[data-festival="newyear"] body[data-festival-scope="on"] .cafe-hero {
+    padding-top: 46px;
+  }
   html[data-festival="christmas"] body[data-festival-scope="on"] .jp-card .card-head,
   html[data-festival="newyear"] body[data-festival-scope="on"] .jp-card .card-head {
     gap: 6px;

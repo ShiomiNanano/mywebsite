@@ -336,6 +336,11 @@
     document.querySelectorAll('[data-mood-btn]').forEach(btn => {
       btn.classList.toggle('is-on', btn.getAttribute('data-mood-btn') === valid);
     });
+    const cycleBtn = document.getElementById('moodCycleBtn');
+    if (cycleBtn) {
+      cycleBtn.textContent = valid === 'morning' ? '朝' : (valid === 'dusk' ? '夕' : '夜');
+      cycleBtn.setAttribute('data-mood-cur', valid);
+    }
     refreshParticleColor();
     if (save) { try { localStorage.setItem(LS.MOOD, valid); } catch (e) {} }
   }
@@ -565,7 +570,7 @@
       ready: () => !!(window.TarotArt && window.TarotArt.emblemSvg && window.WorldSeed),
     },
     board: {
-      css: ['/jp/board-studio.css?v=20261207'],
+      css: ['/jp/board-studio.css?v=20270101b'],
       js: ['/jp/board-studio.js?v=20261211'],
       ready: () => !!window.BoardStudio,
     },
@@ -575,12 +580,12 @@
       ready: () => !!window.GamesParlor,
     },
     atlas: {
-      css: ['/jp/world-atlas.css?v=20261225a'],
+      css: ['/jp/world-atlas.css?v=20270101a'],
       js: ['/jp/world-atlas-data.js?v=20261212c', '/jp/world-atlas.js?v=20261212c'],
       ready: () => !!window.WorldAtlas,
     },
     teaAdmin: {
-      css: ['/jp/tea-admin.css?v=20261215b'],
+      css: ['/jp/tea-admin.css?v=20270101a'],
       js: ['/jp/tea-admin.js?v=20261215b'],
       ready: () => !!(window.TeaTableAdmin && window.TeaTableAdmin.mount),
     },
@@ -4648,7 +4653,7 @@
           <button type="button" class="pill-tab${adminDemo.catFilter === 'settings' ? ' is-on' : ''}" data-acat="settings">设定 · ${settingsCount}</button>
         </div>
         <div class="admin-actions">
-          <div class="quick-search-box" style="margin:0;width:210px">
+          <div class="quick-search-box admin-search-box">
             <span class="qs-icon">⌕</span>
             <input type="search" id="adminArtSearch" value="${esc(adminDemo.query)}" placeholder="搜索标题或摘要…">
           </div>
@@ -4776,9 +4781,9 @@
     const body = `
       <!-- 本地 .docx / .txt 拖拽导入区（真实接入 /js/docx.js） -->
       <div class="editor-dropzone stagger" style="--i:2" id="docxDropzone">
-        <div>
+        <div class="ed-dz-text">
           <strong style="font-family:var(--font-serif);font-size:15px">📄 从 Word（.docx）或纯文本导入</strong>
-          <div style="font-size:12.5px;color:var(--ink-2);margin-top:2px">完全在浏览器本地解包，自动识别「第 N 章 / 第 N 节」并填入下方表单与正文</div>
+          <div class="ed-dz-sub" style="font-size:12.5px;color:var(--ink-2);margin-top:2px">完全在浏览器本地解包，自动识别「第 N 章 / 第 N 节」并填入下方表单与正文</div>
         </div>
         <div class="admin-actions">
           <input type="file" id="docxFileInput" accept=".docx,.txt,.md" hidden>
@@ -4786,10 +4791,19 @@
         </div>
       </div>
 
-      <div class="editor-grid stagger" style="--i:3">
+      <!-- 移动端专属：编辑 / 预览分段切换（桌面端隐藏） -->
+      <div class="ed-mobile-tabs" id="edMobileTabs" role="tablist" aria-label="编辑与预览切换">
+        <div class="ed-mt-seg">
+          <button type="button" class="ed-mt-btn is-on" data-ed-tab="edit" role="tab" aria-selected="true">编辑</button>
+          <button type="button" class="ed-mt-btn" data-ed-tab="preview" role="tab" aria-selected="false">预览</button>
+        </div>
+        <span class="ed-mt-wc" id="edWordCountMob">0 字</span>
+      </div>
+
+      <div class="editor-grid stagger" style="--i:3" id="editorGrid" data-ed-view="edit">
         <!-- 左栏：元数据 + 富文本工具栏 + 标记编辑框 -->
-        <section class="editor-panel">
-          <div class="form-grid">
+        <section class="editor-panel ed-pane-write">
+          <div class="form-grid is-meta-collapsed" id="edMetaGrid">
             <div class="form-field">
               <label for="edCat">所属分类</label>
               <select id="edCat">
@@ -4798,7 +4812,7 @@
                 <option value="settings"${init.category === 'settings' ? ' selected' : ''}>世界观设定</option>
               </select>
             </div>
-            <div class="form-field">
+            <div class="form-field" data-meta-extra="1">
               <label for="edLocked">公开状态</label>
               <select id="edLocked">
                 <option value="0"${!init.locked ? ' selected' : ''}>公开可读</option>
@@ -4842,16 +4856,18 @@
               <label for="edType">设定分类 / 归属</label>
               <input id="edType" type="text" value="${esc(init.setting_type)}" placeholder="人物 / 地点 / 组织 / 其它">
             </div>
-            <div class="form-field" data-only="other">
+            <div class="form-field" data-only="other" data-meta-extra="1">
               <label for="edTags" id="edTagsLabel">标签 / 别名</label>
               <input id="edTags" type="text" value="${esc(initDisplayTags)}" placeholder="逗号分隔（选填）">
             </div>
 
-            <div class="form-field is-full">
+            <div class="form-field is-full" data-meta-extra="1">
               <label for="edSummary">卡片简介（选填，填后替代正文摘录以防剧透）</label>
               <input id="edSummary" type="text" maxlength="300" value="${esc(init.summary)}" placeholder="留空则自动截取正文开头…">
             </div>
           </div>
+
+          <button type="button" class="ed-meta-toggle" id="edMetaToggle" aria-expanded="false">更多选项 ▾</button>
 
           <div class="rich-toolbar" id="richToolbar">
             <div class="rt-group">
@@ -4969,7 +4985,7 @@
         </section>
 
         <!-- 右栏：日系文库本纸感实时预览 -->
-        <section class="editor-panel">
+        <section class="editor-panel ed-pane-preview">
           <div class="card-head" style="margin-bottom:12px">
             <h2 style="font-size:17px">文库本实时预览 <span class="ch-jp">LIVE PREVIEW</span></h2>
             <span id="edWordCount" style="font-size:12px;color:var(--ink-3)">0 字</span>
@@ -4981,9 +4997,9 @@
       </div>
 
       <div class="editor-save-bar">
-        <span style="font-size:12.5px;color:var(--ink-2)">${editId ? `正在编辑文章 #${esc(editId)}` : '新建原稿草稿'} · 实时同步「朝 / 夕 / 夜」纸色</span>
-        <div class="admin-actions">
-          <a class="jp-btn is-sm" href="#/admin">返回文章列表</a>
+        <span class="esb-note" style="font-size:12.5px;color:var(--ink-2)">${editId ? `正在编辑文章 #${esc(editId)}` : '新建原稿草稿'} · 实时同步「朝 / 夕 / 夜」纸色</span>
+        <div class="admin-actions esb-actions">
+          <a class="jp-btn is-sm" href="#/admin">返回列表</a>
           <button type="button" class="jp-btn is-primary" id="edSaveBtn">${editId ? '保存修改' : '发布文章'}</button>
         </div>
       </div>
@@ -4997,6 +5013,10 @@
         const srcEl = document.getElementById('edSource');
         const prevEl = document.getElementById('edPreviewProse');
         const wcEl = document.getElementById('edWordCount');
+        const wcMobEl = document.getElementById('edWordCountMob');
+        const edGrid = document.getElementById('editorGrid');
+        const metaGrid = document.getElementById('edMetaGrid');
+        const metaToggle = document.getElementById('edMetaToggle');
 
         const syncFields = () => {
           const cat = catEl ? catEl.value : 'main';
@@ -5021,21 +5041,52 @@
           });
           enhanceFx(prevEl);
           const len = srcEl.value.replace(/\s+/g, '').length;
-          if (wcEl) wcEl.textContent = `约 ${len.toLocaleString()} 字`;
+          const wcText = `约 ${len.toLocaleString()} 字`;
+          if (wcEl) wcEl.textContent = wcText;
+          if (wcMobEl) wcMobEl.textContent = wcText;
         };
         syncFields();
         syncPreview();
         if (catEl) catEl.addEventListener('change', syncFields);
         if (srcEl) srcEl.addEventListener('input', syncPreview);
 
-        // 完整 39 种富文本工具栏 + 抽屉展开/收起 + Ctrl+B/I 快捷键
+        // 移动端专属：编辑 / 预览顶部切换 + 次要选项折叠
+        document.querySelectorAll('#edMobileTabs [data-ed-tab]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const view = btn.getAttribute('data-ed-tab') || 'edit';
+            if (edGrid) edGrid.setAttribute('data-ed-view', view);
+            document.querySelectorAll('#edMobileTabs [data-ed-tab]').forEach(x => {
+              const on = x === btn;
+              x.classList.toggle('is-on', on);
+              x.setAttribute('aria-selected', on ? 'true' : 'false');
+            });
+            if (view === 'preview') syncPreview();
+          });
+        });
+
+        if (metaToggle && metaGrid) {
+          metaToggle.addEventListener('click', () => {
+            const collapsed = metaGrid.classList.toggle('is-meta-collapsed');
+            metaToggle.setAttribute('aria-expanded', String(!collapsed));
+            metaToggle.textContent = collapsed ? '更多选项 ▾' : '收起选项 ▴';
+          });
+        }
+
+        // 完整 39 种富文本工具栏 + 抽屉展开/收起（手机端默认收起，避免按钮海淹没输入框）
         const moreBtn = document.getElementById('rtMoreBtn');
         const morePanel = document.getElementById('rtMorePanel');
         if (moreBtn && morePanel) {
+          if (window.innerWidth <= 960) {
+            morePanel.hidden = true;
+            moreBtn.setAttribute('aria-expanded', 'false');
+            moreBtn.textContent = '更多格式 ▾';
+          }
           moreBtn.addEventListener('click', () => {
             const hidden = morePanel.hidden = !morePanel.hidden;
             moreBtn.setAttribute('aria-expanded', String(!hidden));
-            moreBtn.textContent = hidden ? '更多格式（39 种）▾' : '更多格式（39 种）▴';
+            moreBtn.textContent = hidden
+              ? (window.innerWidth <= 640 ? '更多格式 ▾' : '更多格式（39 种）▾')
+              : (window.innerWidth <= 640 ? '收起格式 ▴' : '更多格式（39 种）▴');
           });
         }
 
@@ -5424,7 +5475,7 @@
           </div>
           <div class="admin-list" id="adminMusicList">
             ${music.map(t => `
-              <div class="admin-row" style="grid-template-columns:minmax(0,1fr) auto auto">
+              <div class="admin-row is-song-row">
                 <div class="ar-main">
                   <div class="ar-title">${esc(t.title)}${t.lyrics && String(t.lyrics).trim() ? ' <span class="md-tr-lrc" title="已录入歌词">词</span>' : ''}</div>
                   <div class="ar-meta">${esc(t.artist || '未知作者')} · ${esc(t.src)}</div>
@@ -5844,7 +5895,7 @@
           </div>
           <div class="admin-list">
             ${links.map(lk => `
-              <div class="admin-row" style="grid-template-columns:auto minmax(0,1fr) auto">
+              <div class="admin-row is-media-row">
                 <div class="coaster-icon" style="width:40px;height:40px;font-size:16px">
                   ${lk.icon ? `<img src="${esc(lk.icon)}" alt="">` : esc((lk.name || '縁')[0])}
                 </div>
@@ -6118,7 +6169,7 @@
           </div>
           <div class="admin-list">
             ${chars.map(c => `
-              <div class="admin-row" style="grid-template-columns:auto minmax(0,1fr) auto">
+              <div class="admin-row is-media-row">
                 <span class="cms-avatar" style="--c-accent:${esc(c.accent || '#32749a')}">${esc(c.initial || (c.name || '夢')[0])}</span>
                 <div class="ar-main">
                   <div class="ar-title">${c.locked ? '🔒 ' : ''}${esc(c.name)} <span style="font-size:11.5px;font-weight:400;color:var(--ink-3)">(${esc(c.slug)})</span></div>
@@ -6572,9 +6623,11 @@
     if (!root) return;
 
     const rootRoute = parts[0] || 'menu';
+    const isReadingView = rootRoute === 'read' || rootRoute === 'wiki';
     document.body.classList.remove('is-landing');
+    document.body.classList.toggle('is-reading', isReadingView);
     document.getElementById('jpHeader').hidden = false;
-    document.getElementById('mobileDock').hidden = false;
+    document.getElementById('mobileDock').hidden = isReadingView;
     if (window.CafeFestival) {
       window.CafeFestival.setRoute(rootRoute);
     }
@@ -6702,6 +6755,12 @@
     if (restoreScroll) state.pendingScroll = null;
     window.scrollTo({ top: 0, behavior: 'instant' });
     if (res.bind) res.bind();
+    if (parts[0] === 'admin' && window.innerWidth <= 960) {
+      const curAdminTab = document.querySelector('.admin-tabs .admin-tab.is-on');
+      if (curAdminTab && curAdminTab.scrollIntoView) {
+        requestAnimationFrame(() => curAdminTab.scrollIntoView({ inline: 'center', block: 'nearest' }));
+      }
+    }
     if (restoreScroll && restoreScroll.y > 0) {
       requestAnimationFrame(() => requestAnimationFrame(() => {
         window.scrollTo({ top: restoreScroll.y, behavior: 'instant' });
@@ -6806,6 +6865,7 @@
               <button type="button" data-mood-btn="dusk" title="夕 · 柑橘黄昏">夕</button>
               <button type="button" data-mood-btn="night" title="夜 · 蓝调夜读">夜</button>
             </div>
+            <button class="mood-cycle-btn" id="moodCycleBtn" type="button" title="切换时光（朝 / 夕 / 夜）" aria-label="切换时光配色">朝</button>
 
             <button class="music-trigger" id="musicTrigger" type="button" title="柒乃的八音盒" aria-label="柒乃的八音盒">
               <span class="mt-disc" aria-hidden="true"></span>
@@ -6901,6 +6961,16 @@
     applyLead(localStorage.getItem(LS.LEAD) || 'normal', false);
 
     document.addEventListener('click', e => {
+      const cycleBtn = e.target.closest('#moodCycleBtn');
+      if (cycleBtn) {
+        const cur = document.documentElement.getAttribute('data-mood') || 'morning';
+        const next = cur === 'morning' ? 'dusk' : (cur === 'dusk' ? 'night' : 'morning');
+        applyMood(next, true);
+        playSfx('mood-' + next);
+        const label = next === 'morning' ? '朝 · 晴海和纸' : (next === 'dusk' ? '夕 · 柑橘黄昏' : '夜 · 蓝调夜读');
+        toast(`时光切换：${label}`);
+        return;
+      }
       const btn = e.target.closest('[data-mood-btn]');
       if (btn) {
         const m = btn.getAttribute('data-mood-btn');

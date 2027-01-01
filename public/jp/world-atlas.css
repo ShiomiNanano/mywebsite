@@ -1675,6 +1675,17 @@ html[data-mood="night"] .tower-beam { opacity: 0.85; }
   .ae-grid { grid-template-columns: minmax(0, 1fr); }
   .ae-stage { min-height: 0; height: 340px; }
 }
+@media (max-width: 640px) {
+  .ae-card { padding: 13px 12px; border-radius: 15px; }
+  .ae-shape-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ae-field input[type="text"],
+  .ae-field input[type="number"],
+  .ae-field select,
+  .ae-field textarea { font-size: 16px; }
+}
+@media (max-width: 420px) {
+  .ae-row-2 { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* ============================================================================
    隐藏里世界彩蛋：《诺斯塔伽 · 残响星图》& 现实撕裂闪烁转场

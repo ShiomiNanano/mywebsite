@@ -4958,11 +4958,28 @@ html[data-mood="night"] .md-tr-alb {
   #pvChip { bottom: 82px !important; left: 14px !important; }
   .jp-page { padding: 18px 16px 148px; }
   .reader-dock {
-    top: auto; bottom: 84px; right: 14px; transform: none;
-    flex-direction: row;
+    top: auto;
+    bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+    right: 6px;
+    transform: none;
+    flex-direction: column;
+    gap: 4px;
+    padding: 4px;
+    opacity: 0.82;
+  }
+  .reader-dock:hover,
+  .reader-dock:focus-within {
+    opacity: 1;
+  }
+  .reader-dock .rd-btn {
+    width: 32px;
+    height: 32px;
+    font-size: 12px;
   }
   .reader-popover {
-    top: auto; bottom: 146px; right: 14px;
+    top: auto;
+    bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+    right: 52px;
     transform: translateY(10px) scale(0.96);
   }
   .reader-popover.is-open { transform: translateY(0) scale(1); }
@@ -7664,6 +7681,405 @@ html[data-mood="night"] .cc-lock-badge { background: rgba(255, 255, 255, 0.07); 
 }
 .route-progress-bar.is-loading {
   opacity: 1;
+}
+
+/* ============================================================================
+   17. 移动端精细疏朗适配（零改动桌面排版）
+   - 顶栏单颗时段循环钮与弹性防溢出（360px/390px 店长登录+彩蛋全开不裁切）
+   - 八音盒抽屉、阅读设置与互链弹窗避让底栏、安全留白
+   - 后台 9 模块单行横滑、文章编辑器「编辑 / 预览」切换 + 吸底保存条 + 防 iOS 放大
+   ============================================================================ */
+.mood-cycle-btn,
+.ed-mobile-tabs,
+.ed-meta-toggle {
+  display: none;
+}
+.admin-search-box {
+  margin: 0;
+  width: 210px;
+}
+.admin-row.is-song-row {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+.admin-row.is-media-row {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+@media (max-width: 960px) {
+  /* 后台顶部 9 模块标签改为单行横滑胶囊条 */
+  .admin-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 6px;
+    padding: 5px;
+  }
+  .admin-tabs::-webkit-scrollbar { display: none; }
+  .admin-tab {
+    flex: none;
+    white-space: nowrap;
+    padding: 7px 12px;
+    font-size: 13px;
+  }
+
+  /* 文章编辑器手机/平板模式：编辑 | 预览双态切换，告别上下长瀑布 */
+  .ed-mobile-tabs {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    padding: 5px 8px 5px 5px;
+    border-radius: var(--r-pill);
+    background: var(--surface-card);
+    border: 1px solid var(--line-strong);
+    box-shadow: var(--shadow-sm);
+  }
+  .ed-mt-seg {
+    display: inline-flex;
+    gap: 4px;
+    padding: 2px;
+    border-radius: var(--r-pill);
+    background: var(--surface-soft);
+  }
+  .ed-mt-btn {
+    border: none;
+    background: transparent;
+    color: var(--ink-2);
+    font-family: var(--font-serif);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 6px 18px;
+    border-radius: var(--r-pill);
+    cursor: pointer;
+    transition: background 180ms ease, color 180ms ease;
+  }
+  .ed-mt-btn.is-on {
+    background: var(--accent);
+    color: #fffdf8;
+  }
+  .ed-mt-wc {
+    font-size: 12px;
+    color: var(--ink-3);
+    padding-right: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+  .editor-grid[data-ed-view="edit"] .ed-pane-preview { display: none; }
+  .editor-grid[data-ed-view="preview"] .ed-pane-write { display: none; }
+
+  /* 编辑器底部吸底保存条（悬停于底栏上方，随时保存） */
+  .admin-page {
+    padding-bottom: 196px;
+  }
+  .editor-save-bar {
+    position: fixed;
+    left: 10px;
+    right: 10px;
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+    z-index: 95;
+    margin-top: 0;
+    padding: 8px 12px;
+    border-radius: 16px;
+    box-shadow: var(--shadow-lg);
+  }
+}
+
+@media (max-width: 768px) {
+  /* 根治 iOS Safari 点击输入框自动放大缩放 */
+  .form-field input,
+  .form-field select,
+  .form-field textarea,
+  .editor-textarea,
+  .login-shell input,
+  .quick-search-box input,
+  .aw-url-input,
+  .sec-pw-grid input,
+  #adminBoardInput,
+  #newAlbumName,
+  .ms-alb-select {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  /* 顶栏：朝/夕/夜三连钮收为单颗循环钮，确保 360px/390px 店长+彩蛋全开零裁切 */
+  .mood-switch { display: none; }
+  .mood-cycle-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid var(--line-strong);
+    background: var(--surface-solid);
+    color: var(--accent);
+    font-family: var(--font-serif);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    flex: none;
+  }
+  .jp-header { padding: 8px 8px 0; }
+  .jp-header-inner {
+    padding: 5px 8px;
+    gap: 6px;
+    overflow: hidden;
+  }
+  .brand-seal {
+    min-width: 0;
+    flex: 0 1 auto;
+    gap: 6px;
+    padding-right: 0;
+  }
+  .brand-texts { min-width: 0; }
+  .brand-zh {
+    font-size: 13px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .header-actions {
+    gap: 4px;
+    flex: none;
+  }
+  .room-chip {
+    padding: 4px 7px 4px 6px;
+    gap: 3px;
+    font-size: 11px;
+  }
+  .user-chip {
+    padding: 4px 9px;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+  .user-chip.is-signed {
+    padding: 2px;
+    border-radius: 50%;
+  }
+
+  /* 八音盒浮窗：手机端居中并抬高避开底部导航胶囊 */
+  .music-drawer {
+    left: 10px;
+    right: 10px;
+    width: auto;
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+    max-height: calc(100svh - 148px);
+    border-radius: 18px;
+  }
+  .md-head { padding: 11px 14px 9px; }
+  .md-stage { padding: 12px 14px 14px; gap: 12px; }
+  .md-stage .vinyl-wrap { width: 72px; height: 72px; }
+  .md-stage .vinyl-disc { width: 72px; height: 72px; }
+  .md-stage .vinyl-label { width: 26px; height: 26px; }
+  .md-vol-wrap { display: none; }
+
+  /* 沉浸式阅读页：隐藏底栏后收紧底部留白，右侧竖排工具条贴边不挡正文 */
+  body.is-reading .jp-page {
+    padding: 14px 10px calc(44px + env(safe-area-inset-bottom, 0px));
+  }
+  body.is-reading .music-drawer {
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    max-height: calc(100svh - 90px);
+  }
+  body.is-reading .toc-drawer {
+    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  }
+  .reader-dock {
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    right: 4px;
+    flex-direction: column;
+    gap: 3px;
+    padding: 3px;
+    background: color-mix(in srgb, var(--surface) 84%, transparent);
+    box-shadow: var(--shadow-sm);
+    opacity: 0.78;
+  }
+  .reader-dock .rd-btn {
+    width: 30px;
+    height: 30px;
+    font-size: 11.5px;
+  }
+  .reader-popover {
+    left: 10px;
+    right: 46px;
+    width: auto;
+    max-width: none;
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  }
+  .toc-drawer {
+    width: min(86vw, 320px);
+    padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  }
+  .wiki-modal-wrap { padding: 12px; }
+  .wiki-modal-card {
+    width: 100%;
+    max-height: 82svh;
+    border-radius: 18px;
+  }
+  .wiki-modal-foot {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .wiki-modal-actions {
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+
+  /* 店长后台手机端整体疏朗化 */
+  .admin-banner {
+    padding: 13px 14px;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .ab-seal { width: 36px; height: 36px; border-radius: 10px; }
+  .ab-seal .logo-mark-icon { width: 24px; height: 24px; }
+  .ab-title { font-size: 17px; }
+  .ab-sub { display: none; }
+  .admin-kpi-grid { gap: 10px; margin-bottom: 14px; }
+  .kpi-card { padding: 12px 14px; }
+  .kpi-val { font-size: 22px; }
+
+  .admin-toolbar { gap: 10px; }
+  .admin-toolbar .admin-actions { width: 100%; }
+  .admin-search-box { width: 100%; flex: 1 1 100%; }
+
+  /* 后台清单项：标题可两行、操作按钮均分不挤 */
+  .admin-row {
+    padding: 13px 14px;
+    gap: 10px;
+  }
+  .admin-row.is-song-row,
+  .admin-row.is-media-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-row.is-media-row > .coaster-icon,
+  .admin-row.is-media-row > .cms-avatar {
+    display: none;
+  }
+  .ar-title {
+    white-space: normal;
+    line-height: 1.4;
+  }
+  .ar-ops {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .ar-ops > * {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .ms-alb-select {
+    max-width: none;
+    width: 100%;
+  }
+
+  /* 编辑器手机端：紧凑面板、单行导入、可折叠次要选项、单行横滑常用工具栏 */
+  .editor-dropzone {
+    padding: 10px 12px;
+    gap: 8px;
+    margin-bottom: 12px;
+    flex-wrap: nowrap;
+  }
+  .ed-dz-text { min-width: 0; }
+  .ed-dz-text strong { font-size: 13.5px !important; }
+  .ed-dz-sub { display: none; }
+
+  .editor-panel {
+    padding: 14px 12px;
+    border-radius: 16px;
+  }
+  .form-grid {
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .form-grid.is-meta-collapsed [data-meta-extra="1"] {
+    display: none !important;
+  }
+  .ed-meta-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    width: 100%;
+    padding: 6px 10px;
+    margin-bottom: 12px;
+    border-radius: 9px;
+    border: 1px dashed var(--line-strong);
+    background: var(--surface-soft);
+    color: var(--ink-2);
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  .rich-toolbar {
+    flex-wrap: nowrap;
+    gap: 6px;
+    padding: 6px;
+    overflow: hidden;
+  }
+  .rt-group {
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .rt-group::-webkit-scrollbar { display: none; }
+  .rt-btn {
+    flex: none;
+    white-space: nowrap;
+    padding: 6px 10px;
+    font-size: 12.5px;
+  }
+  .rt-more-panel {
+    padding: 10px;
+    gap: 9px;
+  }
+  .rt-cat-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+  }
+  .rt-cat-cap { padding-top: 0; }
+
+  .editor-textarea {
+    min-height: 52svh;
+    padding: 12px;
+    line-height: 1.78;
+  }
+  .editor-preview-box {
+    min-height: 56svh;
+    max-height: none;
+    padding: 16px 14px;
+  }
+  .esb-note { display: none; }
+  .esb-actions {
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+  .esb-actions #edSaveBtn {
+    flex: 1;
+  }
+
+  /* 前台页面手机端细节留白微调 */
+  .jp-card { padding: 18px 16px; border-radius: 18px; }
+  .jp-section-head { margin-bottom: 16px; padding-bottom: 12px; }
+  .cafe-hero { min-height: 220px; padding: 20px 16px; gap: 16px; margin-bottom: 18px; }
+  .hero-motion-logo { width: clamp(190px, 56vw, 250px); }
+  .vinyl-bar-card { padding: 16px 14px 14px; }
+  .home-journal-card { padding: 16px 14px; }
+  .reader-sheet { padding: 22px 34px 28px 16px; border-radius: 18px; }
+  .coaster-card { padding: 14px 14px; }
+}
+
+@media (max-width: 380px) {
+  .brand-zh { font-size: 12px; max-width: 78px; }
+  .room-chip .rc-label { font-size: 10.5px; }
+  .admin-chip { padding: 4px 6px; font-size: 10.5px; }
 }
 .route-progress-bar.is-done {
   opacity: 0;
